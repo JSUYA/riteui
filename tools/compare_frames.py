@@ -14,14 +14,20 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 control = {None: "add", "ui_gallery": "toggle", "iot-home": "spot-power-1", "open-cinema": "next"}[args.sample]
 actions = [{"click": "open-Switch"}, {"wait": 260}] if args.sample == "ui_gallery" else []
-actions += [{"press": control}, {"release": control}, {"wait": 350 if args.sample else 80}]
+actions += [{"press": control}, {"release": control}]
+# Sample the deferred release before the recoil ends on scrollable controls.
+actions += [{"wait": 120}, {"wait": 230}] if args.sample else [{"wait": 80}]
 steps = json.dumps({"steps": actions})
 
 
 def run(app, size, command, *flags):
-    out = subprocess.check_output([root / "rite", command, "--app", app, "--size", size, "--steps", "-",
-                                   "--json", *flags], input=steps, text=True)
-    return json.loads(out)["results"][-1]
+    proc = subprocess.run([root / "rite", command, "--app", app, "--size", size, "--steps", "-",
+                           "--json", *flags], input=steps, text=True, stdout=subprocess.PIPE)
+    result = json.loads(proc.stdout)
+    if proc.returncode or not result["ok"]:
+        message = result.get("error") or result["results"][-1]["text"]
+        raise SystemExit(f"{app} {size} {command}: {message}")
+    return result["results"][-1]
 
 
 with tempfile.TemporaryDirectory() as tmp:
