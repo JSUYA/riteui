@@ -15,18 +15,70 @@
 
 RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Describe screens with `ui!` and use `./rite` to test interactions and inspect rendered output.
 
-[Quick start](#quick-start) · [Samples](#samples) · [Architecture](#architecture) · [AI agents](#building-riteui-apps-with-ai-agents) · [Components](#components)
+[Engine setup](#engine-setup) · [Quick start](#quick-start) · [Samples](#samples) · [Architecture](#architecture) · [AI agents](#building-riteui-apps-with-ai-agents) · [Components](#components)
+
+## Engine setup
+
+After cloning the SDK, run `./rite setup` to install the prebuilt engine in `engine/`.
+It selects the release pinned in [`engine.lock.json`](engine.lock.json), downloads your platform's archive
+from [JSUYA/riteui Releases](https://github.com/JSUYA/riteui/releases) and verifies SHA-256 checksums.
+Existing releases work independently of CI. You only need read access to the SDK repository.
+
+Install Git, GitHub CLI, Python 3.11+ and rustup. Run `gh auth login` so the installer can access private releases.
+
+| Supported host | Build tools and libraries |
+| --- | --- |
+| Apple Silicon Mac | Xcode Command Line Tools and `brew install sdl2` |
+| ARM64 Linux with glibc (tested on Ubuntu 24.04) | `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` on Ubuntu |
+
+If you already have the SDK, start with `rustup` in the SDK root.
+
+```sh
+gh repo clone JSUYA/riteui
+cd riteui
+rustup toolchain install 1.99.0 --profile minimal
+./rite version --json
+./rite setup
+./rite doctor --json
+```
+
+Before setup, `installed` can be `null`. Check that `setup` prints `Verified` followed by the `pinned` tag
+and `target` from `version`, e.g. `Verified engine-v0.1.0-r2 aarch64-apple-darwin` for
+[revision 2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2) on Apple Silicon.
+The top-level `"ok": true` in the doctor report means all checks passed.
+
+<details>
+<summary>MCP only, offline installation, updates and troubleshooting</summary>
+
+Run these commands in the SDK root. If you skip setup, `./rite new`, a Cargo build or an MCP launch can install the engine on first use.
+
+| Task or symptom | What to do |
+| --- | --- |
+| Use MCP without Rust | In a fresh clone, run `./rite setup --only ai` and `./rite doctor --json`. This installs MCP and notices in `.engine-ai/`. Run `./rite setup` later to build Rust apps. |
+| Download fails or returns 404 | Check `gh auth status` and `gh repo view JSUYA/riteui`. Confirm the pinned tag and target are listed in [Releases](https://github.com/JSUYA/riteui/releases). |
+| `no verified build` | Compare `target` with the keys under `packages` in `engine.lock.json`. Use a listed host. |
+| A check fails | Read `detail` and `fix` in `./rite doctor --json`. It checks installed files, MCP and build tools locally. |
+| Damaged installation | Run `./rite setup --repair` (add `--only ai` for MCP only). After verification, the previous directory is saved as `.engine-backup-*`. |
+| Update the SDK and engine | On a clean SDK `main`, `./rite upgrade` fast-forwards from `origin/main` and installs the pinned engine. `./rite setup` verifies the current version. |
+
+**Offline installation** — Copy `riteui-engine-<target>.tar.gz` from the pinned release to the offline machine.
+Keep it compressed. For example, on Apple Silicon run the following with the file in `~/Downloads`.
+
+```sh
+RITEUI_ENGINE_ARCHIVE="$HOME/Downloads/riteui-engine-aarch64-apple-darwin.tar.gz" CARGO_NET_OFFLINE=true ./rite setup
+```
+
+For MCP only, use `riteui-mcp-<target>.tar.gz` with `--only ai`. `CARGO_NET_OFFLINE=true` blocks engine downloads.
+An explicit archive takes precedence over the shared cache
+at `$XDG_CACHE_HOME/riteui/archives` (default `~/.cache/riteui/archives`). `./rite cache clean` removes cached downloads and keeps installed engines.
+
+</details>
 
 ## Quick start
 
-The preview supports Apple Silicon Macs and ARM64 Linux (tested on Ubuntu 24.04).
-Install Rust 1.99.0, Python 3.11+ and SDL2. On Ubuntu, install
-`build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` with apt. Open Cinema also needs FFmpeg.
-For the private preview, sign in with GitHub CLI using an account with SDK access.
+From the SDK root, create and test a counter app.
 
 ```sh
-brew install sdl2  # macOS
-rustup toolchain install 1.99.0 --profile minimal
 ./rite new ../rite-start
 cd ../rite-start
 ./rite check --steps steps.json --compact --json
@@ -34,21 +86,6 @@ cd ../rite-start
 ```
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
-The first project creation, Cargo build or MCP launch downloads the [pinned engine](engine.lock.json)
-from [SDK releases](https://github.com/JSUYA/riteui/releases) and verifies its SHA-256.
-Run `./rite setup` to verify it again. For offline installation set `RITEUI_ENGINE_ARCHIVE` to the matching local archive.
-
-| SDK command | Purpose |
-| --- | --- |
-| `./rite version --json` | Show the SDK, engine pin, ABI, target and Rust toolchain |
-| `./rite doctor --json` | Verify installed files, ping MCP and check build tools without downloading an engine |
-| `./rite setup --only ai` | Install MCP and notices without Rust libraries |
-| `./rite setup --repair` | Reinstall after verification and preserve the old directory in `.engine-backup-*` |
-| `./rite upgrade` | Fast-forward a clean SDK main from origin and install its pin |
-| `./rite cache clean` | Clear downloaded archives shared by SDK checkouts. Installed files stay in place |
-
-Downloads are cached under `$XDG_CACHE_HOME/riteui/archives` (default `~/.cache/riteui/archives`) by SHA-256.
-Set `CARGO_NET_OFFLINE=true` to forbid network downloads. An explicit archive takes precedence.
 
 ## Samples
 

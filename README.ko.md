@@ -15,18 +15,68 @@
 
 RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레임워크**입니다. `ui!`로 화면을 선언하고 `./rite`로 입력과 렌더링 결과를 검증합니다.
 
-[빠른 실행](#빠른-실행) · [샘플](#샘플) · [아키텍처](#아키텍처) · [AI 에이전트](#ai-에이전트로-riteui-앱-만들기) · [컴포넌트](#지원-컴포넌트)
+[엔진 설치](#엔진-설치) · [빠른 실행](#빠른-실행) · [샘플](#샘플) · [아키텍처](#아키텍처) · [AI 에이전트](#ai-에이전트로-riteui-앱-만들기) · [컴포넌트](#지원-컴포넌트)
+
+## 엔진 설치
+
+SDK를 복제한 뒤 `./rite setup`을 실행하면 [`engine.lock.json`](engine.lock.json)에 지정된 버전의 엔진을 `engine/`에 설치합니다.
+[JSUYA/riteui 릴리스](https://github.com/JSUYA/riteui/releases)에서 현재 플랫폼용 바이너리를 받아 SHA-256을 검증합니다.
+SDK 저장소 읽기 권한만 있으면 엔진 소스를 받거나 CI를 새로 실행할 필요가 없습니다.
+
+Git, GitHub CLI, Python 3.11 이상, rustup을 준비합니다. 비공개 릴리스를 받을 수 있도록 `gh auth login`으로 로그인합니다.
+
+| 지원 환경 | 빌드 도구와 라이브러리 |
+| --- | --- |
+| Apple Silicon Mac | Xcode Command Line Tools 설치 후 `brew install sdl2` 실행 |
+| glibc 기반 ARM64 Linux (Ubuntu 24.04에서 검증) | Ubuntu에서 `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` 실행 |
+
+이미 SDK를 복제했다면 SDK 루트에서 `rustup` 명령부터 실행합니다.
+
+```sh
+gh repo clone JSUYA/riteui
+cd riteui
+rustup toolchain install 1.99.0 --profile minimal
+./rite version --json
+./rite setup
+./rite doctor --json
+```
+
+설치 전에는 `installed`가 `null`이어도 정상입니다. 설치 후 `Verified` 뒤의 태그와 플랫폼이 `version`의 `pinned`, `target`과 일치하는지 확인합니다.
+Apple Silicon에 [리비전 2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2)를 설치한 예는 `Verified engine-v0.1.0-r2 aarch64-apple-darwin`입니다.
+`doctor` 결과의 최상위 `"ok": true`는 모든 검사를 통과했다는 뜻입니다.
+
+<details>
+<summary>MCP 단독 설치, 오프라인 설치, 업데이트와 문제 해결</summary>
+
+아래 명령은 SDK 루트에서 실행합니다. 설치를 건너뛰어도 `./rite new`, Cargo 빌드, MCP 첫 실행 시 필요한 엔진을 자동으로 받습니다.
+
+| 작업 또는 증상 | 조치 |
+| --- | --- |
+| Rust 없이 MCP만 사용 | 새로 복제한 SDK에서 `./rite setup --only ai`로 MCP와 라이선스를 `.engine-ai/`에 설치한 뒤 `./rite doctor --json`으로 확인합니다. Rust 앱이 필요해지면 `./rite setup`을 실행합니다. |
+| 다운로드 실패 또는 404 | `gh auth status`와 `gh repo view JSUYA/riteui`로 로그인과 접근 권한을 확인합니다. [릴리스](https://github.com/JSUYA/riteui/releases)에서 지정된 태그와 플랫폼용 파일을 찾습니다. |
+| `no verified build` | `target`을 `engine.lock.json`의 `packages` 목록과 비교하고 목록에 있는 환경에서 실행합니다. |
+| 진단 실패 | `./rite doctor --json`의 `detail`과 `fix`를 확인합니다. 엔진 다운로드 없이 설치 파일과 MCP 응답을 검사하며, 전체 설치에서는 빌드 도구도 검사합니다. |
+| 설치 파일 손상 | `./rite setup --repair`를 실행합니다. MCP만 복구하려면 `--only ai`를 추가합니다. 새 파일 검증 후 기존 폴더를 `.engine-backup-*`에 보관합니다. |
+| SDK와 엔진 업데이트 | 변경 사항이 없는 SDK `main`에서 `./rite upgrade`로 `origin/main`까지 갱신하고 지정된 엔진을 설치합니다. 현재 버전은 `./rite setup`으로 다시 검사합니다. |
+
+**오프라인 설치** — 지정된 릴리스에서 `riteui-engine-<target>.tar.gz`를 받아 오프라인 환경으로 복사합니다.
+Apple Silicon에서 압축 파일을 `~/Downloads`에 두었다면 압축을 풀지 않고 다음과 같이 실행합니다.
+
+```sh
+RITEUI_ENGINE_ARCHIVE="$HOME/Downloads/riteui-engine-aarch64-apple-darwin.tar.gz" CARGO_NET_OFFLINE=true ./rite setup
+```
+
+MCP만 설치할 때는 `riteui-mcp-<target>.tar.gz`를 지정하고 `--only ai`를 추가합니다. `CARGO_NET_OFFLINE=true`는 엔진 다운로드를 차단합니다.
+직접 지정한 파일은 공유 캐시보다 우선합니다.
+캐시 경로는 `$XDG_CACHE_HOME/riteui/archives`이며 기본값은 `~/.cache/riteui/archives`입니다. `./rite cache clean`은 설치된 엔진을 유지하고 캐시만 비웁니다.
+
+</details>
 
 ## 빠른 실행
 
-Apple Silicon Mac과 ARM64 Linux에서 실행할 수 있습니다. Linux 검증 환경은 Ubuntu 24.04입니다.
-Rust 1.99.0, Python 3.11 이상과 SDL2가 필요합니다. Ubuntu에서는 apt로
-`build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk`를 설치합니다. 오픈 시네마에는 FFmpeg도 필요합니다.
-비공개 프리뷰에서는 GitHub CLI로 SDK 저장소에 로그인합니다.
+SDK 루트에서 카운터 앱을 만들고 동작을 확인합니다.
 
 ```sh
-brew install sdl2  # macOS
-rustup toolchain install 1.99.0 --profile minimal
 ./rite new ../rite-start
 cd ../rite-start
 ./rite check --steps steps.json --compact --json
@@ -34,21 +84,6 @@ cd ../rite-start
 ```
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
-`./rite new`, Cargo 빌드, MCP 첫 실행 시 [SDK 릴리스](https://github.com/JSUYA/riteui/releases)에서
-[지정된 버전](engine.lock.json)의 엔진을 받고 SHA-256을 검증합니다.
-`./rite setup`으로 다시 검사할 수 있습니다. 오프라인에서는 `RITEUI_ENGINE_ARCHIVE`에 같은 압축 파일 경로를 지정합니다.
-
-| SDK 명령어 | 용도 |
-| --- | --- |
-| `./rite version --json` | SDK와 엔진 버전, ABI, 대상 플랫폼, Rust 버전 확인 |
-| `./rite doctor --json` | 엔진 다운로드 없이 설치 파일, MCP 응답, 빌드 도구 진단 |
-| `./rite setup --only ai` | Rust 라이브러리를 제외하고 MCP와 라이선스만 설치 |
-| `./rite setup --repair` | 검증 후 재설치하고 기존 폴더를 `.engine-backup-*`에 보관 |
-| `./rite upgrade` | 작업 중인 변경이 없을 때 SDK main을 병합 커밋 없이 갱신하고 지정된 엔진 설치 |
-| `./rite cache clean` | 설치된 엔진은 유지하고 SDK 간에 공유하는 다운로드 캐시 삭제 |
-
-받은 파일은 SHA-256을 기준으로 `$XDG_CACHE_HOME/riteui/archives`에 저장합니다. 기본 경로는 `~/.cache/riteui/archives`입니다.
-`CARGO_NET_OFFLINE=true`로 다운로드를 막을 수 있습니다. 직접 지정한 압축 파일을 우선합니다.
 
 ## 샘플
 
