@@ -1,0 +1,35 @@
+[package]
+name = "riteui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[features]
+default = ["window", "full"]
+window = []
+full = ["accessibility", "canvas", "chart", "hyphenation", "input-filter", "jpeg", "lottie", "network", "svg", "webp"]
+agent = []
+reload = []
+canvas = []
+chart = []
+lottie = []
+accessibility = []
+hyphenation = []
+input-filter = []
+jpeg = []
+network = []
+svg = []
+webp = []
+
+[[example]]
+name = "counter"
+required-features = ["window"]
+
+[[example]]
+name = "surface"
+required-features = ["agent"]
+
+[[example]]
+name = "agent"
+required-features = ["agent", "window"]

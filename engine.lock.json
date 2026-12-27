@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "revision": 1,
+  "packages": {
+    "aarch64-apple-darwin": {
+      "archive": "f86b302aa15fdba33b98989fae8c258171c5aae6ab255410b317d7011556af22",
+      "manifest": "ab98185bb056810314da0424c50c43e85a07a753f13c3665c02ad46c5c21962a"
+    }
+  }
+}

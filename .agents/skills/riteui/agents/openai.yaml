@@ -1,0 +1,4 @@
+interface:
+  display_name: "RiteUI"
+  short_description: "Build and verify Rust and A2UI screens with RiteUI"
+  default_prompt: "Use $riteui to build a screen and check its layout and interactions."

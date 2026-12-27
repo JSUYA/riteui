@@ -1,0 +1,595 @@
+#!/usr/bin/env python3
+"""Create, inspect and test RiteUI apps and A2UI screens."""
+import argparse
+import base64
+import difflib
+import hashlib
+import itertools
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import tomllib
+
+ROOT = Path(__file__).resolve().parent
+APP = ROOT / "app"
+SKILL = ROOT / ".agents/skills/riteui"
+RUST_SDK = (APP / "Cargo.toml").is_file()
+MANAGED = (ROOT / "tools/engine.py").is_file()
+
+
+def setup(quick=False):
+    sys.path.insert(0, str(ROOT / "tools"))
+    from engine import install
+    return install(quick=quick)
+
+
+def api(topics):
+    if {"guide", "schema"}.intersection(t.casefold() for t in topics):
+        if len(topics) != 1:
+            raise ValueError("use 'rite api guide' or 'rite api schema' separately")
+        name = "agent-guide.md" if topics[0].casefold() == "guide" else "agent-catalog.json"
+        print((APP / name).read_text(), end="")
+        return
+    page = (APP / "llms.txt").read_text()
+    headings = list(re.finditer(r"^(##|###) (.+)$", page, re.M))
+    if not topics:
+        for h in headings:
+            print(("\n" if h[1] == "##" else "  ") + h[2])
+        print("\nA2UI\n  guide\n  schema")
+        return
+    index = {h[2].casefold(): i for i, h in enumerate(headings)}
+    for name, i in list(index.items()):
+        if re.search(r"<.>$", name):
+            index[name[:-3]] = i
+    for topic in topics:
+        key = topic.casefold()
+        if key not in index:
+            near = difflib.get_close_matches(key, index, n=1)
+            hint = f"try {headings[index[near[0]]][2]}" if near else "list topics with 'rite api'"
+            raise ValueError(f"unknown API topic {topic!r}, {hint}")
+        i = index[key]
+        start = headings[i]
+        end = next((h.start() for h in headings[i + 1:] if len(h[1]) <= len(start[1])), len(page))
+        print(page[start.start():end].rstrip())
+
+
+def link(directory):
+    """Check all destinations before adding the first link. Never replace a user's skills."""
+    if not directory.is_dir():
+        raise ValueError(f"no project directory at {directory}")
+    links = {directory / "rite": ROOT / "rite"}
+    for agent in [".agents", ".claude"]:
+        parent = directory / agent / "skills"
+        for p in [parent.parent, parent]:
+            if p.is_symlink() or (p.exists() and not p.is_dir()):
+                raise ValueError(f"expected a local directory at {p}")
+        links[parent / "riteui"] = SKILL
+    for path, source in links.items():
+        if (path.exists() or path.is_symlink()) and path.resolve() != source:
+            raise ValueError(f"will not replace {path}")
+    for path, source in links.items():
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(os.path.relpath(source, path.parent))
+
+
+def new(directory):
+    if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]*", directory.name):
+        raise ValueError("use an app name starting with a letter, e.g. my-app")
+    if directory.name in {"build", "deps", "examples", "incremental"}:
+        raise ValueError(f"Cargo reserves {directory.name!r} for build output, choose another app name")
+    directory.mkdir(parents=True)
+    directory = directory.resolve()
+    shutil.copyfile(ROOT / "rust-toolchain.toml", directory / "rust-toolchain.toml")
+    (directory / "Cargo.toml").write_text(f"""[package]
+name = "{directory.name}"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[features]
+agent = ["riteui/agent"]
+
+[dependencies]
+riteui = {{ path = {json.dumps(os.path.relpath(APP, directory), ensure_ascii=False)} }}
+""")
+    (directory / "src").mkdir()
+    shutil.copyfile(APP / "examples/counter.rs", directory / "src/main.rs")
+    (directory / "assets").mkdir()
+    shutil.copyfile(APP / "assets/icon.png", directory / "assets/icon.png")
+    (directory / "steps.json").write_text("""{
+  "steps": [
+    {"expect": {"id": "count", "name": "0"}},
+    {"click": "add"},
+    {"expect": {"id": "count", "name": "1"}}
+  ]
+}
+""")
+    (directory / ".gitignore").write_text("/target/\n")
+    link(directory)
+    print(f"Created {directory}. From there run ./rite dev to open the app "
+          "or ./rite check --steps steps.json to test without a window.")
+
+
+def validate_size(size, rendered):
+    if not re.fullmatch("[0-9]+x[0-9]+", size):
+        raise ValueError("expected a positive size such as 480x640")
+    w, h = map(int, size.split("x"))
+    if not (0 < w < 2**32 and 0 < h < 2**32):
+        raise ValueError("expected a positive size such as 480x640")
+    if rendered and (w > 8192 or h > 8192 or w*h > 16777216):
+        raise ValueError("size exceeds 8192 per side or 16 megapixels")
+
+
+def surface(size):
+    if MANAGED:
+        setup(quick=True)
+    host = ROOT / "engine/bin/riteui-mcp"
+    if not host.is_file():
+        raise ValueError("Install the matching engine bundle under engine/ to use MCP")
+    return [str(host)] + ([size] if size else [])
+
+
+def read(path):
+    return sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+
+
+class CheckFailure(ValueError):
+    def __init__(self, code, error, **details):
+        super().__init__(error)
+        self.details = {"code": code, **details}
+
+
+class AppClosed(ValueError):
+    pass
+
+
+def compiler_details(message):
+    """Use Cargo's primary source span, compiler suggestions and RiteUI-specific context."""
+    code = (message.get("code") or {}).get("code")
+    details = {"rustCode": code} if code else {}
+    span = next((s for s in message["spans"] if s["is_primary"]), None)
+    if span:
+        details["source"] = f"{span['file_name']}:{span['line_start']}:{span['column_start']}"
+    source = "\n".join(t["text"] for t in span["text"]) if span else ""
+    label = (span or {}).get("label") or ""
+    notes = [c["message"] for c in message["children"]]
+    context = "\n".join([message["message"], *notes])
+    handler = re.search(r"\bon_\w+\s*:", source)
+    fix = None
+    if code == "E0277" and "Binding<bool>" in context:
+        fix = "Bind a boolean state, e.g. value: cx.state(|| false)."
+    elif code == "E0277" and re.search(r"Binding<(?:std::string::)?String>", context):
+        fix = "Bind text, e.g. value: cx.state(String::new)."
+    elif code == "E0631" and "riteui::" in context:
+        expected = re.search(r"expected closure signature .fn\((bool|(?:std::string::)?String)\)", context)
+        if expected:
+            ty = expected[1].split("::")[-1]
+            fix = f"Use the callback argument type, e.g. move |value: {ty}| {{ state.set(value); }}."
+    elif code == "E0599" and "no method named `on_change`" in context and "label::Label" in context:
+        fix = "Use Text to display state. For editing, bind TextField { value: cx.state(String::new) }."
+    elif code == "E0277" and "riteui::State<" in context and "cannot be sent between threads" in context:
+        fix = "Return data from background and update State on the UI thread, e.g. state.set(background(load).await)."
+    elif code == "E0596" and "dereference of `Snapshot<" in context:
+        fix = "Edit the state with update, e.g. items.update(|rows| rows.push(item))."
+    elif code == "E0277" and "riteui::Component" in context and "PartialEq" in context:
+        fix = "Derive PartialEq on the component and its props, e.g. #[derive(PartialEq)] struct Counter;"
+    elif code == "E0521" and handler and "self" in source:
+        fix = "Clone the field before the handler, e.g. let label = self.label.clone(); then capture label with move."
+    elif code == "E0373" and handler:
+        fix = "Move the owned value or copyable State into the handler, e.g. on_click: move || count.set(1)."
+    elif code == "E0308" and "expected `Controller<" in label:
+        fix = "Match the controller to the widget, e.g. controller: cx.controller::<Text>() on Text."
+    elif code == "E0308" and "on_click" in source and "expected `()`" in label:
+        fix = "Return () from the handler, e.g. on_click: move || { count.set(1); }."
+    elif not code and ("takes several values:" in context or "this place needs a view:" in context):
+        fix = message["message"].partition(": ")[2]
+    elif not code and "`" in message["message"] and "; " in message["message"]:
+        fix = message["message"].rpartition("; ")[2]
+    if not fix:
+        fix = next((n for n in notes if n.startswith(("wrap plain values", "derive ", "put actions ",
+                                                     "use the widget type", "put it next to"))), None)
+    if not fix:
+        fix = next((c["message"] for c in message["children"] if c["level"] == "help"), None)
+    if fix:
+        details["fix"] = fix
+    return details
+
+
+def wait_for_build(process):
+    """Cargo's JSON stream ends before the application starts using stdout for MCP."""
+    error = None
+    details = {}
+    for line in process.stdout:
+        event = json.loads(line)
+        if event["reason"] == "build-finished":
+            if event["success"]:
+                return
+            break
+        if event["reason"] == "compiler-message":
+            message = event["message"]
+            text = (message["rendered"] or message["message"]).rstrip()
+            if "library 'SDL2' not found" in text or "cannot find -lSDL2" in text:
+                install = "brew install sdl2" if sys.platform == "darwin" else "sudo apt install libsdl2-dev"
+                text = f"SDL2 not found. Run {install} or set LIBRARY_PATH to the directory containing libSDL2."
+            if message["level"] == "error" and not error:
+                error = text
+                details = compiler_details(message)
+            else:
+                print(text, file=sys.stderr)
+    process.wait()
+    raise CheckFailure("build_failed", f"Cargo build failed: {error or 'see Cargo diagnostics on stderr'}", **details)
+
+
+def forward_stderr(stream, panic):
+    """Keep progress live. Only retain a Rust panic header and its first message line."""
+    for line in stream:
+        sys.stderr.write(line)
+        if not panic:
+            header = re.match(r"^thread .+ panicked at (.+:\d+:\d+):\s*$", line)
+            if header:
+                panic["source"] = header[1]
+        elif "error" not in panic:
+            panic["error"] = line.strip()[:1024]
+
+
+def session(process, messages, steps, builtin, results, args):
+    """Run the client tools in order and stop on errors, preserving captured evidence."""
+    ids = itertools.count()
+
+    def request(method, params):
+        packet = {"jsonrpc": "2.0", "method": method, "params": params}
+        if not method.startswith("notifications/"):
+            packet["id"] = next(ids)
+        print(json.dumps(packet), file=process.stdin, flush=True)
+        if "id" not in packet:
+            return
+        line = process.stdout.readline()
+        if not line:
+            raise AppClosed(f"app closed stdout before replying to {method}, check --headless or --agent support")
+        reply = json.loads(line)
+        if not isinstance(reply, dict) or reply.get("id") != packet["id"]:
+            raise ValueError(f"invalid {method} reply, expected request id {packet['id']}")
+        if not isinstance(reply.get("result"), dict):
+            raise ValueError(f"invalid {method} result: {reply.get('error', 'expected an object')}")
+        return reply["result"]
+
+    def tool(name, **arguments):
+        result = request("tools/call", {"name": name, "arguments": arguments})
+        data = result.get("structuredContent", {})
+        text = result["content"][0]["text"]
+        entry = {"tool": name, **data}
+        if not (args.compact and args.json and not result["isError"] and not data.get("issues")):
+            entry["text"] = text
+        results.append(entry)
+        evidence = ((name == "diff" and data.get("code") == "visual_mismatch") or
+                    (name == "act" and data.get("captures") and data.get("code") != "encode_failed"))
+        if (result["isError"] and not evidence) or data.get("issues") or any("error" in m for m in data.get("messages", [])):
+            return False
+        paths = []
+        if name == "timeline" and args.output:
+            paths = [args.output / f"{ms:05d}.png" for ms in arguments["frames"]]
+        if name == "screenshot":
+            paths = [args.output]
+        elif name == "snapshot":
+            paths = [args.output / "baseline.png"]
+        elif name == "diff":
+            paths = [args.output / "current.png", args.output / "diff.png"]
+        elif name == "act":
+            done = arguments["steps"][:data.get("completed")]
+            paths = [Path(s["screenshot"]) for s in done if "screenshot" in s]
+        images = [part for part in result["content"] if part["type"] == "image" and part["mimeType"] == "image/png"]
+        if len(images) != len(paths):
+            raise ValueError(f"expected {len(paths)} PNG images, got {len(images)}")
+        for path, image in zip(paths, images):
+            png = base64.b64decode(image["data"], validate=True)
+            if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png) < 24:
+                raise ValueError("invalid PNG reply")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if name == "snapshot" and not args.update:
+                with path.open("xb") as stream:
+                    stream.write(png)
+            else:
+                path.write_bytes(png)
+        if name in ("snapshot", "diff"):
+            if args.app:
+                with args.app.open("rb") as app:
+                    version = {"name": args.app.name, "sha256": hashlib.file_digest(app, "sha256").hexdigest()}
+            else:
+                package = tomllib.loads(((APP if builtin else Path.cwd()) / "Cargo.toml").read_text())["package"]
+                version = {k: package.get(k) for k in ("name", "version")}
+            entry.update(app=version, clock="live" if args.window else "fixed", stepsFile=args.steps,
+                         actions=[next(iter(s)) for s in steps or []],
+                         waitsMs=[s["wait"] for s in steps or [] if "wait" in s])
+            if name == "snapshot":
+                entry["pngSha256"] = hashlib.sha256(png).hexdigest()
+                meta = args.output / "baseline.json"
+            else:
+                (args.output / "baseline.png").write_bytes(reference)
+                meta = args.output / "report.json"
+            meta.write_text(json.dumps(entry, ensure_ascii=False, indent=2) + "\n")
+        if paths:
+            entry["output"] = str(paths[0]) if len(paths) == 1 else list(map(str, paths))
+        if name == "check" and "issues" not in data:
+            raise ValueError("missing structured diagnostics, rebuild the app with this RiteUI checkout")
+        if name == "render" and builtin and data.get("surfaces") != ["main"]:
+            raise ValueError('the built-in host needs one surface with surfaceId "main"')
+        return not result["isError"]
+
+    request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                           "clientInfo": {"name": "rite", "version": "1"}})
+    request("notifications/initialized", {})
+    if messages is not None and not tool("render", messages=messages):
+        return False
+    if args.command == "timeline":
+        frames = [int(ms) for ms in args.frames.split(",")]
+        return tool("timeline", steps=steps or [], frames=frames, ids=args.id,
+                    realtime=args.realtime, images=bool(args.output))
+    if args.command == "profile":
+        return tool("profile", steps=steps, hz=args.hz, warmup=args.warmup, repeat=args.repeat,
+                    idleMs=args.idle_ms, components=args.components, ids=args.id)
+    if args.command in ("screenshot", "snapshot", "diff"):
+        query = {k: v for k, v in vars(args).items() if k in ("id", "region") and v is not None}
+        if args.command == "diff":
+            meta = json.loads((args.baseline / "baseline.json").read_text())
+            source = args.baseline / "baseline.png"
+            if source.stat().st_size > 72 * 1024 * 1024:
+                raise ValueError("baseline PNG too large")
+            reference = source.read_bytes()
+            if not isinstance(meta, dict) or meta.get("pngSha256") != hashlib.sha256(reference).hexdigest():
+                raise ValueError("baseline PNG does not match its metadata")
+            query.update(baseline={"png": base64.b64encode(reference).decode(), "meta": meta},
+                         tolerance=args.tolerance)
+        if steps and not tool("act", steps=steps):
+            return False
+        return tool(args.command, **query)
+    if args.command == "capabilities":
+        return tool("capabilities")
+    if args.command in ("tree", "inspect"):
+        if steps and not tool("act", steps=steps):
+            return False
+        query = {k: v for k, v in vars(args).items() if k in ("id", "depth", "limit", "offset") and v is not None}
+        return tool("tree", **query)
+    if not tool("check"):
+        return False
+    if steps is not None and not (tool("act", steps=steps) and tool("check")):
+        return False
+    return args.compact or tool("observe")
+
+
+def check(args, results):
+    if args.messages == args.steps == "-":
+        raise ValueError("only one file can come from stdin")
+    messages = read(args.messages) if args.messages else None
+    steps = None
+    if args.steps:
+        script = json.loads(read(args.steps))
+        if (not isinstance(script, dict) or set(script) != {"steps"}
+                or not isinstance(script["steps"], list) or not script["steps"]):
+            raise ValueError('expected {"steps": [...]} with at least one step')
+        steps = script["steps"]
+        for step in steps:
+            if isinstance(step, dict) and "screenshot" in step:
+                path = step["screenshot"]
+                if not isinstance(path, str) or Path(path).suffix.lower() != ".png":
+                    raise ValueError("screenshot step requires a PNG path")
+    if args.command == "profile" and not steps:
+        raise ValueError("profile requires --steps FILE")
+    if args.command in ("snapshot", "diff"):
+        if any(isinstance(s, dict) and "screenshot" in s for s in steps or []):
+            raise ValueError("omit screenshot steps from visual comparisons")
+        if args.command == "snapshot" and not args.update and any(
+                (args.output / f).exists() for f in ("baseline.png", "baseline.json")):
+            raise ValueError("existing baseline, pass --update to replace it")
+        if args.command == "diff" and (args.output / "baseline.json").exists():
+            raise ValueError("use a separate output directory for diff")
+    builtin = messages is not None and not args.app
+    if args.size and not (builtin or args.render):
+        raise ValueError("--size applies to the built-in --messages host")
+    if args.size is not None:
+        validate_size(args.size, args.render)
+    if builtin:
+        command = surface(args.size or ("480x640" if args.render else None))
+        if args.render:
+            command.append("--agent")
+    elif args.app:
+        command = [args.app.resolve(), "--agent" if args.render else "--headless"]
+    else:
+        if not RUST_SDK:
+            raise ValueError("This bundle needs --messages SCREEN.jsonl or --app EXECUTABLE")
+        if Path.cwd() == ROOT:
+            raise ValueError("run inside your app, or pass --messages FILE or --app EXECUTABLE")
+        command = ["cargo", "run", "--features", "agent", "--", "--agent" if args.render else "--headless"]
+
+    env = os.environ.copy()
+    if args.render:
+        env["RITEUI_AGENT_EXIT_ON_EOF"] = "1"
+        if not args.window:
+            env.update(SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+            if args.command in ("snapshot", "diff"):
+                env["RITEUI_AGENT_FIXED"] = "1"
+        if args.size:
+            env["RITEUI_AGENT_SIZE"] = args.size
+    building = command[0] == "cargo"
+    if building:
+        if args.release:
+            command.insert(2, "--release")
+        command.insert(2, "--message-format=json")
+        print("rite: building the A2UI host..." if builtin else "rite: building the app with --features agent...",
+              file=sys.stderr, flush=True)
+
+    def timeout(*_):
+        raise TimeoutError("no response from the build or headless app within 300 seconds")
+
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          encoding="utf-8", errors="replace", start_new_session=True, env=env) as process:
+        panic = {}
+        logs = threading.Thread(target=forward_stderr, args=(process.stderr, panic), daemon=True)
+        logs.start()
+        signal.signal(signal.SIGALRM, timeout)
+        signal.alarm(300)
+        try:
+            if building:
+                wait_for_build(process)
+            print(f"rite: {args.command}" + (f" and running {len(steps)} steps" if steps else "") + "...",
+                  file=sys.stderr, flush=True)
+            ok = session(process, messages, steps, builtin, results, args)
+            process.stdin.close()
+            if process.wait(timeout=5):
+                raise AppClosed(f"headless app exited with {process.returncode}")
+            return ok
+        except (AppClosed, BrokenPipeError) as e:
+            logs.join(timeout=1)
+            if not logs.is_alive() and process.wait(timeout=1):
+                if panic.get("error"):
+                    reason = panic["error"]
+                    _, _, fix = reason.partition("; ")
+                    raise CheckFailure("runtime_failed", reason, source=panic["source"],
+                                       **({"fix": fix} if fix else {})) from e
+                raise CheckFailure("runtime_failed", f"{e} (exit {process.returncode})",
+                                   fix="Check the app's stderr and run it directly with --agent or --headless.") from e
+            raise
+        finally:
+            signal.alarm(0)
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGKILL)
+            logs.join(timeout=1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("api", help="list topics or read Rust API sections, guide or schema").add_argument("topics", nargs="*")
+    if MANAGED:
+        commands.add_parser("setup", help="install or verify the pinned engine for this host")
+    if RUST_SDK:
+        commands.add_parser("new", help="create a Rust app with a tested counter and skills").add_argument("directory", type=Path)
+    commands.add_parser("link", help="link this CLI and the RiteUI skill into a project").add_argument("directory", type=Path)
+    mcp = commands.add_parser("mcp", help="serve the main A2UI surface over stdio")
+    mcp.add_argument("--size", metavar="WIDTHxHEIGHT")
+    mcp.add_argument("--render", action="store_true", help="include rendered tools in the built-in MCP server")
+    for name, help_text in [("check", "check layout and replay steps in a fresh app"),
+                            ("tree", "read a page of the accessibility tree"),
+                            ("inspect", "read one node with bounds, states and source"),
+                            ("timeline", "sample motion at specific millisecond offsets"),
+                            ("profile", "measure frame work and input-to-submit timing for --steps"),
+                            ("screenshot", "save a composited PNG with frame metadata"),
+                            ("snapshot", "create a baseline PNG and JSON in --output DIR"),
+                            ("diff", "compare against --baseline DIR and save PNGs to --output DIR"),
+                            ("capabilities", "query execution mode and MCP tools")]:
+        run = commands.add_parser(name, help=help_text, allow_abbrev=False)
+        run.add_argument("--messages", metavar="FILE", help="A2UI JSONL or - for stdin, uses the built-in host unless --app is given")
+        run.add_argument("--steps", metavar="FILE", help='MCP act arguments {"steps":[...]} or - for stdin')
+        run.add_argument("--app", type=Path, help="trusted executable supporting --headless (default: cargo run --features agent)")
+        run.add_argument("--size", metavar="WIDTHxHEIGHT", help="rendered window or built-in surface size")
+        run.add_argument("--json", action="store_true", help="one JSON report on stdout")
+        run.add_argument("--release", action="store_true", help="build the release profile")
+        run.add_argument("--render", action="store_true", help="run the SDL renderer without showing a window (requires --agent)")
+        run.add_argument("--window", action="store_true", help="run the visible window instead of offscreen")
+        if name == "check":
+            run.add_argument("--compact", action="store_true", help="skip the final screen, omit successful text in JSON")
+        else:
+            run.set_defaults(compact=True)
+        if name == "timeline":
+            run.set_defaults(render=True)
+            run.add_argument("--frames", default="0,50,160", help="ascending milliseconds after steps")
+            run.add_argument("--id", action="append", default=[], help="track this node and direct children")
+            run.add_argument("--realtime", action="store_true", help="use wall time instead of virtual time")
+            run.add_argument("--output", type=Path, help="also write PNGs to this directory")
+        if name == "profile":
+            run.set_defaults(render=True)
+            run.add_argument("--hz", type=int, default=60)
+            run.add_argument("--warmup", type=int, default=0, help="unmeasured repetitions in the same window")
+            run.add_argument("--repeat", type=int, default=1)
+            run.add_argument("--components", action="store_true", help="rank synchronous CPU costs by node and source")
+            run.add_argument("--id", action="append", default=[], help="limit component rows to these targets (up to 8)")
+            run.add_argument("--idle-ms", type=int, default=250, help="additional observation after the steps")
+        if name in ("screenshot", "snapshot", "diff"):
+            run.set_defaults(render=True)
+            run.add_argument("--output", type=Path, required=True)
+            if name == "snapshot":
+                run.add_argument("--update", action="store_true", help="replace existing baseline")
+            if name == "diff":
+                run.add_argument("--baseline", type=Path, required=True)
+                run.add_argument("--tolerance", type=int, default=0, help="allowed difference per RGB channel (0..255)")
+            area = run.add_mutually_exclusive_group()
+            area.add_argument("--id")
+            area.add_argument("--region", nargs=4, type=float, metavar=("X", "Y", "WIDTH", "HEIGHT"))
+        if name in ("tree", "inspect"):
+            run.add_argument("--id", required=name == "inspect")
+            if name == "inspect":
+                run.set_defaults(depth=0)
+            else:
+                run.add_argument("--depth", type=int)
+                run.add_argument("--limit", type=int, help="nodes per page (default 40, maximum 200)")
+                run.add_argument("--offset", type=int)
+    if RUST_SDK:
+        commands.add_parser("dev", help="open the app with hot reload", usage="%(prog)s [CARGO OPTIONS] [-- APP ARGS]",
+                            description="Run in your app, or select a target with -p PACKAGE --example EXAMPLE.",
+                            epilog="Press q or Ctrl+C in the terminal to quit.")
+        commands.add_parser("package", help="infer SDK features from Rust sources")
+    command, *options = sys.argv[1:] or [""]
+    if not command:
+        parser.print_help()
+        return
+    if RUST_SDK and (command == "package" or (command == "dev" and options not in (["--help"], ["-h"]))):
+        os.execv(sys.executable, [sys.executable, ROOT / "tools" / f"{command}.py", *options])
+    args = parser.parse_args()
+    if args.command == "api":
+        api(args.topics)
+    elif args.command == "setup":
+        print("Verified", *setup())
+    elif args.command == "new":
+        if MANAGED:
+            setup(quick=True)
+        new(args.directory.absolute())
+    elif args.command == "link":
+        link(args.directory.resolve())
+    elif args.command == "mcp":
+        if args.size is not None:
+            validate_size(args.size, args.render)
+        command = surface(args.size or ("480x640" if args.render else None))
+        if args.render:
+            command.append("--agent")
+            os.environ.update(SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software", RITEUI_AGENT_EXIT_ON_EOF="1")
+        if sys.stdin.isatty():
+            print("rite: starting an MCP server on stdin. For a single check use 'rite check --messages FILE'.",
+                  file=sys.stderr)
+        os.execvp(command[0], command)
+    else:
+        args.render = args.render or args.window
+        results = []
+        report = {"ok": False, "results": results}
+        try:
+            report["ok"] = check(args, results)
+            if not report["ok"] and results:
+                report["code"] = results[-1].get("code", "tool_failed")
+        except CheckFailure as e:
+            report.update(e.details, error=str(e))
+        except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.TimeoutExpired) as e:
+            report["code"] = "timeout" if isinstance(e, (TimeoutError, subprocess.TimeoutExpired)) else "invalid_request"
+            report["error"] = str(e)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False))
+        else:
+            for result in results:
+                print(f"{result['tool']}: {result['text'].rstrip()}")
+            if "error" in report:
+                print(f"rite: {report['error']}", file=sys.stderr)
+                if report.get("fix") and report["fix"] not in report["error"]:
+                    print(f"help: {report['fix']}", file=sys.stderr)
+        return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as error:
+        sys.exit(f"rite: {error}")
