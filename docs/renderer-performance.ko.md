@@ -4,6 +4,20 @@
 
 [오픈 시네마](../samples/open-cinema/README.ko.md)와 [Homi](../samples/iot-home/README.ko.md)의 화질과 전환 시간을 비교합니다. 창 크기와 실제 출력 픽셀 수는 다를 수 있습니다. `frameInfo`의 `logicalSize`, `pixelSize`, `scale`, 렌더러를 먼저 확인하세요.
 
+## 창을 띄우지 않고 빌드 비교하기
+
+샘플을 `--release --features agent`로 빌드합니다. 같은 글꼴과 렌더러를 사용하는 환경에서 SDK 루트로 이동해
+두 버전을 비교합니다. 대상은 `ui_gallery`, `iot-home`, `open-cinema`입니다.
+
+```sh
+python3 tools/compare_frames.py --sample ui_gallery /path/to/previous/ui_gallery /path/to/new/ui_gallery
+```
+
+1920×1280과 3840×2560에서 스위치, 전원 버튼 또는 배너 전환을 재현합니다.
+두 이미지의 픽셀이 같아야 하며, 세 번 측정한 프레임 처리 시간의 중앙값이 기준값의 1.25배에
+0.5ms를 더한 값 이내여야 합니다. 새 실행 파일만 지정하면 반복 실행 시 픽셀 일치 여부를 확인하고
+시간을 기록합니다. 실제 디스플레이 표시 시간은 포함하지 않습니다.
+
 ## 실제 창에서 다시 측정하기
 
 macOS의 2배율 화면에서 1920×1280포인트 창을 열면 3840×2560픽셀을 그립니다. 저장소의 `samples/open-cinema` 또는 `samples/iot-home` 디렉터리로 이동한 뒤 아래 명령을 실행합니다. 디렉터리 이름이 실행 파일 이름과 같습니다.

@@ -4,6 +4,20 @@
 
 Compare image quality and transition times in [Open Cinema](../samples/open-cinema/) and [Homi](../samples/iot-home/). Window size can differ from rendered pixel dimensions. Check `logicalSize`, `pixelSize`, `scale`, and the renderer in `frameInfo` first.
 
+## Check an offscreen build
+
+Build a sample with `--release --features agent`. From the SDK root, compare two builds
+with the same fonts and renderer. Use `ui_gallery`, `iot-home` or `open-cinema`.
+
+```sh
+python3 tools/compare_frames.py --sample ui_gallery /path/to/previous/ui_gallery /path/to/new/ui_gallery
+```
+
+The check replays a switch, power button or banner transition at 1920×1280 and 3840×2560.
+Both images must match. The median of three frame-work measurements must stay within
+1.25 times the reference plus 0.5 ms. With only the new executable it checks repeatability
+and reports timings without a performance threshold. These timings exclude display presentation.
+
 ## Reproduce the measurements in a visible window
 
 On a 2× macOS display, a 1920×1280-point window renders at 3840×2560 pixels. Run these commands in `samples/open-cinema` or `samples/iot-home`. The executable name matches the directory name.
