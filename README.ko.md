@@ -19,11 +19,13 @@ RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레�
 
 ## 빠른 실행
 
-현재 배포 대상은 Apple Silicon Mac입니다. Rust 1.99.0, Python 3.11 이상과 SDL2가 필요합니다.
+Apple Silicon Mac과 ARM64 Linux에서 실행할 수 있습니다. Linux 검증 환경은 Ubuntu 24.04입니다.
+Rust 1.99.0, Python 3.11 이상과 SDL2가 필요합니다. Ubuntu에서는 apt로
+`build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk`를 설치합니다. 오픈 시네마에는 FFmpeg도 필요합니다.
 비공개 프리뷰에서는 GitHub CLI로 SDK 저장소에 로그인합니다.
 
 ```sh
-brew install sdl2
+brew install sdl2  # macOS
 rustup toolchain install 1.99.0 --profile minimal
 ./rite new ../rite-start
 cd ../rite-start
@@ -32,7 +34,8 @@ cd ../rite-start
 ```
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
-`./rite new`, Cargo 빌드, MCP 첫 실행 시 [고정된 버전](engine.lock.json)의 엔진을 받아 검증합니다.
+`./rite new`, Cargo 빌드, MCP 첫 실행 시 [SDK 릴리스](https://github.com/JSUYA/riteui-sdk/releases)에서
+[지정된 버전](engine.lock.json)의 엔진을 받고 SHA-256을 검증합니다.
 `./rite setup`으로 다시 검사할 수 있습니다. 오프라인에서는 `RITEUI_ENGINE_ARCHIVE`에 같은 압축 파일 경로를 지정합니다.
 
 | SDK 명령어 | 용도 |
@@ -41,7 +44,7 @@ cd ../rite-start
 | `./rite doctor --json` | 엔진 다운로드 없이 설치 파일, MCP 응답, 빌드 도구 진단 |
 | `./rite setup --only ai` | Rust 라이브러리를 제외하고 MCP와 라이선스만 설치 |
 | `./rite setup --repair` | 검증 후 재설치하고 기존 폴더를 `.engine-backup-*`에 보관 |
-| `./rite upgrade` | 변경 사항이 없는 SDK main을 origin/main으로 빨리 감기한 후 지정된 엔진 설치 |
+| `./rite upgrade` | 작업 중인 변경이 없을 때 SDK main을 병합 커밋 없이 갱신하고 지정된 엔진 설치 |
 | `./rite cache clean` | 설치된 엔진은 유지하고 SDK 간에 공유하는 다운로드 캐시 삭제 |
 
 받은 파일은 SHA-256을 기준으로 `$XDG_CACHE_HOME/riteui/archives`에 저장합니다. 기본 경로는 `~/.cache/riteui/archives`입니다.
@@ -75,12 +78,13 @@ cd ../rite-start
 flowchart LR
   App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
   Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
-  Session["Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session"]
+  Session["C / Rust 세션 클라이언트"] --> ABI["C ABI 1"] --> Core["헤드리스 세션 또는 A2UI 창"]
 ```
 
 Rust UI와 매크로는 컴파일러와 대상 플랫폼에 맞춰 배포합니다. 앱은 [공개 API](app/llms.txt)만 가져옵니다.
 미디어·웹 호스트는 `riteui::adapters`, 테스트 입력은 `riteui::testing`을 사용합니다.
-C ABI 1은 헤드리스 세션에 사용합니다. [패키지와 호환 범위](docs/packages/README.ko.md)
+[세션 예제](session/examples/window.rs)는 Rust UI 크레이트를 링크하지 않고 C ABI 1로 A2UI 창을 엽니다.
+사용자 정의 Rust 뷰에는 전체 SDK가 필요합니다. [패키지와 호환 범위](docs/packages/README.ko.md)
 
 ## 화면 작성과 검증
 

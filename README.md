@@ -19,11 +19,13 @@ RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Des
 
 ## Quick start
 
-The current release targets Apple Silicon Macs. Install Rust 1.99.0, Python 3.11+ and SDL2.
+The preview supports Apple Silicon Macs and ARM64 Linux (tested on Ubuntu 24.04).
+Install Rust 1.99.0, Python 3.11+ and SDL2. On Ubuntu, install
+`build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` with apt. Open Cinema also needs FFmpeg.
 For the private preview, sign in with GitHub CLI using an account with SDK access.
 
 ```sh
-brew install sdl2
+brew install sdl2  # macOS
 rustup toolchain install 1.99.0 --profile minimal
 ./rite new ../rite-start
 cd ../rite-start
@@ -32,7 +34,8 @@ cd ../rite-start
 ```
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
-The first project creation, Cargo build or MCP launch downloads and verifies the [pinned engine](engine.lock.json).
+The first project creation, Cargo build or MCP launch downloads the [pinned engine](engine.lock.json)
+from [SDK releases](https://github.com/JSUYA/riteui-sdk/releases) and verifies its SHA-256.
 Run `./rite setup` to verify it again. For offline installation set `RITEUI_ENGINE_ARCHIVE` to the matching local archive.
 
 | SDK command | Purpose |
@@ -75,12 +78,13 @@ Run `./rite dev` in a sample directory.
 flowchart LR
   App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
   Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
-  Session["Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session"]
+  Session["C / Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session or A2UI window"]
 ```
 
 The UI library and macros are compiled for the pinned compiler and target. Apps import the [Rust API](app/llms.txt).
 Use `riteui::adapters` for media and web hosts and `riteui::testing` for test inputs.
-C ABI 1 serves headless sessions. See [package compatibility](docs/packages/README.md).
+The [session example](session/examples/window.rs) uses C ABI 1 to open an A2UI window without linking the Rust UI crates.
+Custom Rust views still need the full SDK. See [package compatibility](docs/packages/README.md).
 
 ## Writing and testing a view
 
