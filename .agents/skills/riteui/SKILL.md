@@ -8,7 +8,9 @@ description: Build, change and verify Rust apps using RiteUI, its ui! macro, or 
 Run `./rite` from the project root. Check `./rite --help` first. If it omits `new`,
 this is the agent bundle. Use A2UI messages or an installed app with `--app`.
 The Rust SDK pins rustc. Keep the generated toolchain file and use high-level
-properties and handlers. Only legacy projects should enable `native-compat`.
+properties and handlers. If available, use `./rite doctor --json` to diagnose setup
+before changing app code. Follow the failing check's `fix`. The standalone SDK has no
+`native-compat` feature.
 In another checkout use the path to the RiteUI SDK's
 `rite` executable. Use the same checkout as the app's Cargo dependency.
 

@@ -35,6 +35,18 @@ cd ../rite-start
 `./rite new`, Cargo 빌드, MCP 첫 실행 시 [고정된 버전](engine.lock.json)의 엔진을 받아 검증합니다.
 `./rite setup`으로 다시 검사할 수 있습니다. 오프라인에서는 `RITEUI_ENGINE_ARCHIVE`에 같은 압축 파일 경로를 지정합니다.
 
+| SDK 명령어 | 용도 |
+| --- | --- |
+| `./rite version --json` | SDK와 엔진 버전, ABI, 대상 플랫폼, Rust 버전 확인 |
+| `./rite doctor --json` | 엔진 다운로드 없이 설치 파일, MCP 응답, 빌드 도구 진단 |
+| `./rite setup --only ai` | Rust 라이브러리를 제외하고 MCP와 라이선스만 설치 |
+| `./rite setup --repair` | 검증 후 재설치하고 기존 폴더를 `.engine-backup-*`에 보관 |
+| `./rite upgrade` | 변경 사항이 없는 SDK main을 origin/main으로 빨리 감기한 후 지정된 엔진 설치 |
+| `./rite cache clean` | 설치된 엔진은 유지하고 SDK 간에 공유하는 다운로드 캐시 삭제 |
+
+받은 파일은 SHA-256을 기준으로 `$XDG_CACHE_HOME/riteui/archives`에 저장합니다. 기본 경로는 `~/.cache/riteui/archives`입니다.
+`CARGO_NET_OFFLINE=true`로 다운로드를 막을 수 있습니다. 직접 지정한 압축 파일을 우선합니다.
+
 ## 샘플
 
 샘플 폴더에서 `./rite dev`를 실행합니다.

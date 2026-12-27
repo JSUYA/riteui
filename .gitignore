@@ -1,6 +1,7 @@
 target/
 __pycache__/
 /engine/
+/.engine-ai/
 /dist/
 /.engine-install.lock
 /.engine-backup-*/

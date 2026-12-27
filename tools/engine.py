@@ -36,13 +36,7 @@ def release(lock):
     return f"engine-v{version}-r{revision}"
 
 
-def fetch(path, tag):
-    local = os.environ.get("RITEUI_ENGINE_ARCHIVE")
-    if local:
-        shutil.copyfile(local, path)
-        return
-    if os.getenv("CARGO_NET_OFFLINE") == "true":
-        raise ValueError("Offline build: supply RITEUI_ENGINE_ARCHIVE or run ./rite setup online first")
+def download(path, tag):
     print(f"rite: downloading {tag}/{path.name}", file=sys.stderr)
     url = f"https://github.com/{REPO}/releases/download/{tag}/{path.name}"
     try:
@@ -57,7 +51,45 @@ def fetch(path, tag):
             raise ValueError(f"Cannot download {tag}. Check SDK repository access or supply RITEUI_ENGINE_ARCHIVE") from exc
 
 
-def validate(engine, target, version, pin, quick=False):
+def cache():
+    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(base) / "riteui" / "archives"
+
+
+def clean_cache():
+    removed = 0
+    for path in cache().glob("*.tar.gz"):
+        if re.fullmatch(r"[a-f0-9]{64}\.tar\.gz", path.name) and path.is_file():
+            path.unlink()
+            removed += 1
+    return removed
+
+
+def fetch(path, tag, digest):
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError("Invalid archive pin")
+    local = os.environ.get("RITEUI_ENGINE_ARCHIVE")
+    cached = cache() / f"{digest}.tar.gz"
+    if local:
+        shutil.copyfile(local, path)
+    elif cached.is_file() and not cached.is_symlink() and sha(cached) == digest:
+        shutil.copyfile(cached, path)
+    else:
+        if os.getenv("CARGO_NET_OFFLINE") == "true":
+            raise ValueError("Offline build: supply RITEUI_ENGINE_ARCHIVE or run ./rite setup online first")
+        cache().mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache()) as tmp:
+            candidate = Path(tmp) / path.name
+            download(candidate, tag)
+            if sha(candidate) != digest:
+                raise ValueError("Engine archive SHA-256 mismatch")
+            shutil.copyfile(candidate, path)
+            candidate.replace(cached)
+    if sha(path) != digest:
+        raise ValueError("Engine archive SHA-256 mismatch")
+
+
+def validate(engine, target, version, pin, quick=False, ai=False):
     if engine.is_symlink() or sha(engine / "manifest.json") != pin["manifest"]:
         raise ValueError("Engine manifest differs from engine.lock.json")
     manifest = json.loads((engine / "manifest.json").read_text()) if quick else verify(engine)
@@ -65,14 +97,20 @@ def validate(engine, target, version, pin, quick=False):
         compatible(manifest)
     if manifest["version"] != version or manifest["target"] != target or manifest["abi"] != 1:
         raise ValueError("Engine version, ABI or host mismatch")
-    for name in ("bin/riteui-mcp", "rust/libriteui.rlib", "rust/rustc.txt", "include/riteui.h"):
+    required = ["bin/riteui-mcp"]
+    if ai:
+        if any(n != "bin/riteui-mcp" and not n.startswith("licenses/") for n in manifest["files"]):
+            raise ValueError("Unexpected AI payload")
+    else:
+        required.extend(["rust/libriteui.rlib", "rust/rustc.txt", "include/riteui.h"])
+    for name in required:
         if not (engine / name).is_file() or name not in manifest["files"]:
             raise ValueError(f"Missing required file {name}")
     if quick and sha(engine / "bin/riteui-mcp") != manifest["files"]["bin/riteui-mcp"]:
         raise ValueError("MCP host checksum mismatch")
 
 
-def install(root=ROOT, quick=False, repair=False):
+def selection(root, ai=False):
     lock = json.loads((root / "engine.lock.json").read_text())
     tag, target = release(lock), host()
     if tomllib.loads((root / "app/Cargo.toml").read_text())["package"]["version"] != lock["version"]:
@@ -80,22 +118,29 @@ def install(root=ROOT, quick=False, repair=False):
     pin = lock["packages"].get(target)
     if not pin:
         raise ValueError(f"{tag} has no verified build for {target}. Available: {', '.join(lock['packages'])}")
-    engine = root / "engine"
+    if ai:
+        if "ai" not in pin:
+            raise ValueError(f"{tag} has no AI-only package. Run ./rite setup for the full engine")
+        pin = pin["ai"]
+    return lock, tag, target, pin, root / (".engine-ai" if ai else "engine")
+
+
+def install(root=ROOT, quick=False, repair=False, ai=False):
+    lock, tag, target, pin, engine = selection(root, ai)
     with (root / ".engine-install.lock").open("a") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX)
         if engine.is_symlink():
             raise ValueError("Refusing a linked engine directory")
         if engine.exists() and not repair:
             if sha(engine / "manifest.json") == pin["manifest"]:
-                validate(engine, target, lock["version"], pin, quick)
+                validate(engine, target, lock["version"], pin, quick, ai)
                 return tag, target
             # Never replace an unknown or modified directory.
             verify(engine, previous=True)
         with tempfile.TemporaryDirectory(dir=root) as tmp:
-            archive = Path(tmp) / f"riteui-engine-{target}.tar.gz"
-            fetch(archive, tag)
-            if sha(archive) != pin["archive"]:
-                raise ValueError("Engine archive SHA-256 mismatch")
+            prefix = "riteui-mcp" if ai else "riteui-engine"
+            archive = Path(tmp) / f"{prefix}-{target}.tar.gz"
+            fetch(archive, tag, pin["archive"])
             candidate = Path(tmp) / "engine"
             candidate.mkdir()
             with tarfile.open(archive, "r:gz") as tar:
@@ -107,7 +152,7 @@ def install(root=ROOT, quick=False, repair=False):
                     with tar.extractfile(entry) as source, dest.open("xb") as out:
                         shutil.copyfileobj(source, out)
                     dest.chmod(0o755 if entry.mode & 0o111 else 0o644)
-            validate(candidate, target, lock["version"], pin)
+            validate(candidate, target, lock["version"], pin, ai=ai)
             old = None
             if engine.exists():
                 old = Path(tempfile.mkdtemp(prefix=".engine-backup-", dir=root))
@@ -126,16 +171,28 @@ def install(root=ROOT, quick=False, repair=False):
     return tag, target
 
 
-def package(engine, out):
-    """Prepare an immutable release asset and a pin for review."""
+def pack_files(engine, archive, files, metadata):
+    with tarfile.open(archive, "x:gz", compresslevel=4, dereference=True) as tar:
+        for name in sorted(files):
+            tar.add(engine / name, f"engine/{name}", recursive=False)
+        tar.add(metadata, "engine/manifest.json", recursive=False)
+    return {"archive": sha(archive), "manifest": sha(metadata)}
+
+
+def package(engine, out, *, include_ai=False):
+    """Prepare immutable release assets and pins for review."""
     manifest = verify(engine)
     target = manifest["target"]
     out.mkdir(parents=True, exist_ok=True)
-    archive = out / f"riteui-engine-{target}.tar.gz"
-    with tarfile.open(archive, "x:gz", compresslevel=4, dereference=True) as tar:
-        for name in sorted([*manifest["files"], "manifest.json"]):
-            tar.add(engine / name, f"engine/{name}", recursive=False)
-    return {target: {"archive": sha(archive), "manifest": sha(engine / "manifest.json")}}
+    pin = pack_files(engine, out / f"riteui-engine-{target}.tar.gz", manifest["files"], engine / "manifest.json")
+    if include_ai:
+        with tempfile.TemporaryDirectory() as tmp:
+            metadata = Path(tmp) / "manifest.json"
+            manifest["files"] = {k: v for k, v in manifest["files"].items()
+                                 if k.startswith(("bin/", "licenses/"))}
+            metadata.write_text(json.dumps(manifest, sort_keys=True) + "\n")
+            pin["ai"] = pack_files(engine, out / f"riteui-mcp-{target}.tar.gz", manifest["files"], metadata)
+    return {target: pin}
 
 
 if __name__ == "__main__":

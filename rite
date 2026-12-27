@@ -13,6 +13,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import threading
 import tomllib
 
@@ -129,9 +130,14 @@ def validate_size(size, rendered):
 
 
 def surface(size):
-    if MANAGED:
-        setup(quick=True)
     host = ROOT / "engine/bin/riteui-mcp"
+    if MANAGED:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from environment import ai_only
+        ai = ai_only()
+        setup(quick=True, ai=ai)
+        if ai:
+            host = ROOT / ".engine-ai/bin/riteui-mcp"
     if not host.is_file():
         raise ValueError("Install the matching engine bundle under engine/ to use MCP")
     return [str(host)] + ([size] if size else [])
@@ -470,6 +476,12 @@ def main():
     if MANAGED:
         installer = commands.add_parser("setup", help="install or verify the pinned engine for this host")
         installer.add_argument("--repair", action="store_true", help="reinstall and keep the previous directory as a backup")
+        installer.add_argument("--only", choices=["ai"], help="install just MCP and its notices")
+        commands.add_parser("upgrade", help="fast-forward a clean SDK main from origin and install its pinned engine")
+        for name, help_text in [("doctor", "check dependencies, engine integrity and MCP"),
+                                ("version", "show SDK, engine and toolchain versions")]:
+            commands.add_parser(name, help=help_text).add_argument("--json", action="store_true")
+        commands.add_parser("cache", help="remove cached downloads without touching installed engines").add_argument("action", choices=["clean"])
     if RUST_SDK:
         commands.add_parser("new", help="create a Rust app with a tested counter and skills").add_argument("directory", type=Path)
     commands.add_parser("link", help="link this CLI and the RiteUI skill into a project").add_argument("directory", type=Path)
@@ -546,7 +558,27 @@ def main():
     if args.command == "api":
         api(args.topics)
     elif args.command == "setup":
-        print("Verified", *setup(repair=args.repair))
+        print("Verified", *setup(repair=args.repair, ai=args.only == "ai"))
+    elif args.command in ("doctor", "version", "upgrade"):
+        sys.path.insert(0, str(ROOT / "tools"))
+        from environment import doctor, upgrade, versions
+        if args.command == "upgrade":
+            return upgrade()
+        info = versions()
+        report = doctor(info) if args.command == "doctor" else info
+        if args.json:
+            print(json.dumps(report))
+        else:
+            print(" · ".join(f"{k} {v if v is not None else '-'}" for k, v in info.items()))
+            for item in report.get("checks", []):
+                print("OK" if item["ok"] else "FAIL", item["name"], item["detail"])
+                if not item["ok"]:
+                    print("  help:", item["fix"])
+        return 0 if report.get("ok", True) else 1
+    elif args.command == "cache":
+        sys.path.insert(0, str(ROOT / "tools"))
+        from engine import clean_cache
+        print("Removed archives:", clean_cache())
     elif args.command == "new":
         if MANAGED:
             setup(quick=True)
@@ -574,7 +606,7 @@ def main():
                 report["code"] = results[-1].get("code", "tool_failed")
         except CheckFailure as e:
             report.update(e.details, error=str(e))
-        except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.TimeoutExpired) as e:
+        except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.TimeoutExpired, tarfile.TarError) as e:
             report["code"] = "timeout" if isinstance(e, (TimeoutError, subprocess.TimeoutExpired)) else "invalid_request"
             report["error"] = str(e)
         if args.json:
@@ -592,5 +624,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         sys.exit(f"rite: {error}")

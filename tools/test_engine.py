@@ -3,12 +3,15 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from engine import ROOT, host, install, package, sha
+from engine import ROOT, cache, clean_cache, host, install, package, sha
 
 
 class Engine(unittest.TestCase):
@@ -115,6 +118,60 @@ class Engine(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsafe"):
             install(self.root)
         self.assertFalse((self.root / "outside").exists())
+
+    def test_cache_shared_offline_and_checked_before_reuse(self):
+        del os.environ["RITEUI_ENGINE_ARCHIVE"]
+        os.environ.pop("CARGO_NET_OFFLINE", None)
+        with patch("engine.download", side_effect=lambda path, _: shutil.copyfile(self.archive, path)) as download:
+            install(self.root)
+            download.assert_called_once()
+        other = self.root / "clone"
+        shutil.copytree(self.root / "app", other / "app")
+        shutil.copyfile(self.root / "engine.lock.json", other / "engine.lock.json")
+        os.environ["CARGO_NET_OFFLINE"] = "true"
+        install(other)
+        only, = cache().glob("*.tar.gz")
+        only.write_bytes(b"damaged")
+        with self.assertRaisesRegex(ValueError, "Offline"):
+            install(other, repair=True)
+        (cache() / "unrelated.tar.gz").touch()
+        self.assertEqual(clean_cache(), 1)
+        self.assertTrue((cache() / "unrelated.tar.gz").exists())
+        install(other)
+
+    def test_ai_profile_and_diagnostics_without_cargo(self):
+        tool = self.root / "tools"
+        tool.mkdir()
+        for name in ("assemble.py", "environment.py", "engine.py"):
+            shutil.copyfile(ROOT / "tools" / name, tool / name)
+        for name in ("rite", "app/agent-catalog.json", "rust-toolchain.toml"):
+            shutil.copyfile(ROOT / name, self.root / name)
+        self.lock.update(packages=package(self.root / "build", self.root / "next", include_ai=True))
+        self.save()
+        os.environ.update(PATH="", RITEUI_ENGINE_ARCHIVE=str(next((self.root / "next").glob("riteui-mcp-*"))))
+        def run(*args):
+            return subprocess.run([sys.executable, "rite", *args], cwd=self.root, capture_output=True, text=True)
+        missing = run("doctor", "--json")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("./rite setup", missing.stdout)
+        self.assertFalse((self.root / "engine").exists())
+        self.assertEqual(run("setup", "--only", "ai").returncode, 0)
+        self.assertFalse((self.root / ".engine-ai/rust").exists())
+        self.assertEqual(json.loads(run("version", "--json").stdout)["mode"], "ai")
+        # The fixture host is deliberately not executable. MCP must fail without probing Rust.
+        report = json.loads(run("doctor", "--json").stdout)
+        self.assertFalse(report["ok"])
+        self.assertEqual([r["name"] for r in report["checks"] if not r["ok"]], ["mcp"])
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            install(self.root)
+
+    def test_upgrade_never_merges_local_changes(self):
+        from environment import upgrade
+        with patch.dict(os.environ, CARGO_NET_OFFLINE="false"), patch(
+                "environment.subprocess.check_output", side_effect=["main", " M rite"]) as git:
+            with self.assertRaisesRegex(ValueError, "clean"):
+                upgrade()
+            self.assertEqual(git.call_count, 2)
 
     def test_unknown_target_or_mismatched_sdk(self):
         self.lock.update(packages={})

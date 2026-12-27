@@ -35,6 +35,18 @@ Save a file to reload. Press `q` or `Ctrl+C` to quit.
 The first project creation, Cargo build or MCP launch downloads and verifies the [pinned engine](engine.lock.json).
 Run `./rite setup` to verify it again. For offline installation set `RITEUI_ENGINE_ARCHIVE` to the matching local archive.
 
+| SDK command | Purpose |
+| --- | --- |
+| `./rite version --json` | Show the SDK, engine pin, ABI, target and Rust toolchain |
+| `./rite doctor --json` | Verify installed files, ping MCP and check build tools without downloading an engine |
+| `./rite setup --only ai` | Install MCP and notices without Rust libraries |
+| `./rite setup --repair` | Reinstall after verification and preserve the old directory in `.engine-backup-*` |
+| `./rite upgrade` | Fast-forward a clean SDK main from origin and install its pin |
+| `./rite cache clean` | Clear downloaded archives shared by SDK checkouts. Installed files stay in place |
+
+Downloads are cached under `$XDG_CACHE_HOME/riteui/archives` (default `~/.cache/riteui/archives`) by SHA-256.
+Set `CARGO_NET_OFFLINE=true` to forbid network downloads. An explicit archive takes precedence.
+
 ## Samples
 
 Run `./rite dev` in a sample directory.
