@@ -129,9 +129,11 @@ class Engine(unittest.TestCase):
     def test_cache_shared_offline_and_checked_before_reuse(self):
         del os.environ["RITEUI_ENGINE_ARCHIVE"]
         os.environ.pop("CARGO_NET_OFFLINE", None)
-        with patch("engine.download", side_effect=lambda path, _: shutil.copyfile(self.archive, path)) as download:
+        with patch("engine.urlopen", return_value=io.BytesIO(self.archive.read_bytes())) as request:
             install(self.root)
-            download.assert_called_once()
+            request.assert_called_once_with(
+                f"https://github.com/JSUYA/riteui/releases/download/engine-v0.1.0-r1/{self.archive.name}",
+                timeout=90)
         other = self.root / "clone"
         shutil.copytree(self.root / "app", other / "app")
         shutil.copyfile(self.root / "engine.lock.json", other / "engine.lock.json")

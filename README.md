@@ -6,8 +6,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
-    <img src="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="Build and test status on main">
+  <a href="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="Build and test status on main">
   </a>
 </p>
 
@@ -35,7 +35,7 @@ cd ../rite-start
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
 The first project creation, Cargo build or MCP launch downloads the [pinned engine](engine.lock.json)
-from [SDK releases](https://github.com/JSUYA/riteui-sdk/releases) and verifies its SHA-256.
+from [SDK releases](https://github.com/JSUYA/riteui/releases) and verifies its SHA-256.
 Run `./rite setup` to verify it again. For offline installation set `RITEUI_ENGINE_ARCHIVE` to the matching local archive.
 
 | SDK command | Purpose |

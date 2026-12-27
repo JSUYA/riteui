@@ -6,8 +6,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
-    <img src="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="main 브랜치 빌드 및 테스트 상태">
+  <a href="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="main 브랜치 빌드 및 테스트 상태">
   </a>
 </p>
 
@@ -34,7 +34,7 @@ cd ../rite-start
 ```
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
-`./rite new`, Cargo 빌드, MCP 첫 실행 시 [SDK 릴리스](https://github.com/JSUYA/riteui-sdk/releases)에서
+`./rite new`, Cargo 빌드, MCP 첫 실행 시 [SDK 릴리스](https://github.com/JSUYA/riteui/releases)에서
 [지정된 버전](engine.lock.json)의 엔진을 받고 SHA-256을 검증합니다.
 `./rite setup`으로 다시 검사할 수 있습니다. 오프라인에서는 `RITEUI_ENGINE_ARCHIVE`에 같은 압축 파일 경로를 지정합니다.
 
