@@ -9,10 +9,14 @@ Python 3.11 이상과 SDL2가 필요합니다. macOS에서는 `brew install sdl2
 | 패키지 | 포함 내용 | 용도 |
 | --- | --- | --- |
 | ai | 독립 실행 호스트 | Cargo 없이 화면 생성·검사 |
-| session | ABI 1 라이브러리, C 헤더, Rust 클라이언트 | 앱 내부에서 헤드리스 세션 유지 |
+| session | ABI 1 라이브러리, C 헤더, Rust 클라이언트 | 엔진의 Rust 라이브러리 없이 헤드리스 세션과 A2UI 창 실행 |
 | rust | 앱 프레임워크, 매크로, 사전 컴파일한 Rust 의존성 | Rust 1.99.0으로 네이티브 앱 개발·핫 리로드 |
 
 비공개 릴리스의 체크섬을 확인한 뒤 압축을 풉니다. 플랫폼과 버전별로 설치 폴더를 구분합니다.
+
+세션 패키지의 `session/examples/window.rs` 예제는 다음 명령으로 실행합니다.
+`cargo run --manifest-path session/Cargo.toml --example window`
+신뢰할 수 있는 MCP 클라이언트에 창 제어를 허용할 때만 `-- --agent`를 붙입니다.
 
 ## AI 에이전트
 

@@ -1,9 +1,16 @@
-//! Safe, thread-local access to the engine's headless MCP surface via ABI 1.
+//! A2UI windows and thread-local headless MCP sessions via ABI 1.
 use serde_json::{Value, json};
 use std::{marker::PhantomData, rc::Rc, slice};
 
 unsafe extern "C" {
     fn riteui_abi_version() -> u32;
+    fn riteui_run_surface(
+        bytes: *const u8,
+        size: usize,
+        width: u32,
+        height: u32,
+        mcp_stdio: u32,
+    ) -> i32;
     fn riteui_session_new(width: u32, height: u32) -> u64;
     fn riteui_session_request(
         handle: u64,
@@ -13,6 +20,26 @@ unsafe extern "C" {
         context: usize,
     ) -> i32;
     fn riteui_release(handle: u64) -> i32;
+}
+
+/// Run a catalog document defining surface `main` until the window closes.
+/// Call on the main thread. Enable MCP only for trusted stdin/stdout peers.
+pub fn run_surface(messages: &str, width: u32, height: u32, mcp_stdio: bool) -> Result<(), String> {
+    // SAFETY: the borrowed string remains valid for this synchronous call.
+    let status = unsafe {
+        riteui_run_surface(
+            messages.as_ptr(),
+            messages.len(),
+            width,
+            height,
+            mcp_stdio.into(),
+        )
+    };
+    match status {
+        0 => Ok(()),
+        2 => Err("Check surface main, component references and window size".into()),
+        code => Err(format!("RiteUI window status {code}")),
+    }
 }
 
 /// Each call is synchronous. A session stays on its creating thread.

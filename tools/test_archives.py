@@ -61,6 +61,12 @@ class Archives(unittest.TestCase):
                     elif kind == "session":
                         env["DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH"] = str(dest / "engine/lib")
                         run("cargo", "test", "--manifest-path", "session/Cargo.toml", "--locked")
+                        run("cargo", "build", "--manifest-path", "session/Cargo.toml", "--locked", "--example", "window")
+                        env.pop("DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH")
+                        steps = '{"steps":[{"click":"save"},{"expect":{"id":"status","name":"Saved"}}]}'
+                        run("./rite", "screenshot", "--app", "session/target/debug/examples/window",
+                            "--steps", "-", "--output", "after.png", input=steps)
+                        self.assertTrue((dest / "after.png").read_bytes().startswith(b"\x89PNG"))
                     else:
                         run("./rite", "new", "demo")
                         dest = dest / "demo"

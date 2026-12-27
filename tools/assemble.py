@@ -14,7 +14,7 @@ RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tool
         "app/Cargo.toml", "app/build.rs", "app/assets/icon.png",
         "app/examples/counter.rs", "app/examples/agent.rs", "app/examples/surface.rs", "brand/icons/round-512.png")
 SESSION = ("session/Cargo.toml", "session/Cargo.lock", "session/build.rs", "session/src/lib.rs",
-           "session/tests/transport.rs")
+           "session/tests/transport.rs", "session/examples/window.rs")
 
 
 def sha(path):

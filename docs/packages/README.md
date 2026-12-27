@@ -9,11 +9,15 @@ and SDL2 (`brew install sdl2` on macOS, `sudo apt install libsdl2-dev libfontcon
 | Distribution | Additional contents | Intended use |
 | --- | --- | --- |
 | ai | Standalone host only | UI generation and inspection without Cargo |
-| session | ABI 1 library, C header and safe Rust client | A long-lived headless session inside another process |
+| session | ABI 1 library, C header and safe Rust client | Headless sessions and A2UI windows without engine Rust libraries |
 | rust | Rust bindings, compiled UI library and macros | Native applications and stateful hot reload with Rust 1.99.0 |
 
 Verify the archive checksum from the private release before unpacking. Use one installation
 per platform and version.
+
+The session bundle includes `session/examples/window.rs`. Run
+`cargo run --manifest-path session/Cargo.toml --example window`. Only pass `-- --agent`
+when a trusted MCP client controls the window over stdio.
 
 ## Try the agent
 

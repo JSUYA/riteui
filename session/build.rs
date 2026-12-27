@@ -32,4 +32,6 @@ fn main() {
     println!("cargo:rerun-if-changed={}", lib.display());
     println!("cargo:rustc-link-search=native={}", lib.display());
     println!("cargo:rustc-link-lib=dylib=riteui");
+    // macOS strips DYLD_LIBRARY_PATH when the CLI starts through /usr/bin/env.
+    println!("cargo:rustc-link-arg-examples=-Wl,-rpath,{}", lib.display());
 }

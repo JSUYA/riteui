@@ -2,6 +2,18 @@ use riteui_session::Session;
 use serde_json::json;
 
 #[test]
+fn malformed_windows_fail_before_opening_a_display() {
+    for input in [
+        "",
+        "!",
+        r#"{"createSurface":{"surfaceId":"other","components":[]}}"#,
+        r#"{"createSurface":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["missing"]}]}}"#,
+    ] {
+        assert!(riteui_session::run_surface(input, 350, 240, false).is_err());
+    }
+}
+
+#[test]
 fn edits_and_diagnostics_survive_the_binary_boundary() {
     assert!(Session::new(0, 100).is_err());
     let mut app = Session::new(350, 240).unwrap();
