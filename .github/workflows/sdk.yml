@@ -21,6 +21,7 @@ jobs:
       - run: python3 tools/check_boundary.py
       - run: python3 tools/package.py --check
       - run: python3 tools/test_engine.py
+      - run: python3 tools/test_release.py
       - run: python3 tools/test_archives.py Archives.test_unlisted_files_and_mismatched_catalogs_are_rejected
       - id: platforms
         run: |
@@ -54,7 +55,13 @@ jobs:
         run: brew install sdl2 ffmpeg
       - if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y libsdl2-dev libfontconfig-dev fonts-noto-cjk ffmpeg
-      - run: ./rite setup
+      - name: Verify MCP-only and full installations
+        run: |
+          ./rite setup --only ai
+          ./rite doctor --json
+          python3 tools/test_sdk_host.py .engine-ai/bin/riteui-mcp
+          ./rite setup
+          ./rite doctor --json
         env:
           GH_TOKEN: ${{ github.token }}
       - run: cargo test --workspace --locked --all-features --all-targets
@@ -69,6 +76,7 @@ jobs:
             cargo test --locked --manifest-path "samples/$app/Cargo.toml" --features agent
             cargo build --locked --release --manifest-path "samples/$app/Cargo.toml" --features agent
             python3 "samples/$app/test_tools.py" "$CARGO_TARGET_DIR/release/$app"
+            python3 tools/compare_frames.py --sample "$app" "$CARGO_TARGET_DIR/release/$app"
           done
       - run: cargo fetch --locked --manifest-path session/Cargo.toml
       - run: python3 tools/test_archives.py
@@ -76,13 +84,14 @@ jobs:
         run: |
           for kind in ai session rust; do python3 tools/assemble.py "$kind"; done
       - uses: actions/upload-artifact@v4
+        if: github.event.repository.private
         with:
           name: sdk-${{ runner.os }}-${{ runner.arch }}
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: 14
   release:
-    if: startsWith(github.ref, 'refs/tags/sdk-v') && github.event_name == 'push'
+    if: github.event.repository.private && startsWith(github.ref, 'refs/tags/sdk-v') && github.event_name == 'push'
     needs: test
     permissions:
       contents: write
