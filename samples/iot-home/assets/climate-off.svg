@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<linearGradient id="box" x1="0" y1="0" x2=".1" y2="1"><stop offset="0.000" stop-color="#e4e4e0" stop-opacity="1"/><stop offset="0.333" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.667" stop-color="#f8f9f9" stop-opacity="1"/><stop offset="1.000" stop-color="#d3d3d2" stop-opacity="1"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2=".3" y2="1"><stop offset="0.000" stop-color="#f8f7f3" stop-opacity="1"/><stop offset="0.500" stop-color="#b9babc" stop-opacity="1"/><stop offset="1.000" stop-color="#a8a9a9" stop-opacity="1"/></linearGradient>
+<linearGradient id="vent" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#d7d7d6" stop-opacity="1"/><stop offset="0.500" stop-color="#c9cac9" stop-opacity="1"/><stop offset="1.000" stop-color="#aaadad" stop-opacity="1"/></linearGradient>
+</defs>
+<path fill="url(#edge)" d="M6 48Q5 41 11 40L132 29L152 35Q157 36 154 63L148 89L127 98L19 91Z" />
+<path fill="url(#box)" d="M6 46Q6 40 12 40L129 30Q139 29 138 43L134 87L12 84Z" />
+<path fill="url(#vent)" d="M13 85L133 88L127 98L19 91Z" />
+<path fill="#fff" d="M7 47Q7 41 13 41L130 31L12 44Z" />
+<ellipse fill="#a5a7a7" cx="118" cy="75" rx="2.3" ry="2.3" />
+</svg>

@@ -1,0 +1,10 @@
+{
+  "steps": [
+    {"click":"next"}, {"wait":360},
+    {"click":"previous"}, {"wait":360},
+    {"click":"hot-next"}, {"wait":340},
+    {"click":"hot-back"}, {"wait":340},
+    {"click":"tab-movies"}, {"wait":340},
+    {"click":"tab-home"}, {"wait":340}
+  ]
+}

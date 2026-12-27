@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {"expect":{"id":"watts","name":"현재 783 W"}},
+    {"hover":"spot-power-1"},
+    {"press":"spot-power-1"},
+    {"wait":90},
+    {"screenshot":"target/homi-pressed.png"},
+    {"release":"spot-power-1"},
+    {"expect":{"id":"power-1","checked":false}},
+    {"expect":{"id":"spot-status-1","name":"꺼짐"}},
+    {"expect":{"id":"watts","name":"현재 773 W"}},
+    {"click":"expand-room"},
+    {"wait":450},
+    {"press":"spot-power-1"},
+    {"release":"spot-power-1"},
+    {"expect":{"id":"spot-power-1","checked":true}},
+    {"click":"photos"},
+    {"wait":350},
+    {"drag":{"id":"room-photos","dx":-630,"duration":180}},
+    {"wait":550},
+    {"expect":{"id":"photo-room","name":"침실"}}
+  ]
+}

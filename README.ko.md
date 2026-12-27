@@ -1,0 +1,250 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/reverse.svg">
+    <img src="brand/logo/main.svg" alt="RiteUI" width="528">
+  </picture>
+</h1>
+
+<p align="center">
+  <a href="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="main 브랜치 빌드 및 테스트 상태">
+  </a>
+</p>
+
+[English](README.md) · **한국어**
+
+RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레임워크**입니다. `ui!`로 화면을 선언하고 `./rite`로 입력과 렌더링 결과를 검증합니다.
+
+[빠른 실행](#빠른-실행) · [샘플](#샘플) · [아키텍처](#아키텍처) · [AI 에이전트](#ai-에이전트로-riteui-앱-만들기) · [컴포넌트](#지원-컴포넌트)
+
+## 빠른 실행
+
+현재 배포 대상은 Apple Silicon Mac입니다. Rust 1.99.0, Python 3.11 이상과 SDL2가 필요합니다.
+비공개 프리뷰에서는 GitHub CLI로 SDK 저장소에 로그인합니다.
+
+```sh
+brew install sdl2
+rustup toolchain install 1.99.0 --profile minimal
+./rite new ../rite-start
+cd ../rite-start
+./rite check --steps steps.json --compact --json
+./rite dev
+```
+
+저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
+`./rite new`, Cargo 빌드, MCP 첫 실행 시 [고정된 버전](engine.lock.json)의 엔진을 받아 검증합니다.
+`./rite setup`으로 다시 검사할 수 있습니다. 오프라인에서는 `RITEUI_ENGINE_ARCHIVE`에 같은 압축 파일 경로를 지정합니다.
+
+## 샘플
+
+샘플 폴더에서 `./rite dev`를 실행합니다.
+
+<table>
+  <tr>
+    <th width="33%" align="left"><a href="samples/ui_gallery/README.ko.md">UI Gallery</a></th>
+    <th width="33%" align="left"><a href="samples/iot-home/README.ko.md">Homi · IoT 홈</a></th>
+    <th width="33%" align="left"><a href="samples/open-cinema/README.ko.md">오픈 시네마</a></th>
+  </tr>
+  <tr>
+    <td><a href="samples/ui_gallery/README.ko.md"><img src="samples/ui_gallery/preview.png" alt="UI Gallery의 카테고리와 예제 카드" width="100%"></a></td>
+    <td><a href="samples/iot-home/README.ko.md"><img src="samples/iot-home/preview.png" alt="Homi의 방별 기기와 에너지 현황" width="100%"></a></td>
+    <td><a href="samples/open-cinema/README.ko.md"><img src="samples/open-cinema/preview.png" alt="오픈 시네마의 추천 배너와 작품 목록" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td>예제 39개 · Rust 코드 · 이벤트 기록</td>
+    <td>가상 기기 8대 제어 · 전력 모니터링</td>
+    <td>작품 탐색 · MP4와 HLS 재생 · FFmpeg 필요</td>
+  </tr>
+</table>
+
+## 아키텍처
+
+```mermaid
+flowchart LR
+  App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
+  Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
+  Session["Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session"]
+```
+
+Rust UI와 매크로는 컴파일러와 대상 플랫폼에 맞춰 배포합니다. 앱은 [공개 API](app/llms.txt)만 가져옵니다.
+미디어·웹 호스트는 `riteui::adapters`, 테스트 입력은 `riteui::testing`을 사용합니다.
+C ABI 1은 헤드리스 세션에 사용합니다. [패키지와 호환 범위](docs/packages/README.ko.md)
+
+## 화면 작성과 검증
+
+[카운터](app/examples/counter.rs)에서 **Add**를 누르면 `count`가 증가하고 `Text`가 갱신됩니다. 테스트는 `id`로 각 요소를 찾습니다.
+
+```rust
+fn view(&self, cx: &Context) -> impl View {
+    let count = cx.state(|| 0);
+    ui!(Column {
+        padding: 24,
+        spacing: 12,
+        children: [
+            Text { text: count, font_size: 32, id: "count" },
+            Button {
+                text: "Add",
+                id: "add",
+                on_click: move || count.update(|n| *n += 1)
+            },
+        ],
+    })
+}
+```
+
+## AI 에이전트로 RiteUI 앱 만들기
+
+`./rite new`는 [RiteUI 스킬](.agents/skills/riteui/SKILL.md)을 `.agents`와 `.claude`에 연결합니다. 스킬 없이도 CLI로 앱을 조작하고 JSON으로 결과를 받을 수 있습니다.
+
+> Add를 누를 때마다 2씩 증가하도록 바꿔 줘. `steps.json`의 기대값을 먼저 2로 바꾸고, 수정 전후에 같은 검사를 실행해 줘.
+
+| 앱에서 할 일 | 명령 |
+| --- | --- |
+| 필요한 API만 조회 | `./rite api Rules Button "Every component"` |
+| 입력 재현과 결과 확인 | `./rite check --steps steps.json --compact --json` |
+| 접근성 트리 조회 | `./rite tree --limit 12 --json` |
+| 조작 후 요소 하나만 검사 | `./rite inspect --id count --steps steps.json --json` |
+| 버튼 영역 캡처 | `./rite screenshot --id add --output target/add.png` |
+| 컴포넌트별 성능 측정 | `./rite profile --steps steps.json --components --json` |
+
+### 오류 메시지에 담긴 수정 가이드
+
+**Rust 컴포넌트**를 작성할 때 `ui!`의 자식 목록에 숫자를 바로 넣으면 RiteUI가 [컴파일러 오류의 `note`](app/llms.txt)에 숫자를 표시하는 코드 예시를 보여 줍니다.
+
+```text
+error[E0277]: `{integer}` cannot be a child here
+   --> src/main.rs:14:24
+    |
+ 14 |             children: [42],
+    |                        ^^ not a component
+    |
+    = help: the trait `riteui::Component` is not implemented for `{integer}`
+    = note: wrap plain values: `Text { text: value }` in `ui!`; `Option` and `Vec` of views are also accepted
+```
+
+에이전트는 안내에 나온 `Text`로 숫자를 감싸고 `./rite check`를 다시 실행할 수 있습니다.
+
+```diff
+- children: [42],
++ children: [Text { text: 42 }],
+```
+
+**A2UI 메시지**를 [검사할 때](app/agent-guide.md)도 [`./rite api guide`](app/agent-guide.md)와 같은 속성 정의를 사용합니다. MCP `render` 응답 하나로 여러 오류의 수정 방법을 확인할 수 있습니다.
+
+```text
+/createSurface/components/0/align: "middle" is not allowed here; use one of: fill, start, center, end
+/createSurface/components/1/value: the user changes this, so it needs a path; use {"@path": "/value"} and put "Ada" into the data model
+```
+
+각 오류에는 `path`, `message`와 별도의 `hint`가 있습니다. `align`은 `"center"`로 바꾸고, 입력란은 `"/value"`에 연결한 뒤 `dataModel`에 `{"value": "Ada"}`를 넣습니다. [CLI](docs/rite-cli.ko.md#실패를-고칠-때)에서도 같은 안내를 받습니다. [사용자 정의 컴포넌트](docs/agent-contracts.ko.md#앱별-검증-규칙)에는 앱에 맞는 안내를 추가할 수 있습니다.
+
+**빌드·실행 오류**가 발생하면 `./rite check --json`에서 확인 가능한 소스 위치와 수정 예시를 제공합니다. 배치 오류에는 해당 요소와 화면에서 측정한 위치·크기도 표시합니다.
+
+<details>
+<summary>컴파일러·런타임·레이아웃 검사에서 받은 수정 안내 더 보기</summary>
+
+| 오류 상황 | RiteUI가 출력한 메시지 |
+| --- | --- |
+| 스위치에 정수 상태 연결 | `Bind a boolean state, e.g. value: cx.state(\|\| false).` |
+| 화면을 구성하는 도중 상태 변경 | `` `State<i32>` changed inside `view`; change it in an event handler or `cx.task`, e.g. `on_click: move \|\| state.set(next)` `` |
+| 카운터의 글자 영역을 3픽셀 너비로 제한 | `` src/main.rs:15: #count shows 3 of 19 pixels of its text; give it more width, `max_lines: 2` or `overflow: TextOverflow::Ellipsis` `` |
+
+</details>
+
+### MCP 연결
+
+같은 세션에서 `act`로 화면을 조작하고 `tree`로 결과를 조회합니다. MCP 클라이언트의 stdio 설정에는 실행 파일의 절대 경로를 씁니다.
+
+| 대상 | 상태 검사 | 포인터 입력과 캡처 |
+| --- | --- | --- |
+| 카운터 (`cargo build --features agent` 후) | `target/debug/rite-start --headless` | `target/debug/rite-start --agent` |
+| SDK 내장 [A2UI](app/agent-guide.md) | `./rite mcp` | `./rite mcp --render` |
+
+[CLI와 MCP](docs/rite-cli.ko.md) · [포인터 입력](docs/rite-cli.ko.md#실제-포인터-경로-검사) · [모션 검사](docs/rite-cli.ko.md#전환-중간-시점-확인) · [화면 비교](docs/rite-cli.ko.md#화면-변경-비교) · [에이전트 검증](docs/agent-contracts.ko.md)
+
+## 지원 컴포넌트
+
+[UI Gallery](samples/ui_gallery/README.ko.md)의 컴포넌트 33종과 응용 예제 6개입니다. **이름**은 예제 코드, **API**는 [속성 정의](app/llms.txt)로 연결됩니다.
+
+[입력과 선택](#입력과-선택) · [텍스트](#텍스트) · [레이아웃](#레이아웃) · [목록과 탐색](#목록과-탐색) · [알림과 대화상자](#알림과-대화상자) · [이미지와 그래픽](#이미지와-그래픽) · [미디어와 플랫폼](#미디어와-플랫폼) · [입력 이벤트와 모션](#입력-이벤트와-모션) · [공통 속성](app/llms.txt#L518-L573)
+
+### 입력과 선택
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [버튼](samples/ui_gallery/src/demos/controls.rs#L4-L32) | <img src="docs/images/components/button.png" width="240" alt="눌러 보세요 버튼과 비활성화 옵션"> | [`Button { text: "눌러 보세요", on_click }`](app/llms.txt#L126-L131) |
+| [아이콘 버튼](samples/ui_gallery/src/demos/controls.rs#L59-L89) | <img src="docs/images/components/icon-button.png" width="240" alt="북마크 모양의 저장 버튼"> | [`IconButton { url, on_click }`](app/llms.txt#L217-L222) |
+| [스위치](samples/ui_gallery/src/demos/controls.rs#L34-L57) | <img src="docs/images/components/switch.png" width="240" alt="알림이 켜진 스위치"> | [`Switch { value: on }`](app/llms.txt#L370-L377) |
+| [체크박스](samples/ui_gallery/src/demos/controls.rs#L91-L113) | <img src="docs/images/components/checkbox.png" width="240" alt="새 소식만 선택한 두 체크박스"> | [`Checkbox { text: "새 소식", value: news }`](app/llms.txt#L162-L169) |
+| [라디오 버튼](samples/ui_gallery/src/demos/controls.rs#L115-L138) | <img src="docs/images/components/radio.png" width="240" alt="오전과 오후 중 오전 선택"> | [`Radio { value: selected, on_select }`](app/llms.txt#L334-L339) |
+| [라디오 그룹](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="글자 크기 세 가지 중 보통 선택"> | [`RadioGroup { value: size, options }`](app/llms.txt#L484-L492) |
+| [진행 표시줄](samples/ui_gallery/src/demos/controls.rs#L159-L212) | <img src="docs/images/components/progress-indicator.png" width="240" alt="절반이 채워진 진행 표시줄"> | [`ProgressIndicator { value: 0.5 }`](app/llms.txt#L322-L332) |
+
+### 텍스트
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [텍스트와 링크](samples/ui_gallery/src/demos/text.rs#L4-L38) | <img src="docs/images/components/text.png" width="240" alt="제목과 굵은 글자, 링크가 있는 문장"> | [`Text { styled: message }`](app/llms.txt#L379-L400) |
+| [한 줄 입력](samples/ui_gallery/src/demos/text.rs#L46-L94) | <img src="docs/images/components/text-field.png" width="240" alt="Hello RiteUI를 입력한 한 줄 입력란"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
+| [여러 줄 편집](samples/ui_gallery/src/demos/text.rs#L96-L142) | <img src="docs/images/components/text-editor.png" width="240" alt="두 줄로 작성한 메모"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
+| [마크다운 뷰어](samples/ui_gallery/src/demos/text.rs#L144-L184) | <img src="docs/images/components/markdown.png" width="240" alt="제목과 목록, 인라인 코드를 표시한 문서"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
+
+### 레이아웃
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [가로 배치](samples/ui_gallery/src/demos/layout.rs#L29-L45) | <img src="docs/images/components/row.png" width="240" alt="높이가 다른 타일 세 개를 가로로 배치"> | [`Row { spacing: 6, children }`](app/llms.txt#L341-L346) |
+| [세로 배치](samples/ui_gallery/src/demos/layout.rs#L47-L63) | <img src="docs/images/components/column.png" width="240" alt="너비가 다른 타일 세 개를 세로로 배치"> | [`Column { spacing: 6, children }`](app/llms.txt#L171-L176) |
+| [자동 줄바꿈](samples/ui_gallery/src/demos/layout.rs#L116-L135) | <img src="docs/images/components/flex.png" width="240" alt="한 줄에 네 개씩 줄바꿈한 타일"> | [`Flex { wrap: FlexWrap::Wrap, children }`](app/llms.txt#L192-L198) |
+| [그리드](samples/ui_gallery/src/demos/layout.rs#L65-L114) | <img src="docs/images/components/grid.png" width="240" alt="첫 칸이 두 열을 차지하는 격자"> | [`Grid { columns, rows, children }`](app/llms.txt#L208-L215) |
+| [겹쳐 놓기](samples/ui_gallery/src/demos/layout.rs#L137-L158) | <img src="docs/images/components/z-stack.png" width="240" alt="세 타일이 겹쳐 있고 3번이 맨 앞에 있는 화면"> | [`ZStack { children }`](app/llms.txt#L567) |
+| [컴포넌트 배치](samples/ui_gallery/src/demos/layout.rs#L175-L203) | <img src="docs/images/components/place.png" width="240" alt="흰 영역의 왼쪽 위에 놓은 R 배지"> | [`Place { child: badge, at: (16, 16) }`](app/llms.txt#L15-L18) |
+
+### 목록과 탐색
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [가상 목록](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="1,000개 항목 중 500번으로 이동한 목록"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
+| [격자 목록](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="번호가 있는 타일을 세 열로 배치한 목록"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
+| [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L504-L507) |
+| [스크롤 영역](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="세로 스크롤 막대와 처음 네 항목"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
+| [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="세 풍경 중 두 번째 페이지"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [화면 전환](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
+
+### 알림과 대화상자
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [대화상자](samples/ui_gallery/src/demos/feedback.rs#L4-L50) | <img src="docs/images/components/dialog.png" width="240" alt="보라와 초록 중 하나를 고르는 대화상자"> | [`Dialog { header, child: choices }`](app/llms.txt#L178-L190) |
+| [확인 대화상자](samples/ui_gallery/src/demos/feedback.rs#L52-L88) | <img src="docs/images/components/alert-dialog.png" width="240" alt="변경 사항을 저장할지 묻는 대화상자"> | [`AlertDialog { title, message }`](app/llms.txt#L79-L92) |
+| [일시 알림](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="저장했습니다 알림"> | [`Toast::show("저장했습니다")`](app/llms.txt#L509-L516) |
+
+### 이미지와 그래픽
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [이미지 뷰어](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/image.png" width="240" alt="노을이 비친 호수와 산 그림"> | [`Image { url }`](app/llms.txt#L224-L240) |
+| [프레임 애니메이션](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/animated-image.png" width="240" alt="여러 장의 풍경을 재생하는 화면"> | [`AnimatedImage { frames }`](app/llms.txt#L94-L114) |
+| [로티 애니메이션](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/lottie.png" width="240" alt="궤도를 따라 움직이는 원과 재생 도구"> | [`Lottie { url, autoplay: true }`](app/llms.txt#L268-L281) |
+| [벡터 드로잉](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/canvas.png" width="240" alt="곡선과 원으로 그린 언덕과 해"> | [`Canvas { view_box: (300., 156.), shapes }`](app/llms.txt#L133-L143) |
+| [차트](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/chart.png" width="240" alt="두 데이터 계열을 비교하는 선 차트"> | [`Chart { line: series }`](app/llms.txt#L145-L160) |
+
+### 미디어와 플랫폼
+
+[갤러리 캡처](samples/ui_gallery/README.ko.md#플랫폼-예제의-범위)에는 외부 영상과 GL 화면이 포함되지 않습니다.
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [미디어 프레임](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/media-surface.png" width="240" alt="앱이 보낸 프레임에 표시된 노란 공"> | [`MediaSurface { source }`](app/llms.txt#L290-L297) |
+| [비디오 플레이어](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="재생 중인 로컬 플레이어와 Lottie 미리보기"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L460) |
+| [웹 뷰](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="WebKit으로 표시한 로컬 HTML 버튼"> | [`WebView { html }`](app/llms.txt#L462-L482) |
+| [앱 위젯](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/app-widget.png" width="240" alt="로컬 위젯이 새 풍경을 표시한 상태"> | [`AppWidget { app_id, widget_id, content, size, period }`](app/llms.txt#L116-L124) |
+| [OpenGL 표면](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/gl-surface.png" width="240" alt="GL 렌더링 요청과 콜백 횟수"> | [`GlSurface { callbacks }`](app/llms.txt#L200-L206) |
+
+### 입력 이벤트와 모션
+
+| 이름 | 이미지 | API |
+| --- | :---: | --- |
+| [포인터와 키보드](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="포인터를 올려 배경색이 바뀐 입력 영역"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L549-L553) |
+| [드래그 앤 드롭](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="끌어 놓을 RiteUI 타일과 대상 영역"> | [`draggable, on_drop`](app/llms.txt#L558-L559) |
+| [상태 애니메이션](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="크기와 색이 바뀌는 도중의 도형"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L739-L746) |

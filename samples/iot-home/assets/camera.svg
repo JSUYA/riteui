@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<radialGradient id="contact" cx=".5" cy=".5" r=".5"><stop offset="0.000" stop-color="#39251c" stop-opacity=".38"/><stop offset="0.500" stop-color="#492c1c" stop-opacity=".17"/><stop offset="1.000" stop-color="#593b24" stop-opacity="0"/></radialGradient>
+<radialGradient id="white" cx=".34" cy=".24" r=".77"><stop offset="0.000" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.250" stop-color="#f7f6f3" stop-opacity="1"/><stop offset="0.500" stop-color="#dedddd" stop-opacity="1"/><stop offset="0.750" stop-color="#b4b4b5" stop-opacity="1"/><stop offset="1.000" stop-color="#949497" stop-opacity="1"/></radialGradient>
+<linearGradient id="base" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#929496" stop-opacity="1"/><stop offset="0.333" stop-color="#fff" stop-opacity="1"/><stop offset="0.667" stop-color="#e8e7e4" stop-opacity="1"/><stop offset="1.000" stop-color="#a7a9ab" stop-opacity="1"/></linearGradient>
+<radialGradient id="face" cx=".25" cy=".18" r=".76"><stop offset="0.000" stop-color="#585b5e" stop-opacity="1"/><stop offset="0.500" stop-color="#2d3035" stop-opacity="1"/><stop offset="1.000" stop-color="#111319" stop-opacity="1"/></radialGradient>
+<radialGradient id="lens" cx=".37" cy=".31" r=".65"><stop offset="0.000" stop-color="#99c4cf" stop-opacity="1"/><stop offset="0.250" stop-color="#3a4a65" stop-opacity="1"/><stop offset="0.500" stop-color="#161922" stop-opacity="1"/><stop offset="0.750" stop-color="#2a3843" stop-opacity="1"/><stop offset="1.000" stop-color="#07090f" stop-opacity="1"/></radialGradient>
+</defs>
+<ellipse cx="81" cy="138" rx="65" ry="14" fill="url(#contact)"/>
+<ellipse fill="#97979a" cx="80" cy="134" rx="47" ry="11" />
+<ellipse fill="url(#white)" cx="80" cy="130" rx="47" ry="13" />
+<path fill="url(#base)" d="M65 94H95L100 127Q80 139 60 127Z" />
+<ellipse fill="url(#white)" cx="80" cy="65" rx="56" ry="54" />
+<ellipse fill="url(#face)" cx="70" cy="65" rx="42" ry="45" />
+<ellipse fill="#0c0f12" cx="70" cy="64" rx="23" ry="23" />
+<ellipse fill="none" cx="70" cy="64" rx="19" ry="19" stroke="#565b60" />
+<ellipse fill="url(#lens)" cx="70" cy="64" rx="16" ry="16" />
+<ellipse fill="#060a13" cx="70" cy="64" rx="8" ry="8" />
+<ellipse fill="#fff" cx="64" cy="58" rx="3" ry="3" />
+<ellipse fill="#75e6bb" cx="70" cy="96" rx="2.6" ry="2.6" />
+<ellipse fill="#18191b" cx="70" cy="32" rx="2" ry="2" />
+</svg>

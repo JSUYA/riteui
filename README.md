@@ -1,0 +1,250 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/reverse.svg">
+    <img src="brand/logo/main.svg" alt="RiteUI" width="528">
+  </picture>
+</h1>
+
+<p align="center">
+  <a href="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/JSUYA/riteui-sdk/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="Build and test status on main">
+  </a>
+</p>
+
+**English** · [한국어](README.ko.md)
+
+RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Describe screens with `ui!` and use `./rite` to test interactions and inspect rendered output.
+
+[Quick start](#quick-start) · [Samples](#samples) · [Architecture](#architecture) · [AI agents](#building-riteui-apps-with-ai-agents) · [Components](#components)
+
+## Quick start
+
+The current release targets Apple Silicon Macs. Install Rust 1.99.0, Python 3.11+ and SDL2.
+For the private preview, sign in with GitHub CLI using an account with SDK access.
+
+```sh
+brew install sdl2
+rustup toolchain install 1.99.0 --profile minimal
+./rite new ../rite-start
+cd ../rite-start
+./rite check --steps steps.json --compact --json
+./rite dev
+```
+
+Save a file to reload. Press `q` or `Ctrl+C` to quit.
+The first project creation, Cargo build or MCP launch downloads and verifies the [pinned engine](engine.lock.json).
+Run `./rite setup` to verify it again. For offline installation set `RITEUI_ENGINE_ARCHIVE` to the matching local archive.
+
+## Samples
+
+Run `./rite dev` in a sample directory.
+
+<table>
+  <tr>
+    <th width="33%" align="left"><a href="samples/ui_gallery/">UI Gallery</a></th>
+    <th width="33%" align="left"><a href="samples/iot-home/">Homi · Smart home</a></th>
+    <th width="33%" align="left"><a href="samples/open-cinema/">Open Cinema</a></th>
+  </tr>
+  <tr>
+    <td><a href="samples/ui_gallery/"><img src="samples/ui_gallery/preview.png" alt="UI Gallery categories and example cards" width="100%"></a></td>
+    <td><a href="samples/iot-home/"><img src="samples/iot-home/preview.png" alt="Devices and energy use by room in Homi" width="100%"></a></td>
+    <td><a href="samples/open-cinema/"><img src="samples/open-cinema/preview.png" alt="Featured titles and catalog in Open Cinema" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td>Try 39 examples and inspect the Rust code and event log.</td>
+    <td>Control eight simulated devices and track power use.</td>
+    <td>Browse titles and play MP4 or HLS video with FFmpeg.</td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
+  Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
+  Session["Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session"]
+```
+
+The UI library and macros are compiled for the pinned compiler and target. Apps import the [Rust API](app/llms.txt).
+Use `riteui::adapters` for media and web hosts and `riteui::testing` for test inputs.
+C ABI 1 serves headless sessions. See [package compatibility](docs/packages/README.md).
+
+## Writing and testing a view
+
+In the [counter example](app/examples/counter.rs), clicking **Add** increments `count` and updates `Text`. Tests find each element by its `id`.
+
+```rust
+fn view(&self, cx: &Context) -> impl View {
+    let count = cx.state(|| 0);
+    ui!(Column {
+        padding: 24,
+        spacing: 12,
+        children: [
+            Text { text: count, font_size: 32, id: "count" },
+            Button {
+                text: "Add",
+                id: "add",
+                on_click: move || count.update(|n| *n += 1)
+            },
+        ],
+    })
+}
+```
+
+## Building RiteUI apps with AI agents
+
+`./rite new` links the [RiteUI skill](.agents/skills/riteui/SKILL.md) into `.agents` and `.claude`. Any agent with shell access can also drive the app through the CLI and read the JSON results.
+
+> Make Add increment the counter by two. First change the expected value in `steps.json` to 2. Run the same check before and after editing the callback.
+
+| Task | Command |
+| --- | --- |
+| Look up just the APIs you need | `./rite api Rules Button "Every component"` |
+| Replay inputs and check the result | `./rite check --steps steps.json --compact --json` |
+| Read the accessibility tree | `./rite tree --limit 12 --json` |
+| Inspect one element after an interaction | `./rite inspect --id count --steps steps.json --json` |
+| Capture just the button | `./rite screenshot --id add --output target/add.png` |
+| Profile individual components | `./rite profile --steps steps.json --components --json` |
+
+### How error messages guide the next edit
+
+**Rust components.** If an agent puts a number directly in a `ui!` child list, [RiteUI adds a compiler note](app/llms.txt) showing how to display it.
+
+```text
+error[E0277]: `{integer}` cannot be a child here
+   --> src/main.rs:14:24
+    |
+ 14 |             children: [42],
+    |                        ^^ not a component
+    |
+    = help: the trait `riteui::Component` is not implemented for `{integer}`
+    = note: wrap plain values: `Text { text: value }` in `ui!`; `Option` and `Vec` of views are also accepted
+```
+
+Wrap the value in `Text` as suggested, then rerun `./rite check`.
+
+```diff
+- children: [42],
++ children: [Text { text: 42 }],
+```
+
+**A2UI over MCP.** The [validator](app/agent-guide.md) and [`./rite api guide`](app/agent-guide.md) use the same property definitions. One `render` response can guide several edits.
+
+```text
+/createSurface/components/0/align: "middle" is not allowed here; use one of: fill, start, center, end
+/createSurface/components/1/value: the user changes this, so it needs a path; use {"@path": "/value"} and put "Ada" into the data model
+```
+
+Each issue has a `path`, `message`, and separate `hint`. Set `align` to `"center"`, bind the input to `"/value"`, and initialize `dataModel` with `{"value": "Ada"}`. The [CLI](docs/rite-cli.md#troubleshooting) returns the same hints. [Custom components](docs/agent-contracts.md#custom-validation) can supply their own.
+
+**Build and runtime failures.** `./rite check --json` reports the source location and a suggested edit when available. Layout findings also identify the affected element and its measured bounds.
+
+<details>
+<summary>More examples from the compiler, runtime, and layout checker</summary>
+
+| What went wrong | Message from RiteUI |
+| --- | --- |
+| Integer state bound to a switch | `Bind a boolean state, e.g. value: cx.state(\|\| false).` |
+| Updating state while building a view | `` `State<i32>` changed inside `view`; change it in an event handler or `cx.task`, e.g. `on_click: move \|\| state.set(next)` `` |
+| A counter label constrained to 3 px | `` src/main.rs:15: #count shows 3 of 19 pixels of its text; give it more width, `max_lines: 2` or `overflow: TextOverflow::Ellipsis` `` |
+
+</details>
+
+### Connecting an MCP client
+
+Use `act` to interact with the app, then `tree` to inspect the same session. Set the absolute path to the executable in your MCP client's stdio configuration.
+
+| Target | Inspect state | Send pointer input and capture images |
+| --- | --- | --- |
+| Counter app (build with `cargo build --features agent`) | `target/debug/rite-start --headless` | `target/debug/rite-start --agent` |
+| Built-in [A2UI](app/agent-guide.md) server | `./rite mcp` | `./rite mcp --render` |
+
+[CLI and MCP](docs/rite-cli.md) · [Pointer input](docs/rite-cli.md#test-pointer-input) · [Animation timing](docs/rite-cli.md#inspect-a-transition) · [Visual diffs](docs/rite-cli.md#compare-screenshots) · [Agent testing](docs/agent-contracts.md)
+
+## Components
+
+[UI Gallery](samples/ui_gallery/) covers 33 components and six more examples. Select a name for the Rust example or an API for its [property definitions](app/llms.txt).
+
+[Input and selection](#input-and-selection) · [Text](#text) · [Layout](#layout) · [Lists and navigation](#lists-and-navigation) · [Alerts and dialogs](#alerts-and-dialogs) · [Images and graphics](#images-and-graphics) · [Media and platform integration](#media-and-platform-integration) · [Input events and motion](#input-events-and-motion) · [Shared properties](app/llms.txt#L518-L573)
+
+### Input and selection
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Button](samples/ui_gallery/src/demos/controls.rs#L4-L32) | <img src="docs/images/components/button.png" width="240" alt="Press me button with an option to disable it"> | [`Button { text: "Press me", on_click }`](app/llms.txt#L126-L131) |
+| [Icon button](samples/ui_gallery/src/demos/controls.rs#L59-L89) | <img src="docs/images/components/icon-button.png" width="240" alt="Save button with a bookmark icon"> | [`IconButton { url, on_click }`](app/llms.txt#L217-L222) |
+| [Switch](samples/ui_gallery/src/demos/controls.rs#L34-L57) | <img src="docs/images/components/switch.png" width="240" alt="Notifications turned on"> | [`Switch { value: on }`](app/llms.txt#L370-L377) |
+| [Checkbox](samples/ui_gallery/src/demos/controls.rs#L91-L113) | <img src="docs/images/components/checkbox.png" width="240" alt="Two checkboxes with only News selected"> | [`Checkbox { text: "News", value: news }`](app/llms.txt#L162-L169) |
+| [Radio button](samples/ui_gallery/src/demos/controls.rs#L115-L138) | <img src="docs/images/components/radio.png" width="240" alt="Morning selected instead of Afternoon"> | [`Radio { value: selected, on_select }`](app/llms.txt#L334-L339) |
+| [Radio group](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="Medium selected from three text sizes"> | [`RadioGroup { value: size, options }`](app/llms.txt#L484-L492) |
+| [Progress bar](samples/ui_gallery/src/demos/controls.rs#L159-L212) | <img src="docs/images/components/progress-indicator.png" width="240" alt="Progress bar at 50%"> | [`ProgressIndicator { value: 0.5 }`](app/llms.txt#L322-L332) |
+
+### Text
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Text and links](samples/ui_gallery/src/demos/text.rs#L4-L38) | <img src="docs/images/components/text.png" width="240" alt="Heading and a sentence with bold text and a link"> | [`Text { styled: message }`](app/llms.txt#L379-L400) |
+| [Text field](samples/ui_gallery/src/demos/text.rs#L46-L94) | <img src="docs/images/components/text-field.png" width="240" alt="Single-line field containing Hello RiteUI"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
+| [Text editor](samples/ui_gallery/src/demos/text.rs#L96-L142) | <img src="docs/images/components/text-editor.png" width="240" alt="Two-line note"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
+| [Markdown viewer](samples/ui_gallery/src/demos/text.rs#L144-L184) | <img src="docs/images/components/markdown.png" width="240" alt="Rendered heading, list, and inline code"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
+
+### Layout
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Row](samples/ui_gallery/src/demos/layout.rs#L29-L45) | <img src="docs/images/components/row.png" width="240" alt="Three tiles of different heights in a row"> | [`Row { spacing: 6, children }`](app/llms.txt#L341-L346) |
+| [Column](samples/ui_gallery/src/demos/layout.rs#L47-L63) | <img src="docs/images/components/column.png" width="240" alt="Three tiles of different widths in a column"> | [`Column { spacing: 6, children }`](app/llms.txt#L171-L176) |
+| [Wrapping layout](samples/ui_gallery/src/demos/layout.rs#L116-L135) | <img src="docs/images/components/flex.png" width="240" alt="Tiles wrapping after every fourth item"> | [`Flex { wrap: FlexWrap::Wrap, children }`](app/llms.txt#L192-L198) |
+| [Grid](samples/ui_gallery/src/demos/layout.rs#L65-L114) | <img src="docs/images/components/grid.png" width="240" alt="Grid with the first cell spanning two columns"> | [`Grid { columns, rows, children }`](app/llms.txt#L208-L215) |
+| [Stack](samples/ui_gallery/src/demos/layout.rs#L137-L158) | <img src="docs/images/components/z-stack.png" width="240" alt="Three overlapping tiles with tile 3 on top"> | [`ZStack { children }`](app/llms.txt#L567) |
+| [Positioning](samples/ui_gallery/src/demos/layout.rs#L175-L203) | <img src="docs/images/components/place.png" width="240" alt="R badge near the upper left of a white panel"> | [`Place { child: badge, at: (16, 16) }`](app/llms.txt#L15-L18) |
+
+### Lists and navigation
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Virtualized list](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="List scrolled to item 500 of 1,000"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
+| [Grid list](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="Numbered tiles in three columns"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
+| [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L504-L507) |
+| [Scroll view](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="Vertical scrollbar and the first four items"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
+| [Page viewer](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="Second of three landscapes"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
+
+### Alerts and dialogs
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Dialog](samples/ui_gallery/src/demos/feedback.rs#L4-L50) | <img src="docs/images/components/dialog.png" width="240" alt="Choice between purple and green"> | [`Dialog { header, child: choices }`](app/llms.txt#L178-L190) |
+| [Alert dialog](samples/ui_gallery/src/demos/feedback.rs#L52-L88) | <img src="docs/images/components/alert-dialog.png" width="240" alt="Prompt to save changes"> | [`AlertDialog { title, message }`](app/llms.txt#L79-L92) |
+| [Toast](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="Confirmation that changes were saved"> | [`Toast::show("Saved")`](app/llms.txt#L509-L516) |
+
+### Images and graphics
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Image viewer](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/image.png" width="240" alt="Lake and mountains at sunset"> | [`Image { url }`](app/llms.txt#L224-L240) |
+| [Frame animation](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/animated-image.png" width="240" alt="Sequence of landscape images"> | [`AnimatedImage { frames }`](app/llms.txt#L94-L114) |
+| [Lottie animation](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/lottie.png" width="240" alt="Orbiting dot with playback controls"> | [`Lottie { url, autoplay: true }`](app/llms.txt#L268-L281) |
+| [Vector drawing](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/canvas.png" width="240" alt="Hills and sun drawn with curves and a circle"> | [`Canvas { view_box: (300., 156.), shapes }`](app/llms.txt#L133-L143) |
+| [Chart](samples/ui_gallery/src/demos/visual.rs) | <img src="docs/images/components/chart.png" width="240" alt="Line chart comparing two data series"> | [`Chart { line: series }`](app/llms.txt#L145-L160) |
+
+### Media and platform integration
+
+[Gallery captures](samples/ui_gallery/README.md#platform-examples) exclude external video and OpenGL surfaces.
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Media surface](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/media-surface.png" width="240" alt="Yellow ball in a frame supplied by the app"> | [`MediaSurface { source }`](app/llms.txt#L290-L297) |
+| [Video player](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="Local player with a Lottie preview"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L460) |
+| [Web view](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="Button in local HTML rendered by WebKit"> | [`WebView { html }`](app/llms.txt#L462-L482) |
+| [App widget](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/app-widget.png" width="240" alt="Local widget after switching landscapes"> | [`AppWidget { app_id, widget_id, content, size, period }`](app/llms.txt#L116-L124) |
+| [OpenGL surface](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/gl-surface.png" width="240" alt="Counts of GL render requests and callbacks"> | [`GlSurface { callbacks }`](app/llms.txt#L200-L206) |
+
+### Input events and motion
+
+| Name | Preview | API |
+| --- | :---: | --- |
+| [Pointer and keyboard](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="Input area with a different background on hover"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L549-L553) |
+| [Drag and drop](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="Draggable RiteUI tile and its drop target"> | [`draggable, on_drop`](app/llms.txt#L558-L559) |
+| [State animation](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="Shape partway through a change in size and color"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L739-L746) |

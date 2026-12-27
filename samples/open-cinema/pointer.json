@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {"hover":"next"},
+    {"press":"next"},
+    {"wait":80},
+    {"expect":{"id":"feature","name":"SINTEL"}},
+    {"release":"next"},
+    {"wait":260},
+    {"expect":{"id":"feature","name":"TEARS OF STEEL"}},
+    {"press":"hot-caminandes-3"},
+    {"release":"hot-caminandes-3"},
+    {"expect":{"id":"title","name":"카미난데스 3"}},
+    {"press":"play"},
+    {"release":"play"},
+    {"wait":900},
+    {"expect":{"id":"toggle","name":"일시 정지"}},
+    {"press":"toggle"},
+    {"release":"toggle"},
+    {"expect":{"id":"toggle","name":"계속 재생"}},
+    {"drag":{"id":"seek","dx":340,"duration":180}},
+    {"wait":700},
+    {"expect":{"id":"time","name":"00:21   /   00:28"}},
+    {"expect":{"id":"toggle","name":"계속 재생"}},
+    {"press":"exit"},
+    {"release":"exit"},
+    {"expect":{"id":"player","present":false}},
+    {"expect":{"id":"title","name":"카미난데스 3"}}
+  ]
+}

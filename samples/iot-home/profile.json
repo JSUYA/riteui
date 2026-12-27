@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"click":"nav-grid"}, {"wait":420},
+    {"click":"nav-bolt"}, {"wait":420},
+    {"click":"nav-mic"},  {"wait":420},
+    {"click":"nav-home"}, {"wait":420}
+  ]
+}

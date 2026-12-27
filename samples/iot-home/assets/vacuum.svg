@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<radialGradient id="contact" cx=".5" cy=".5" r=".5"><stop offset="0.000" stop-color="#39251c" stop-opacity=".38"/><stop offset="0.500" stop-color="#492c1c" stop-opacity=".17"/><stop offset="1.000" stop-color="#593b24" stop-opacity="0"/></radialGradient>
+<linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#a5a3a0" stop-opacity="1"/><stop offset="0.200" stop-color="#f0eeea" stop-opacity="1"/><stop offset="0.400" stop-color="#fdfbf7" stop-opacity="1"/><stop offset="0.600" stop-color="#e5e3df" stop-opacity="1"/><stop offset="0.800" stop-color="#bbbdbf" stop-opacity="1"/><stop offset="1.000" stop-color="#88898d" stop-opacity="1"/></linearGradient>
+<linearGradient id="lid" x1="0" y1="0" x2=".75" y2="1"><stop offset="0.000" stop-color="#fff" stop-opacity="1"/><stop offset="0.500" stop-color="#f8f9f9" stop-opacity="1"/><stop offset="1.000" stop-color="#d2d4d6" stop-opacity="1"/></linearGradient>
+<linearGradient id="turret" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#a7aaac" stop-opacity="1"/><stop offset="0.500" stop-color="#f3f1f0" stop-opacity="1"/><stop offset="1.000" stop-color="#949899" stop-opacity="1"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".2" y2="1"><stop offset="0.000" stop-color="#6f7174" stop-opacity="1"/><stop offset="0.500" stop-color="#14171a" stop-opacity="1"/><stop offset="1.000" stop-color="#333539" stop-opacity="1"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="121" rx="78" ry="21" fill="url(#contact)"/>
+<ellipse fill="#282728" cx="80" cy="101" rx="64" ry="31" />
+<path fill="url(#body)" d="M10 73H150V97C150 141 10 141 10 97Z" />
+<path fill="#313337" d="M10 75C10 119 150 119 150 75V80C150 124 10 124 10 80Z" />
+<ellipse fill="url(#lid)" cx="80" cy="73" rx="70" ry="33" />
+<ellipse fill="none" cx="80" cy="73" rx="64" ry="29" stroke="#c1c4c7"/>
+<path fill="url(#glass)" d="M23 101Q42 111 70 112V124Q41 123 23 113Z" />
+<ellipse fill="#5a6b78" cx="48" cy="116" rx="4" ry="3" />
+<path fill="url(#turret)" d="M74 52H120V63C120 76 74 76 74 63Z" />
+<ellipse fill="#ea6b34" cx="97" cy="54" rx="23" ry="10" />
+<ellipse fill="url(#lid)" cx="97" cy="51" rx="23" ry="10" />
+<ellipse fill="#979a9e" cx="57" cy="84" rx="10" ry="5" />
+<ellipse fill="#fff" cx="57" cy="84" rx="8" ry="4" />
+<ellipse fill="#49c5bf" cx="57" cy="84" rx="3" ry="1.6" />
+</svg>

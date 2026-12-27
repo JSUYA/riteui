@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"drag":{"id":"browse","dy":-140,"duration":260,"touch":true}},
+    {"wait":320},
+    {"drag":{"id":"browse","dy":160,"duration":260,"touch":true}},
+    {"wait":320}
+  ]
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<radialGradient id="contact" cx=".5" cy=".5" r=".5"><stop offset="0.000" stop-color="#39251c" stop-opacity=".38"/><stop offset="0.500" stop-color="#492c1c" stop-opacity=".17"/><stop offset="1.000" stop-color="#593b24" stop-opacity="0"/></radialGradient>
+<linearGradient id="panel" x1="0" y1="0" x2=".92" y2=".3"><stop offset="0.000" stop-color="#96989a" stop-opacity="1"/><stop offset="0.333" stop-color="#f4f3ef" stop-opacity="1"/><stop offset="0.667" stop-color="#dbdcdd" stop-opacity="1"/><stop offset="1.000" stop-color="#b5b6b9" stop-opacity="1"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#939699" stop-opacity="1"/><stop offset="1.000" stop-color="#696c71" stop-opacity="1"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2=".72" y2="1"><stop offset="0.000" stop-color="#494a4e" stop-opacity="1"/><stop offset="0.167" stop-color="#fff" stop-opacity="1"/><stop offset="0.333" stop-color="#f2f2f2" stop-opacity="1"/><stop offset="0.500" stop-color="#74787b" stop-opacity="1"/><stop offset="0.667" stop-color="#323437" stop-opacity="1"/><stop offset="0.833" stop-color="#dddede" stop-opacity="1"/><stop offset="1.000" stop-color="#91969a" stop-opacity="1"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2=".45" y2="1"><stop offset="0.000" stop-color="#63747d" stop-opacity="1"/><stop offset="0.333" stop-color="#222831" stop-opacity="1"/><stop offset="0.667" stop-color="#101419" stop-opacity="1"/><stop offset="1.000" stop-color="#455460" stop-opacity="1"/></linearGradient>
+</defs>
+<ellipse cx="83" cy="144" rx="68" ry="10" fill="url(#contact)"/>
+<path fill="url(#edge)" d="M118 13L140 23V135L118 147Z" />
+<rect fill="url(#panel)" x="20" y="13" width="101" height="134" rx="4" />
+<rect fill="#333539" x="81" y="21" width="33" height="13" rx="2" />
+<rect fill="#acfbfc" x="90" y="26" width="15" height="2" rx="0" />
+<path fill="none" d="M21 42H120M26 20H51V34H26Z" stroke="#929496"/>
+<ellipse fill="url(#metal)" cx="66" cy="28" rx="10" ry="10" />
+<ellipse fill="#eeeded" cx="66" cy="28" rx="7" ry="7" />
+<ellipse fill="#484949" cx="71" cy="90" rx="42" ry="42" />
+<ellipse fill="url(#metal)" cx="70" cy="88" rx="41" ry="41" />
+<ellipse fill="#23272c" cx="70" cy="88" rx="34" ry="34" />
+<ellipse fill="url(#water)" cx="71" cy="88" rx="28" ry="28" />
+<path fill="#d0e6fa" d="M46 90Q49 63 76 64Q56 70 53 95Z" opacity=".44"/>
+<path fill="#758790" d="M51 103Q68 113 93 95Q75 126 51 103" opacity=".5"/>
+<rect fill="#8f9194" x="99" y="131" width="15" height="10" rx="2" />
+</svg>

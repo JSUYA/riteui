@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<radialGradient id="contact" cx=".5" cy=".5" r=".5"><stop offset="0.000" stop-color="#39251c" stop-opacity=".38"/><stop offset="0.500" stop-color="#492c1c" stop-opacity=".17"/><stop offset="1.000" stop-color="#593b24" stop-opacity="0"/></radialGradient>
+<radialGradient id="cloth" cx=".29" cy=".2" r=".84"><stop offset="0.000" stop-color="#938c80" stop-opacity="1"/><stop offset="0.250" stop-color="#706b64" stop-opacity="1"/><stop offset="0.500" stop-color="#514e4a" stop-opacity="1"/><stop offset="0.750" stop-color="#2c2929" stop-opacity="1"/><stop offset="1.000" stop-color="#171616" stop-opacity="1"/></radialGradient>
+<linearGradient id="top" x1="0" y1="0" x2=".65" y2="1"><stop offset="0.000" stop-color="#827e78" stop-opacity="1"/><stop offset="0.500" stop-color="#3a3635" stop-opacity="1"/><stop offset="1.000" stop-color="#252324" stop-opacity="1"/></linearGradient>
+<linearGradient id="ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#ff9e69" stop-opacity="1"/><stop offset="0.333" stop-color="#fffbd6" stop-opacity="1"/><stop offset="0.667" stop-color="#ff8046" stop-opacity="1"/><stop offset="1.000" stop-color="#ef4843" stop-opacity="1"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="138" rx="64" ry="13" fill="url(#contact)"/>
+<defs>
+<pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+<path d="M0 0H4V4H0Z" fill="none" stroke="#000" stroke-width="1.55" opacity=".55"/>
+<path d="M1 1H3" stroke="white" opacity=".3"/>
+</pattern>
+</defs>
+<ellipse fill="#1c1917" cx="80" cy="131" rx="44" ry="8" />
+<path fill="url(#cloth)" d="M21 66C21 32 38 21 80 21S139 32 139 66V95C139 130 119 136 80 136S21 130 21 95Z" />
+<path fill="url(#mesh)" d="M21 66C21 32 38 21 80 21S139 32 139 66V95C139 130 119 136 80 136S21 130 21 95Z" />
+<ellipse fill="#171617" cx="80" cy="36" rx="50" ry="17" />
+<ellipse fill="url(#ring)" cx="80" cy="35" rx="49" ry="16" />
+<ellipse fill="url(#top)" cx="80" cy="34" rx="47" ry="14" />
+<path fill="none" d="M54 34h10M96 34h10M101 31v6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+<ellipse fill="#ffe4c8" cx="80" cy="34" rx="3" ry="1.6" />
+</svg>

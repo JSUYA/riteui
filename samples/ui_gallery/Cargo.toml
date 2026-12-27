@@ -1,0 +1,14 @@
+[package]
+publish = false
+name = "ui_gallery"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[features]
+agent = ["riteui/agent"]
+
+[dependencies]
+image = { version = "0.25", default-features = false }
+riteui = { path = "../../app", default-features = false, features = ["window", "accessibility", "svg", "input-filter", "canvas", "chart", "lottie"] }

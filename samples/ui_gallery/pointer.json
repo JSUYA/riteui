@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {"hover":"open-Button"},
+    {"press":"open-Button"},
+    {"release":"open-Button"},
+    {"wait":220},
+    {"expect":{"id":"demo-title","name":"Button"}},
+    {"hover":"press-me"},
+    {"press":"press-me"},
+    {"wait":50},
+    {"release":"press-me"},
+    {"expect":{"id":"clicks","name":"1회 클릭"}},
+    {"click":"group-lists"},
+    {"click":"open-PageView"},
+    {"wait":220},
+    {"drag":{"id":"pages","dx":-240,"duration":300,"touch":true}},
+    {"wait":550},
+    {"expect":{"id":"page-number","name":"2 / 3"}},
+    {"click":"group-events"},
+    {"click":"open-PointerEvents"},
+    {"wait":220},
+    {"hover":"pad"},
+    {"press":"pad"},
+    {"release":"pad"},
+    {"expect":{"id":"pointer-count","name":"입력 영역  ·  1"}}
+  ]
+}

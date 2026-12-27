@@ -1,0 +1,14 @@
+[package]
+publish = false
+name = "open-cinema"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[features]
+agent = ["riteui/agent"]
+
+[dependencies]
+tempfile = "3"
+riteui = { path = "../../app", default-features = false, features = ["window", "accessibility", "svg", "jpeg"] }

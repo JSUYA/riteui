@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs>
+<radialGradient id="contact" cx=".5" cy=".5" r=".5"><stop offset="0.000" stop-color="#39251c" stop-opacity=".38"/><stop offset="0.500" stop-color="#492c1c" stop-opacity=".17"/><stop offset="1.000" stop-color="#593b24" stop-opacity="0"/></radialGradient>
+<radialGradient id="shade" cx=".32" cy=".23" r=".79"><stop offset="0.000" stop-color="#f8ccb1" stop-opacity="1"/><stop offset="0.250" stop-color="#e99772" stop-opacity="1"/><stop offset="0.500" stop-color="#d2643e" stop-opacity="1"/><stop offset="0.750" stop-color="#af3f21" stop-opacity="1"/><stop offset="1.000" stop-color="#732414" stop-opacity="1"/></radialGradient>
+<linearGradient id="foot" x1="0" y1="0" x2="1" y2="0"><stop offset="0.000" stop-color="#aa3316" stop-opacity="1"/><stop offset="0.167" stop-color="#bc502b" stop-opacity="1"/><stop offset="0.333" stop-color="#e88861" stop-opacity="1"/><stop offset="0.500" stop-color="#cb4e27" stop-opacity="1"/><stop offset="0.667" stop-color="#ac3820" stop-opacity="1"/><stop offset="0.833" stop-color="#872510" stop-opacity="1"/><stop offset="1.000" stop-color="#9a321a" stop-opacity="1"/></linearGradient>
+<radialGradient id="under" cx=".5" cy=".44" r=".52"><stop offset="0.000" stop-color="#883921" stop-opacity="1"/><stop offset="0.333" stop-color="#742e18" stop-opacity="1"/><stop offset="0.667" stop-color="#632318" stop-opacity="1"/><stop offset="1.000" stop-color="#46170f" stop-opacity="1"/></radialGradient>
+<linearGradient id="glint" x1="0" y1="0" x2="0" y2="1"><stop offset="0.000" stop-color="#ffffff" stop-opacity=".7"/><stop offset="1.000" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+</defs>
+<ellipse cx="82" cy="135" rx="58" ry="13" fill="url(#contact)"/>
+<ellipse fill="#7b2a12" cx="80" cy="131" rx="38" ry="10" />
+<path fill="url(#foot)" d="M65 60H95L100 104C102 118 118 119 118 129C118 143 42 143 42 129C42 119 58 118 60 104Z" />
+<path fill="url(#shade)" d="M14 72C14 34 44 11 80 11S146 34 146 72Q146 87 80 87T14 72" />
+<ellipse fill="url(#under)" cx="80" cy="73" rx="64" ry="12" />
+<path fill="url(#glint)" d="M29 50Q44 17 78 15Q47 24 37 50Z" />
+<path fill="#f5ad88" d="M64 84Q61 111 53 118Q64 112 67 84Z" opacity=".51"/>
+</svg>

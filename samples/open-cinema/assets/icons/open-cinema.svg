@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 28" fill="#ff3448">
+  <title>오픈 시네마</title>
+  <path fill-rule="evenodd" d="M12 1a9 8 0 1 1 0 16 9 8 0 1 1 0-16Zm-2.6 3.7v8.6L16.5 9Z"/>
+  <path d="M9.6 18h4.8v3.8H24V26H0v-4.2h9.6Z"/>
+  <path fill-rule="evenodd" d="M27.5 1H48v3.5h-2.9v4H48V12H27.5V8.5h2.9v-4h-2.9Zm7.4 3.5v4h5.7v-4Z"/>
+  <path d="M25.8 13.6h24v3.8h-24Zm2.1 5.3h4.6v4.5h15.8v3.9H27.9Z"/>
+  <path d="M61.4 2h4.8v6.2c0 5 1.9 8.5 6.6 11.2l-2.7 3.9a17 17 0 0 1-6.2-6.8 16 16 0 0 1-6.7 7.4l-2.8-3.8c5-2.8 7-6.9 7-11.9ZM73.9.6h4.7v26.8h-4.7Z"/>
+  <path d="M82.1 3h4.5v15.3l5.8-.9v4.2l-10.3 1.5ZM93.8 1h4.1v25.2h-4.1V13.4h-5.1V9.2h5.1ZM99.9.6h4.2v26.8h-4.2Z"/>
+  <path fill-rule="evenodd" d="M107.5 3H120v19.6h-12.5Zm4.2 4.1v11.4h4.1V7.1Z"/>
+  <path d="M122 .6h4.1v9.2h1.9V14h-1.9v13.4H122Z"/>
+</svg>
