@@ -90,7 +90,7 @@ def fetch(path, tag, digest):
 
 
 def validate(engine, target, version, pin, quick=False, ai=False):
-    if engine.is_symlink() or sha(engine / "manifest.json") != pin["manifest"]:
+    if engine.is_symlink() or (engine / "manifest.json").is_symlink() or sha(engine / "manifest.json") != pin["manifest"]:
         raise ValueError("Engine manifest differs from engine.lock.json")
     manifest = json.loads((engine / "manifest.json").read_text()) if quick else verify(engine)
     if quick:
@@ -106,7 +106,8 @@ def validate(engine, target, version, pin, quick=False, ai=False):
     for name in required:
         if not (engine / name).is_file() or name not in manifest["files"]:
             raise ValueError(f"Missing required file {name}")
-    if quick and sha(engine / "bin/riteui-mcp") != manifest["files"]["bin/riteui-mcp"]:
+    if quick and ((engine / "bin").is_symlink() or (engine / "bin/riteui-mcp").is_symlink()
+                  or sha(engine / "bin/riteui-mcp") != manifest["files"]["bin/riteui-mcp"]):
         raise ValueError("MCP host checksum mismatch")
 
 

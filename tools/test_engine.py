@@ -45,6 +45,13 @@ class Engine(unittest.TestCase):
     def test_first_install_and_reuse(self):
         self.assertEqual(install(self.root), ("engine-v0.1.0-r1", host()))
         self.archive.unlink()
+        binary = self.root / "engine/bin/riteui-mcp"
+        binary.rename(self.root / "copy")
+        binary.symlink_to(self.root / "copy")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            install(self.root, quick=True)
+        binary.unlink()
+        (self.root / "copy").rename(binary)
         install(self.root)
         (self.root / "engine/bin/riteui-mcp").write_text("changed")
         with self.assertRaisesRegex(ValueError, "checksum"):

@@ -25,8 +25,11 @@ def versions():
             manifest = json.loads(metadata.read_text())
         except ValueError:
             pass
+    if not isinstance(manifest, dict):
+        manifest = {}
     return {"sdk": tomllib.loads((ROOT / "app/Cargo.toml").read_text())["package"]["version"],
             "target": target, "pinned": release(lock), "installed": manifest.get("version"),
+            "engineCommit": manifest.get("commit"),
             "abi": manifest.get("abi"), "mode": "ai" if ai else "full",
             "rust": tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]}
 
@@ -61,7 +64,8 @@ def doctor(info):
 
     check("python", platform.python_version, "Install Python 3.11+")
     setup = "./rite setup" + (" --only ai" if ai else "")
-    check("engine", payload, setup + (" --repair" if info["installed"] else ""))
+    present = (ROOT / (".engine-ai" if ai else "engine")).exists()
+    check("engine", payload, setup + (" --repair" if present else ""))
     if checks[-1]["ok"]:
         check("mcp", ping, "brew install sdl2" if sys.platform == "darwin" else "Install SDL2 and fontconfig")
     if not ai:
