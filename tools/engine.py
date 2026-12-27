@@ -15,7 +15,7 @@ import tomllib
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from assemble import ROOT, sha, verify
+from assemble import ROOT, compatible, sha, verify
 
 REPO = "JSUYA/riteui-sdk"
 LOCK = ROOT / "engine.lock.json"
@@ -61,6 +61,8 @@ def validate(engine, target, version, pin, quick=False):
     if engine.is_symlink() or sha(engine / "manifest.json") != pin["manifest"]:
         raise ValueError("Engine manifest differs from engine.lock.json")
     manifest = json.loads((engine / "manifest.json").read_text()) if quick else verify(engine)
+    if quick:
+        compatible(manifest)
     if manifest["version"] != version or manifest["target"] != target or manifest["abi"] != 1:
         raise ValueError("Engine version, ABI or host mismatch")
     for name in ("bin/riteui-mcp", "rust/libriteui.rlib", "rust/rustc.txt", "include/riteui.h"):
@@ -70,7 +72,7 @@ def validate(engine, target, version, pin, quick=False):
         raise ValueError("MCP host checksum mismatch")
 
 
-def install(root=ROOT, quick=False):
+def install(root=ROOT, quick=False, repair=False):
     lock = json.loads((root / "engine.lock.json").read_text())
     tag, target = release(lock), host()
     if tomllib.loads((root / "app/Cargo.toml").read_text())["package"]["version"] != lock["version"]:
@@ -83,12 +85,12 @@ def install(root=ROOT, quick=False):
         fcntl.flock(guard, fcntl.LOCK_EX)
         if engine.is_symlink():
             raise ValueError("Refusing a linked engine directory")
-        if engine.exists():
+        if engine.exists() and not repair:
             if sha(engine / "manifest.json") == pin["manifest"]:
                 validate(engine, target, lock["version"], pin, quick)
                 return tag, target
             # Never replace an unknown or modified directory.
-            verify(engine)
+            verify(engine, previous=True)
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             archive = Path(tmp) / f"riteui-engine-{target}.tar.gz"
             fetch(archive, tag)
@@ -106,15 +108,21 @@ def install(root=ROOT, quick=False):
                         shutil.copyfileobj(source, out)
                     dest.chmod(0o755 if entry.mode & 0o111 else 0o644)
             validate(candidate, target, lock["version"], pin)
-            old = Path(tmp) / "previous"
+            old = None
             if engine.exists():
+                old = Path(tempfile.mkdtemp(prefix=".engine-backup-", dir=root))
                 engine.rename(old)
             try:
                 candidate.rename(engine)
-            except OSError:
-                if old.exists():
+            except BaseException:
+                if old and not engine.exists():
                     old.rename(engine)
                 raise
+            if old:
+                if repair:
+                    print(f"rite: previous installation saved at {old}", file=sys.stderr)
+                else:
+                    shutil.rmtree(old)
     return tag, target
 
 

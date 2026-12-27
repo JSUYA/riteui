@@ -23,10 +23,10 @@ RUST_SDK = (APP / "Cargo.toml").is_file()
 MANAGED = (ROOT / "tools/engine.py").is_file()
 
 
-def setup(quick=False):
+def setup(quick=False, **options):
     sys.path.insert(0, str(ROOT / "tools"))
     from engine import install
-    return install(quick=quick)
+    return install(quick=quick, **options)
 
 
 def api(topics):
@@ -468,7 +468,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("api", help="list topics or read Rust API sections, guide or schema").add_argument("topics", nargs="*")
     if MANAGED:
-        commands.add_parser("setup", help="install or verify the pinned engine for this host")
+        installer = commands.add_parser("setup", help="install or verify the pinned engine for this host")
+        installer.add_argument("--repair", action="store_true", help="reinstall and keep the previous directory as a backup")
     if RUST_SDK:
         commands.add_parser("new", help="create a Rust app with a tested counter and skills").add_argument("directory", type=Path)
     commands.add_parser("link", help="link this CLI and the RiteUI skill into a project").add_argument("directory", type=Path)
@@ -545,7 +546,7 @@ def main():
     if args.command == "api":
         api(args.topics)
     elif args.command == "setup":
-        print("Verified", *setup())
+        print("Verified", *setup(repair=args.repair))
     elif args.command == "new":
         if MANAGED:
             setup(quick=True)

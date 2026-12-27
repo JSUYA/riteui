@@ -22,19 +22,29 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verify(engine):
-    manifest = json.loads((engine / "manifest.json").read_text())
+def compatible(manifest):
     if (manifest["abi"] != 1 or manifest["protocol"] != "2025-06-18"
             or manifest["catalog"] != sha(ROOT / "app/agent-catalog.json")
             or not re.fullmatch(r"(aarch64|x86_64)-(apple-darwin|unknown-linux-gnu)", manifest["target"])):
         raise ValueError("Incompatible engine ABI, host platform or component schema")
+
+
+def verify(engine, *, previous=False):
+    manifest = json.loads((engine / "manifest.json").read_text())
+    # The old payload must be intact, but belongs to a different SDK.
+    if not previous:
+        compatible(manifest)
+    if not manifest["files"] or "bin/riteui-mcp" not in manifest["files"]:
+        raise ValueError("Unrecognized engine payload")
     actual = {}
     for file in engine.rglob("*"):
         rel = file.relative_to(engine).as_posix()
         if file.is_symlink() and not (rel == "lib/libriteui.so.1" and file.readlink() == Path("libriteui.so")):
             raise ValueError(f"Unexpected engine link {rel}")
-        if not file.is_file() or rel == "manifest.json":
+        if file.is_dir() or rel == "manifest.json":
             continue
+        if not file.is_file():
+            raise ValueError(f"Unexpected engine entry {rel}")
         if not (rel in {"bin/riteui-mcp", "include/riteui.h", "lib/libriteui.dylib",
                         "lib/libriteui.so.1", "lib/libriteui.so", "rust/rustc.txt"}
                 or (rel.startswith("rust/") and file.suffix in {".dylib", ".so", ".rlib"})

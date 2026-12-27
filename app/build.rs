@@ -12,6 +12,14 @@ fn main() {
         println!("cargo:rerun-if-changed={}", installer.display());
         println!(
             "cargo:rerun-if-changed={}",
+            sdk.join("tools/assemble.py").display()
+        );
+        println!(
+            "cargo:rerun-if-changed={}",
+            sdk.join("app/agent-catalog.json").display()
+        );
+        println!(
+            "cargo:rerun-if-changed={}",
             sdk.join("engine/manifest.json").display()
         );
         let status = std::process::Command::new("python3")
