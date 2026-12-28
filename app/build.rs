@@ -51,7 +51,14 @@ fn main() {
             String::from_utf8_lossy(&compiler.stderr)
         );
     }
-    println!("cargo:rustc-link-search=all={}", root.display());
+    let dev = root.join("dev");
+    // Earlier bundles ship one library for both modes.
+    let library = if cfg!(feature = "reload") && dev.join("libriteui.rlib").is_file() {
+        &dev
+    } else {
+        &root
+    };
+    println!("cargo:rustc-link-search=all={}", library.display());
     if cfg!(target_os = "macos") {
         println!("cargo:rerun-if-env-changed=HOMEBREW_PREFIX");
         let default = if cfg!(target_arch = "aarch64") {

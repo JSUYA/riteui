@@ -29,8 +29,12 @@ def test_host(host):
             assert not proc.returncode and "panicked at" not in proc.stderr, (proc.stderr, proc.stdout[:500])
             return json.loads(proc.stdout)
 
-        ping = json.dumps({"id": 1, "method": "ping", "jsonrpc": "2.0"}) + "\n"
-        assert run("mcp", stdin=ping)["result"] == {}
+        def request(method):
+            line = json.dumps({"id": 1, "method": method, "jsonrpc": "2.0"}) + "\n"
+            return run("mcp", stdin=line)["result"]
+
+        assert request("ping") == {}
+        assert all(t["name"] != "reload" for t in request("tools/list")["tools"])
         document = {"createSurface": {"surfaceId": "main", "dataModel": {"label": "Ready"}, "components": [
             {"id": "root", "component": "Column", "children": ["name", "save"]},
             {"id": "name", "component": "Text", "text": {"@path": "/label"}},
