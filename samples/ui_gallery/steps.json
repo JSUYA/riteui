@@ -1,8 +1,8 @@
 {
   "steps": [
     {"expect":{"id":"result-count","name":"39"}},
-    {"type":{"id":"search","text":"체크박스"}},
-    {"expect":{"id":"result-count","name":"1"}},
+    {"click":"group-controls"},
+    {"expect":{"id":"result-count","name":"7"}},
     {"click":"save-Checkbox"},
     {"click":"group-saved"},
     {"click":"open-Checkbox"},

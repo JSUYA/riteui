@@ -99,7 +99,7 @@ fn detail_drops_covered_cards_and_restores_catalog_scroll() {
 }
 
 #[test]
-fn explorer_search_bookmarks_and_view_modes() {
+fn explorer_categories_bookmarks_and_view_modes() {
     let h = app().headless();
     h.layout();
     assert_eq!(h.check(), []);
@@ -113,14 +113,11 @@ fn explorer_search_bookmarks_and_view_modes() {
     h.click("back");
     assert!(h.has("empty"));
     h.click("show-all");
-    h.type_text("search", "gRiD");
-    assert!(h.has("open-Grid") && h.has("open-GridList"));
-    h.type_text("search", "체크박스");
-    assert_eq!(h.text("result-count"), "1");
-    h.type_text("search", "on_link");
-    assert_eq!(h.text("result-count"), "3");
+    h.click("group-text");
+    assert_eq!(h.text("result-count"), "4");
     assert!(h.has("open-Text") && h.has("open-TextEditor") && h.has("open-TextField"));
-    h.click("clear-search");
+    assert!(!h.has("open-Button"));
+    h.click("group-all");
     h.click("view-grid");
     assert_eq!(h.text("result-count"), DEMOS.len().to_string());
     assert_eq!(h.check(), []);
@@ -132,6 +129,8 @@ fn resize_and_navigate_between_examples() {
     for (width, height) in [(820., 730.), (1920., 1080.), (1920., 1280.)] {
         h.resize(width, height);
         h.layout();
+        assert!(!h.has("search"));
+        assert!(h.has("group-all") && h.has("group-saved"));
         h.click("open-Button");
         h.finish_transitions();
         h.click("next");

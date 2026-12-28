@@ -1,6 +1,6 @@
 use super::*;
 use crate::demos::{DEMOS, Demo, GROUPS};
-use riteui::{KeyState, ScrollDirection, linear_gradient};
+use riteui::{ScrollDirection, linear_gradient};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
@@ -12,7 +12,6 @@ enum Page {
 pub struct Nav {
     path: State<Vec<Page>>,
     group: State<&'static str>,
-    query: State<String>,
     saved: State<Vec<&'static str>>,
     rows: State<bool>,
 }
@@ -30,7 +29,6 @@ impl Nav {
 
     fn show(self, group: &'static str) {
         self.group.set(group);
-        self.query.set(String::new());
         self.back();
     }
 
@@ -55,45 +53,6 @@ impl Nav {
         } else {
             icon("bookmark", 0x8891a6)
         })
-    }
-
-    fn search(self) -> Row {
-        Row::new()
-            .height(46)
-            .padding((0, 12))
-            .spacing(8)
-            .align(Align::Center)
-            .background(Color::hex(WHITE))
-            .border(1, Color::hex(LINE))
-            .corner_radius(12)
-            .child(icon("search", MUTED))
-            .child(
-                TextField::new(self.query)
-                    .id("search")
-                    .accessible_label("컴포넌트·이벤트 검색")
-                    .placeholder("컴포넌트·이벤트 검색")
-                    .placeholder_color(Color::hex(MUTED))
-                    .font_size(15)
-                    .vertical_text_align(TextAlign::Center)
-                    .color(Color::hex(INK))
-                    .background(Color::hex(WHITE))
-                    .padding(0)
-                    .height(36)
-                    .weight(1)
-                    .on_change(move |_| self.back()),
-            )
-            .child((!self.query.read().is_empty()).then(|| {
-                tool(
-                    "clear-search",
-                    "close",
-                    "검색 지우기",
-                    false,
-                    move || self.query.set(String::new()),
-                )
-                .width(26)
-                .height(30)
-                .padding((5, 3))
-            }))
     }
 
     fn filter(self, group: &'static str, title: &str, glyph: &str, small: bool) -> Row {
@@ -139,7 +98,6 @@ impl Nav {
                     .child(image_asset("mark", 38, 38))
                     .child(title("RiteUI", 27)),
             )
-            .child(self.search())
             .child(
                 ScrollView::new(
                     Column::new()
@@ -163,18 +121,12 @@ impl Nav {
             )
     }
 
-    fn top(self) -> Column {
-        Column::new()
+    fn top(self) -> Row {
+        Row::new()
             .padding((10, 16, 4, 16))
-            .spacing(8)
-            .align(Align::Fill)
-            .child(
-                Row::new()
-                    .align(Align::Center)
-                    .spacing(14)
-                    .child(image_asset("mark", 34, 34))
-                    .child(self.search().weight(1)),
-            )
+            .spacing(14)
+            .align(Align::Center)
+            .child(image_asset("mark", 34, 34))
             .child(
                 ScrollView::new(
                     Row::new()
@@ -189,6 +141,7 @@ impl Nav {
                         ),
                 )
                 .height(42)
+                .weight(1)
                 .direction(ScrollDirection::Horizontal),
             )
     }
@@ -202,7 +155,6 @@ impl Component for Gallery {
         let nav = Nav {
             path: cx.state(|| vec![Page::Catalog]),
             group: cx.state(|| "all"),
-            query: cx.state(String::new),
             saved: cx.state(Vec::new),
             rows: cx.state(|| false),
         };
@@ -253,16 +205,6 @@ impl Component for Gallery {
                 let next = (r.width as i32, r.height as i32);
                 if size.get() != next {
                     size.set(next);
-                }
-            })
-            .on_key(move |key| {
-                let back =
-                    key.state == KeyState::Down && matches!(key.name.as_str(), "Escape" | "Back");
-                if back && nav.path.read().len() == 1 && !nav.query.read().is_empty() {
-                    nav.query.set(String::new());
-                    true
-                } else {
-                    false
                 }
             })
             .child(wide.then(|| nav.sidebar()))
@@ -387,7 +329,6 @@ struct Browse {
 impl Component for Browse {
     fn view(&self, _: &Context) -> impl View {
         let Self { nav, width } = *self;
-        let query = nav.query.get().trim().to_lowercase();
         let group = nav.group.get();
         let rows = nav.rows.get();
         let saved = nav.saved.read();
@@ -402,18 +343,11 @@ impl Component for Browse {
             .iter()
             .enumerate()
             .filter(|(_, d)| {
-                (group == "all"
-                    || d.group == group
-                    || (group == "saved" && saved.contains(&d.name)))
-                    && (d.name.to_lowercase().contains(&query)
-                        || d.label.contains(&query)
-                        || (query.starts_with("on_") && d.source().contains(&query)))
+                group == "all" || d.group == group || (group == "saved" && saved.contains(&d.name))
             })
             .map(|(i, _)| i)
             .collect();
-        let heading = if !query.is_empty() {
-            "검색 결과"
-        } else if group == "saved" {
+        let heading = if group == "saved" {
             "즐겨찾기"
         } else {
             GROUPS
@@ -457,20 +391,17 @@ impl Component for Browse {
             .align(Align::Fill)
             .padding((padding, padding, 32 + BOTTOM_INSET, padding))
             .spacing(20)
-            .child((group == "all" && query.is_empty()).then(|| banner(inner)))
+            .child((group == "all").then(|| banner(inner)))
             .child(header);
         if found.is_empty() {
-            let empty = if query.is_empty() {
-                "카드의 북마크를 눌러 즐겨찾기에 추가하세요."
-            } else {
-                "일치하는 컴포넌트가 없습니다."
-            };
             body = body.child(
                 Column::new()
                     .spacing(16)
                     .align(Align::Center)
                     .padding((56, 0))
-                    .child(label(empty, 16, MUTED).id("empty"))
+                    .child(
+                        label("카드의 북마크를 눌러 즐겨찾기에 추가하세요.", 16, MUTED).id("empty"),
+                    )
                     .child(button("show-all", "전체 보기", move || nav.show("all"))),
             );
         }
@@ -495,6 +426,6 @@ impl Component for Browse {
             .width(Fill)
             .height(Fill)
             .id("catalog")
-            .key(format!("{group}/{query}/{rows}"))
+            .key(format!("{group}/{rows}"))
     }
 }

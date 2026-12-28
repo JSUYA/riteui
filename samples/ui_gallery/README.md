@@ -17,16 +17,16 @@ cd samples/ui_gallery
 
 On Tizen, the gallery fills the emulator display and shows six cards per row at 1920×1080 (16∶9).
 
-Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Below 1000 points wide, search and categories move to the top. Use `./rite dev -- --fullscreen` for full screen.
+Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Below 1000 points wide, the categories move to the top. Use `./rite dev -- --fullscreen` for full screen.
 
 Run the remaining commands from `samples/ui_gallery`.
 
 ## Try it
 
-1. Search for `버튼` (button), `Grid`, or `on_link`. Search matches Korean names, API names, and `on_` callbacks in the current category. Bookmark a card to keep it in Favorites until you quit.
+1. Select a category to browse its examples. Bookmark a card to keep it in Favorites until you quit.
 2. Swipe sideways in **PageView**. The Events tab shows the 32 most recent entries, newest first. Consecutive scroll, hover, or layout events of the same type share one entry that shows the latest value. If a drag ends without momentum, `on_scroll_end` reports the distance.
 3. Open Source to see the Rust function behind the running example. Shared styles and helpers live in [src](src/). The trash icon clears the log while preserving state. Reset restarts the example.
-4. The top-right arrows step through all examples in registration order. Back to list restores your filters and scroll position.
+4. The top-right arrows step through all examples in registration order. Back to list restores your category and scroll position.
 
 ![Event log after swiping to the second picture in PageView](preview-events.png)
 
@@ -60,7 +60,7 @@ python3 test_tools.py "$app" -v
 cargo test --locked --features agent -- --test-threads=1
 ```
 
-- The [state scenario](steps.json) checks 12 expectations across 36 steps, including search, favorites, reset, input, and web messages. The [pointer scenario](pointer.json) presses and releases a button, swipes the page, and checks for `2 / 3`.
+- The [state scenario](steps.json) checks 12 expectations across 36 steps, including categories, favorites, reset, input, and web messages. The [pointer scenario](pointer.json) presses and releases a button, swipes the page, and checks for `2 / 3`.
 - [Rust tests](src/tests.rs) check the gallery against the [public API](../../app/llms.txt) for missing components and callbacks. [Rendering tests](test_tools.py) read the event log through the accessibility tree and check links, the save button, and animations.
 
 ## Reproduce a motion bug with an AI agent
