@@ -1,6 +1,12 @@
 use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
+    let target = env::var("TARGET").unwrap();
+    let host = env::var("HOST").unwrap();
+    assert_eq!(
+        host, target,
+        "RiteUI needs a native build. Remove --target or CARGO_BUILD_TARGET, or build on {target}."
+    );
     // Standalone archives already include their selected subset of the engine.
     let sdk = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let installer = sdk.join("tools/engine.py");
@@ -36,11 +42,14 @@ fn main() {
         .arg("-vV")
         .output()
         .unwrap();
-    let target = env::var("TARGET").unwrap();
     if compiler.stdout != version.as_bytes()
         || !version.lines().any(|s| s == format!("host: {target}"))
     {
-        panic!("This engine requires the following compiler and host target:\n{version}");
+        panic!(
+            "RiteUI requires this compiler and host:\n{version}Found:\n{}{}\nCheck rust-toolchain.toml, RUSTUP_TOOLCHAIN and RUSTC.",
+            String::from_utf8_lossy(&compiler.stdout),
+            String::from_utf8_lossy(&compiler.stderr)
+        );
     }
     println!("cargo:rustc-link-search=all={}", root.display());
     if cfg!(target_os = "macos") {

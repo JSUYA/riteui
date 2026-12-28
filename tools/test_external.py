@@ -23,6 +23,12 @@ with tempfile.TemporaryDirectory() as tmp:
     run("cargo", "build")
     run("./rite", "screenshot", "--output", "counter.png")
     assert (app / "counter.png").read_bytes().startswith(b"\x89PNG")
+    mismatch = subprocess.run(["./rite", "doctor", "--json"], cwd=app, text=True, capture_output=True,
+                              env={**env, "CARGO_BUILD_TARGET": "other-host", "RUSTC": "./missing-rustc"},
+                              timeout=60)
+    assert mismatch.returncode == 1, mismatch
+    failures = {item["name"] for item in json.loads(mismatch.stdout)["checks"] if not item["ok"]}
+    assert {"target", "rustc"} <= failures, mismatch.stdout
     (app / "src/main.rs").write_text("use riteui::native::view::View; fn main() { let _ = View::new(); }")
     error = run("cargo", "check", success=False)
     assert "native" in error and "E043" in error, error

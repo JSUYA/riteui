@@ -36,8 +36,6 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.boundary.outputs.runners) }}
     runs-on: ${{ matrix.os }}
-    env:
-      RUSTUP_TOOLCHAIN: 1.99.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +43,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read the SDK toolchain pin
+        run: ./rite version --json | python3 -c 'import json, sys; print("RUSTUP_TOOLCHAIN=" + json.load(sys.stdin)["rust"])' >> "$GITHUB_ENV"
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - if: runner.os == 'macOS'
         run: brew install sdl2 ffmpeg

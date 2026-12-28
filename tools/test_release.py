@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -19,6 +20,7 @@ class Release(unittest.TestCase):
         self.out = self.root / "release"
         self.src = self.root / "candidate"
         target = "aarch64-apple-darwin"
+        compiler = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
         self.lock.write_text(json.dumps({"version": "0.1.0", "revision": 1, "packages": {target: {}}}))
         ctx = patch.object(release, "LOCK", self.lock)
         ctx.start()
@@ -27,7 +29,7 @@ class Release(unittest.TestCase):
         for name in ["bin/riteui-mcp", "include/riteui.h", "lib/libriteui.dylib", "rust/libriteui.rlib", "rust/rustc.txt"]:
             file = self.src / name
             file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_text(f"host: {target}\nrelease: 1.99.0\n" if name.endswith(".txt") else name)
+            file.write_text(f"host: {target}\nrelease: {compiler}\n" if name.endswith(".txt") else name)
             files[name] = sha(file)
         self.manifest = {"version": "0.1.0", "abi": 1, "protocol": "2025-06-18", "commit": "a" * 40,
                          "catalog": sha(ROOT / "app/agent-catalog.json"), "target": target, "files": files}

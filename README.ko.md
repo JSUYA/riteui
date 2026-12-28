@@ -55,6 +55,7 @@ Apple Silicon에 [리비전 2](https://github.com/JSUYA/riteui/releases/tag/engi
 | Rust 없이 MCP만 사용 | 새로 복제한 SDK에서 `./rite setup --only ai`로 MCP와 라이선스를 `.engine-ai/`에 설치한 뒤 `./rite doctor --json`으로 확인합니다. Rust 앱이 필요해지면 `./rite setup`을 실행합니다. |
 | 다운로드 실패 또는 404 | `./rite version`에 표시된 태그와 플랫폼용 파일을 [릴리스](https://github.com/JSUYA/riteui/releases)에서 확인합니다. 접근이 제한된 프리뷰에서 404가 발생하면 로그인된 GitHub CLI를 통해 다시 시도할 수 있습니다. |
 | `no verified build` | `target`을 `engine.lock.json`의 `packages` 목록과 비교하고 목록에 있는 환경에서 실행합니다. |
+| Rust 버전 또는 대상 불일치 | 앱 디렉터리에서 `./rite doctor --json`을 실행하고 앱의 `rust-toolchain.toml`, `RUSTUP_TOOLCHAIN`, `RUSTC`, `CARGO_BUILD_TARGET`을 확인합니다. 실행 대상과 같은 호스트 환경에서 빌드합니다. |
 | 진단 실패 | `./rite doctor --json`의 `detail`과 `fix`를 확인합니다. 엔진 다운로드 없이 설치 파일과 MCP 응답을 검사하며, 전체 설치에서는 빌드 도구도 검사합니다. |
 | 설치 파일 손상 | `./rite setup --repair`를 실행합니다. MCP만 복구하려면 `--only ai`를 추가합니다. 새 파일 검증 후 기존 폴더를 `.engine-backup-*`에 보관합니다. |
 | SDK와 엔진 업데이트 | 변경 사항이 없는 SDK `main`에서 `./rite upgrade`로 `origin/main`까지 갱신하고 지정된 엔진을 설치합니다. 현재 버전은 `./rite setup`으로 다시 검사합니다. |
@@ -84,6 +85,10 @@ cd ../rite-start
 ```
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
+
+### 컴파일러 호환성
+
+사전 컴파일된 Rust API는 `engine/rust/rustc.txt`에 기록된 컴파일러와 호스트가 필요합니다. `./rite new`는 SDK의 [도구 모음 설정](rust-toolchain.toml)을 앱에 복사합니다. 기존 앱을 업그레이드할 때는 두 파일을 비교한 뒤 버전을 맞추세요. 메시지로 화면을 구성할 때는 Rust 라이브러리를 링크하지 않는 [C ABI 1 세션 API](session/src/lib.rs)도 사용할 수 있습니다. MCP 단독 실행에는 Rust 설치가 필요 없습니다.
 
 ## 라이선스와 배포
 

@@ -57,6 +57,7 @@ Run these commands in the SDK root. If you skip setup, `./rite new`, a Cargo bui
 | Use MCP without Rust | In a fresh clone, run `./rite setup --only ai` and `./rite doctor --json`. This installs MCP and notices in `.engine-ai/`. Run `./rite setup` later to build Rust apps. |
 | Download fails or returns 404 | Find the tag and target printed by `./rite version` in [Releases](https://github.com/JSUYA/riteui/releases). For an access-restricted preview, the installer can retry a 404 through an authenticated GitHub CLI. |
 | `no verified build` | Compare `target` with the keys under `packages` in `engine.lock.json`. Use a listed host. |
+| Rust or target mismatch | Run `./rite doctor --json` in the app directory. Check the app's `rust-toolchain.toml`, `RUSTUP_TOOLCHAIN`, `RUSTC` and `CARGO_BUILD_TARGET`. Build natively on the destination host. |
 | A check fails | Read `detail` and `fix` in `./rite doctor --json`. It checks installed files, MCP and build tools locally. |
 | Damaged installation | Run `./rite setup --repair` (add `--only ai` for MCP only). After verification, the previous directory is saved as `.engine-backup-*`. |
 | Update the SDK and engine | On a clean SDK `main`, `./rite upgrade` fast-forwards from `origin/main` and installs the pinned engine. `./rite setup` verifies the current version. |
@@ -86,6 +87,10 @@ cd ../rite-start
 ```
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
+
+### Compiler compatibility
+
+The precompiled Rust API requires the exact compiler and host listed in `engine/rust/rustc.txt`. `./rite new` copies the SDK's [toolchain file](rust-toolchain.toml) into the app. When upgrading an existing app, compare the two files before updating its pin. For message-based screens, the [C session API](session/src/lib.rs) uses ABI 1 without linking Rust archives. The standalone MCP host needs no Rust installation.
 
 ## Licensing and distribution
 

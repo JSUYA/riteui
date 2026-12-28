@@ -42,8 +42,8 @@ def doctor(info):
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             checks.append({"name": name, "ok": False, "detail": str(exc), "fix": fix})
 
-    def execute(*cmd, stdin=""):
-        result = subprocess.run(cmd, cwd=ROOT, input=stdin, text=True, capture_output=True, timeout=15,
+    def execute(*cmd, stdin="", cwd=ROOT):
+        result = subprocess.run(cmd, cwd=cwd, input=stdin, text=True, capture_output=True, timeout=15,
                                 env={**os.environ, "RUSTUP_AUTO_INSTALL": "0"})
         if result.returncode:
             raise ValueError(result.stderr.strip() or f"exited with {result.returncode}")
@@ -69,16 +69,26 @@ def doctor(info):
     if checks[-1]["ok"]:
         check("mcp", ping, "brew install sdl2" if sys.platform == "darwin" else "Install SDL2 and fontconfig")
     if not ai:
+        def target():
+            selected = os.environ.get("CARGO_BUILD_TARGET", info["target"])
+            if selected != info["target"]:
+                raise ValueError(f"CARGO_BUILD_TARGET={selected} differs from native engine {info['target']}")
+            return selected
+
         def compiler():
-            output = execute("rustc", "-vV")
+            # A linked app can select a different rustup override from the SDK.
+            output = execute(os.environ.get("RUSTC") or "rustc", "-vV", cwd=None)
             version = ROOT / "engine/rust/rustc.txt"
             if (not output.startswith(f"rustc {info['rust']} ") or
                     (version.is_file() and output != version.read_text())):
-                raise ValueError("Rust compiler differs from the pinned engine")
+                actual = output.partition("\n")[0] or "no rustc version"
+                raise ValueError(f"Found {actual}, expected the pinned Rust {info['rust']} for {info['target']}")
             return output.splitlines()[0]
 
-        check("rustc", compiler, f"rustup toolchain install {info['rust']} --profile minimal")
-        check("cargo", lambda: execute("cargo", "-V").strip(), "Install Cargo via rustup")
+        check("target", target, f"Unset CARGO_BUILD_TARGET to build for {info['target']} or build on the destination host")
+        check("rustc", compiler, "Check rust-toolchain.toml, RUSTUP_TOOLCHAIN and RUSTC in the app directory. "
+              f"Install with rustup toolchain install {info['rust']} --profile minimal")
+        check("cargo", lambda: execute("cargo", "-V", cwd=None).strip(), "Install Cargo via rustup")
         check("cc", lambda: execute("cc", "--version").splitlines()[0], "Install a system C compiler")
     return {"ok": all(item["ok"] for item in checks), **info, "checks": checks}
 
