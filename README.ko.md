@@ -105,7 +105,9 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 
 ## 샘플
 
-샘플 폴더에서 `./rite dev`를 실행합니다.
+샘플 폴더에서 `./rite dev`를 실행합니다. 샘플과 `./rite new`로 만든 앱은
+`cargo build --release`에서 실행 파일의 심벌을 제거합니다. 심벌이 필요한 빌드는
+`CARGO_PROFILE_RELEASE_STRIP=none cargo build --release`로 실행합니다.
 
 <table>
   <tr>
@@ -121,7 +123,7 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
   <tr>
     <td>예제 39개 · Rust 코드 · 이벤트 기록</td>
     <td>가상 기기 8대 제어 · 전력 모니터링</td>
-    <td>작품 탐색 · MP4와 HLS 재생 · FFmpeg 필요</td>
+    <td>작품 탐색 · 데스크톱 FFmpeg · Tizen MM Player</td>
   </tr>
 </table>
 

@@ -1,0 +1,336 @@
+//! Tizen MM Player owns decoding and timing. Only the UI thread touches MediaSource.
+use super::yuv::{HEIGHT, WIDTH};
+use super::*;
+use std::{
+    ffi::{CString, c_char, c_int, c_void},
+    ptr,
+    rc::Rc,
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+type Handle = *mut c_void;
+type Callback = Option<extern "C" fn(Handle)>;
+
+#[link(name = "capi-media-player")]
+unsafe extern "C" {
+    fn player_create(out: *mut Handle) -> c_int;
+    fn player_set_uri(p: Handle, uri: *const c_char) -> c_int;
+    fn player_set_display(p: Handle, mode: c_int, display: Handle) -> c_int;
+    fn player_set_media_packet_video_frame_decoded_cb(
+        p: Handle,
+        cb: extern "C" fn(Handle, Handle),
+        data: Handle,
+    ) -> c_int;
+    fn player_prepare_async(p: Handle, cb: Callback, data: Handle) -> c_int;
+    fn player_get_state(p: Handle, state: *mut c_int) -> c_int;
+    fn player_set_looping(p: Handle, looping: bool) -> c_int;
+    fn player_set_play_position(
+        p: Handle,
+        ms: c_int,
+        accurate: bool,
+        cb: Callback,
+        data: Handle,
+    ) -> c_int;
+    fn player_get_play_position(p: Handle, ms: *mut c_int) -> c_int;
+    fn player_start(p: Handle) -> c_int;
+    fn player_pause(p: Handle) -> c_int;
+    fn player_stop(p: Handle) -> c_int;
+    fn player_unprepare(p: Handle) -> c_int;
+    fn player_unset_media_packet_video_frame_decoded_cb(p: Handle) -> c_int;
+    fn player_destroy(p: Handle) -> c_int;
+}
+
+#[link(name = "capi-media-tool")]
+unsafe extern "C" {
+    fn media_packet_get_format(packet: Handle, format: *mut Handle) -> c_int;
+    fn media_format_get_video_info(
+        format: Handle,
+        mime: *mut c_int,
+        w: *mut c_int,
+        h: *mut c_int,
+        avg: *mut c_int,
+        max: *mut c_int,
+    ) -> c_int;
+    fn media_format_unref(format: Handle) -> c_int;
+    fn media_packet_get_buffer_size(packet: Handle, size: *mut u64) -> c_int;
+    fn media_packet_get_buffer_data_ptr(packet: Handle, data: *mut Handle) -> c_int;
+    fn media_packet_destroy(packet: Handle) -> c_int;
+}
+
+#[link(name = "SDL2")]
+unsafe extern "C" {
+    fn SDL_ConvertPixels(
+        w: c_int,
+        h: c_int,
+        format: u32,
+        src: Handle,
+        pitch: c_int,
+        output: u32,
+        dst: Handle,
+        stride: c_int,
+    ) -> c_int;
+}
+
+const DISPLAY_NONE: i32 = 4;
+const READY: i32 = 2;
+const PLAYING: i32 = 3;
+const PAUSED: i32 = 4;
+
+// Open Cinema has one picture. A generation number keeps late callbacks out of the next clip.
+static PICTURE: Mutex<(usize, Option<Vec<u8>>)> = Mutex::new((0, None));
+
+extern "C" fn decoded(packet: Handle, token: Handle) {
+    if packet.is_null() {
+        return;
+    }
+    let mut slot = PICTURE.lock().unwrap_or_else(|e| e.into_inner());
+    if slot.0 == token.addr() {
+        // SAFETY: MM Player transfers this packet to the callback until destroy.
+        slot.1 = unsafe { pixels(packet) };
+    }
+    unsafe { media_packet_destroy(packet) };
+}
+
+unsafe fn pixels(packet: Handle) -> Option<Vec<u8>> {
+    let (mut fmt, mut data) = (ptr::null_mut(), ptr::null_mut());
+    let (mut mime, mut w, mut h, mut avg, mut max, mut size) = (0, 0, 0, 0, 0, 0);
+    // SAFETY: out parameters are writable. Only accept tightly packed frames from our four clips.
+    unsafe {
+        if media_packet_get_format(packet, &mut fmt) != 0 || fmt.is_null() {
+            return None;
+        }
+        let rc = media_format_get_video_info(fmt, &mut mime, &mut w, &mut h, &mut avg, &mut max);
+        media_format_unref(fmt);
+        if rc != 0 || media_packet_get_buffer_size(packet, &mut size) != 0 {
+            return None;
+        }
+        let (input, top) = yuv::layout(mime, w, h, size)?;
+        if media_packet_get_buffer_data_ptr(packet, &mut data) != 0 || data.is_null() {
+            return None;
+        }
+        let mut rgba = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
+        const SDL_ABGR8888: u32 = 0x16762004; // RGBA bytes on little-endian Tizen.
+        let rc = SDL_ConvertPixels(
+            w,
+            h,
+            input,
+            data,
+            w,
+            SDL_ABGR8888,
+            rgba[top..].as_mut_ptr().cast(),
+            w * 4,
+        );
+        (rc == 0).then_some(rgba)
+    }
+}
+
+#[derive(PartialEq)]
+struct PlayerHandle(Handle);
+
+impl Drop for PlayerHandle {
+    fn drop(&mut self) {
+        // SAFETY: the last owner releases the player on the UI thread.
+        unsafe { player_destroy(self.0) };
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct MmPlayer(Result<Rc<PlayerHandle>, i32>);
+
+impl MmPlayer {
+    // Tizen 11 must load the MM display module before SDL initializes its window.
+    pub(crate) fn open() -> Self {
+        let mut handle = ptr::null_mut();
+        let result = check(unsafe { player_create(&mut handle) }).and_then(|()| {
+            if handle.is_null() {
+                Err(-1)
+            } else {
+                Ok(Rc::new(PlayerHandle(handle)))
+            }
+        });
+        Self(result)
+    }
+
+    pub(super) async fn stream(
+        self,
+        t: Transport,
+        source: Rc<MediaSource>,
+        id: usize,
+        start: u32,
+    ) -> Phase {
+        let result = match self.0 {
+            Ok(player) => t.play_mm(&player, source, id, start).await,
+            Err(code) => Err(code),
+        };
+        match result {
+            Ok(()) => Phase::Ended,
+            Err(code) => {
+                eprintln!("MM Player failed for {} ({code})", FILMS[id].slug);
+                Phase::Error("Tizen 플레이어에서 영상을 열 수 없습니다. 다시 시도하세요.")
+            }
+        }
+    }
+}
+
+struct Session<'a> {
+    player: &'a PlayerHandle,
+    token: usize,
+}
+
+impl Drop for Session<'_> {
+    fn drop(&mut self) {
+        let p = self.player.0;
+        // SAFETY: stop delivery before draining outstanding packets and resetting the player.
+        unsafe {
+            let mut state = 0;
+            if player_get_state(p, &mut state) == 0 && matches!(state, PLAYING | PAUSED) {
+                player_stop(p);
+            }
+            player_unset_media_packet_video_frame_decoded_cb(p);
+        }
+        {
+            let mut slot = PICTURE.lock().unwrap();
+            if slot.0 == self.token {
+                *slot = (slot.0 + 1, None);
+            }
+        }
+        unsafe { player_unprepare(p) };
+    }
+}
+
+fn check(code: i32) -> Result<(), i32> {
+    if code == 0 { Ok(()) } else { Err(code) }
+}
+
+impl Transport {
+    async fn play_mm(
+        self,
+        player: &PlayerHandle,
+        source: Rc<MediaSource>,
+        id: usize,
+        start: u32,
+    ) -> Result<(), i32> {
+        let p = player.0;
+        let file = FILMS[id].file.ok_or(-1)?;
+        let path = asset(&format!("film/{file}"));
+        let uri = CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_| -1)?;
+        let token = {
+            let mut slot = PICTURE.lock().unwrap();
+            *slot = (slot.0 + 1, None);
+            slot.0
+        };
+        let _session = Session { player, token };
+        let live = id == LIVE;
+        unsafe {
+            check(player_set_uri(p, uri.as_ptr()))?;
+            check(player_set_display(p, DISPLAY_NONE, ptr::null_mut()))?;
+            check(player_set_media_packet_video_frame_decoded_cb(
+                p,
+                decoded,
+                ptr::without_provenance_mut(token),
+            ))?;
+            check(player_prepare_async(p, None, ptr::null_mut()))?;
+        }
+        let timeout = Duration::from_secs(8);
+        let began = Instant::now();
+        loop {
+            let mut state = 0;
+            check(unsafe { player_get_state(p, &mut state) })?;
+            if state == READY {
+                break;
+            }
+            if began.elapsed() > timeout {
+                return Err(-1);
+            }
+            sleep(Duration::from_millis(15)).await;
+        }
+        let offset = if live {
+            (SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs()
+                % SECONDS as u64) as u32
+        } else {
+            start
+        };
+        unsafe {
+            check(player_set_looping(p, live))?;
+            check(player_start(p))?;
+            if offset > 0 {
+                check(player_set_play_position(
+                    p,
+                    (offset * 1000) as i32,
+                    true,
+                    None,
+                    ptr::null_mut(),
+                ))?;
+                PICTURE.lock().unwrap().1 = None;
+            }
+        }
+        let clock = Instant::now();
+        let mut last = clock;
+        let mut next_position = clock;
+        let mut paused = false;
+        loop {
+            let hold = self.phase.get() == Phase::Paused;
+            if paused != hold {
+                check(unsafe {
+                    if hold {
+                        player_pause(p)
+                    } else {
+                        player_start(p)
+                    }
+                })?;
+                paused = hold;
+                last = Instant::now();
+            }
+            if !paused {
+                let image = PICTURE.lock().unwrap().1.take();
+                if let Some(bytes) = image {
+                    source.submit(
+                        rgba_frame(
+                            WIDTH as u32,
+                            HEIGHT as u32,
+                            bytes,
+                            MediaFrameTransform::Identity,
+                        )
+                        .ok_or(-1)?,
+                    );
+                    if self.phase.get() == Phase::Loading {
+                        self.phase.set(if self.request.get().2 {
+                            Phase::Paused
+                        } else {
+                            Phase::Playing
+                        });
+                    }
+                    last = Instant::now();
+                }
+                if last.elapsed() > timeout {
+                    return Err(-1);
+                }
+            }
+            if !paused && Instant::now() >= next_position {
+                next_position = Instant::now() + Duration::from_millis(100);
+                let seconds = if live {
+                    clock.elapsed().as_secs() as u32
+                } else {
+                    let mut ms = 0;
+                    check(unsafe { player_get_play_position(p, &mut ms) })?;
+                    // shortcut: SDL has no GLib completion dispatch, use the known 28 s clip ends.
+                    if ms >= (SECONDS * 1000) as i32 - 40
+                        && last.elapsed() > Duration::from_millis(150)
+                    {
+                        self.position.set(SECONDS);
+                        return Ok(());
+                    }
+                    ms.max(0) as u32 / 1000
+                };
+                if seconds != self.position.get() {
+                    self.position.set(seconds);
+                }
+            }
+            sleep(Duration::from_millis(if paused { 50 } else { 16 })).await;
+        }
+    }
+}

@@ -8,9 +8,13 @@ pub const LIVE: usize = 4;
 pub const PICKS: [usize; 3] = [0, 1, BUNNY_ID];
 
 pub fn asset(path: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("assets")
-        .join(path)
+    #[cfg(tizen)]
+    let base = std::env::current_exe()
+        .expect("app executable")
+        .with_file_name("../res");
+    #[cfg(not(tizen))]
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    base.join("assets").join(path)
 }
 
 pub struct Film {
@@ -37,6 +41,12 @@ impl Film {
     }
 }
 
+// MM Player can open the local transport stream directly, without a network HLS session.
+const BUNNY_FILE: &str = if cfg!(tizen) {
+    "bunny.ts"
+} else {
+    "bunny.m3u8"
+};
 const BUNNY: &str = "© 2008 Blender Foundation / www.bigbuckbunny.org   ·   CC BY 3.0";
 const STUDIO: &str = "(CC) Blender Foundation | studio.blender.org   ·   CC BY 4.0";
 
@@ -75,7 +85,7 @@ pub const FILMS: [Film; 10] = [
             "장난꾸러기 삼총사가 평화를 깨뜨리자 순둥이 토끼의 기발한 반격이 시작된다.",
         ],
         credit: BUNNY,
-        file: Some("bunny.m3u8"),
+        file: Some(BUNNY_FILE),
     },
     Film {
         slug: "caminandes-3",
@@ -93,13 +103,17 @@ pub const FILMS: [Film; 10] = [
         slug: "live",
         title: "버니 라이브",
         original: "Bunny Live",
-        meta: "테스트 채널    ·    HLS LIVE    ·    반복 송출",
+        meta: if cfg!(tizen) {
+            "테스트 채널    ·    MPEG-TS    ·    반복 송출"
+        } else {
+            "테스트 채널    ·    HLS LIVE    ·    반복 송출"
+        },
         story: [
             "빅 벅 버니의 아침을 실시간으로 만나 보세요.",
             "28초 분량을 반복하는 로컬 테스트 방송으로, 현재 송출 지점부터 재생됩니다.",
         ],
         credit: BUNNY,
-        file: Some("bunny.m3u8"),
+        file: Some(BUNNY_FILE),
     },
     Film {
         slug: "spring",

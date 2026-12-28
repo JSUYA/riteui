@@ -1,14 +1,16 @@
-use crate::{H, W, catalog::*, media::*, ui::*};
+#[cfg(tizen)]
+pub(crate) mod tizen;
+#[cfg(any(tizen, test))]
+mod yuv;
+
+use crate::{H, W, catalog::*, ui::*};
 use riteui::{
     Control, KeyState, MediaSource, MediaSurface, Vec2,
     adapters::{MediaFrameTransform, rgba_frame},
     linear_gradient,
     prelude::*,
 };
-use std::{
-    sync::mpsc::TryRecvError,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 #[derive(PartialEq)]
 pub struct Player {
@@ -53,7 +55,10 @@ impl Transport {
         }
     }
 
+    #[cfg(not(tizen))]
     async fn stream(self, source: std::rc::Rc<MediaSource>, id: usize, start: u32) -> Phase {
+        use crate::media::*;
+        use std::sync::mpsc::TryRecvError;
         let mut decoder = match background(move || Decoder::open(id, start)).await {
             Ok(d) => d,
             Err(e) => {
@@ -133,7 +138,12 @@ impl Component for Player {
         let request = t.request.get();
         let source = cx.memo((), |_| MediaSource::default());
         let output = source.clone();
+        #[cfg(tizen)]
+        let player = cx.environment::<tizen::MmPlayer>();
         cx.task((id, request), move || async move {
+            #[cfg(tizen)]
+            let phase = player.stream(t, output, id, request.0).await;
+            #[cfg(not(tizen))]
             let phase = t.stream(output, id, request.0).await;
             t.phase.set(phase);
         });

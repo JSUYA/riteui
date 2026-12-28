@@ -268,7 +268,10 @@ fn official(id: usize) -> Row {
 }
 
 #[derive(PartialEq)]
-pub struct Root;
+pub struct Root {
+    #[cfg(tizen)]
+    pub player: crate::player::tizen::MmPlayer,
+}
 impl Component for Root {
     fn view(&self, cx: &Context) -> impl View {
         let nav = Nav {
@@ -280,6 +283,8 @@ impl Component for Root {
             saved: cx.state(Vec::new),
         };
         cx.provide(nav);
+        #[cfg(tizen)]
+        cx.provide(self.player.clone());
         let (w, h) = (W as f32, H as f32);
         let viewport = cx.state(|| (w, h));
         let (width, height) = viewport.get();
@@ -729,6 +734,11 @@ impl Component for Library {
             _ => None,
         };
         let grid_y = if featured.is_some() { 603 } else { 236 };
+        let playback = if cfg!(tizen) {
+            "Tizen MM Player로 재생합니다."
+        } else {
+            "재생에는 FFmpeg가 필요합니다."
+        };
         let name = match tab {
             Tab::Movies => "영화",
             Tab::Series => "시리즈",
@@ -808,7 +818,7 @@ impl Component for Library {
                     bold(crate::TITLE, 26).at((MARGIN, 392, 730, 48)).id("app-title"),
                     label("Blender Foundation의 공개 영화와 단편 시리즈를 모은 RiteUI 데모입니다.", 20, DIM).at((MARGIN, 458, 1100, 40)),
                     label("앱에서는 28초 무음 발췌 영상을 재생합니다. 전체 영화는 각 작품의 공식 페이지에서 감상할 수 있습니다.", 20, DIM).at((MARGIN, 505, 1230, 40)),
-                    label("재생에는 FFmpeg가 필요합니다. 작품별 출처와 라이선스는 상세 화면과 ASSETS.md에서 확인하세요.", 20, DIM).at((MARGIN, 552, 1230, 40)),
+                    label(format!("{playback} 작품별 출처와 라이선스는 상세 화면과 ASSETS.md에서 확인하세요."), 20, DIM).at((MARGIN, 552, 1230, 40)),
                     button("profile-home", "홈으로", "back", true, move || nav.select(Tab::Home)).at((MARGIN, 650))
                 ]
                 } else if ids.is_empty() {
@@ -849,6 +859,8 @@ impl Component for Detail {
         let film = &FILMS[id];
         let mode = match film.file {
             None => "공식 상영 페이지에서 감상할 수 있습니다. 브라우저에서 열립니다.",
+            Some("bunny.ts") if id == LIVE => "MPEG-TS    ·    로컬 테스트 방송    ·    무음",
+            Some("bunny.ts") => "28초 미리보기    ·    MPEG-TS    ·    무음",
             Some(_) if id == LIVE => "HLS LIVE    ·    로컬 테스트 방송    ·    무음",
             Some(file) => {
                 if file.ends_with("m3u8") {

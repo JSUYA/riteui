@@ -3,7 +3,11 @@ resolver = "3"
 members = ["app"]
 exclude = ["session"]
 
+[profile.release]
+strip = "symbols"
+# Keep dependency builds distinct from the precompiled SDK crates.
+package."*".strip = "none"
+
 [profile.compact]
 inherits = "release"
 opt-level = "s"
-strip = "symbols"

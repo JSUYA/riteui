@@ -95,6 +95,11 @@ edition = "2024"
 
 [workspace]
 
+[profile.release]
+strip = "symbols"
+# Keep dependency builds distinct from the precompiled SDK crates.
+package."*".strip = "none"
+
 [features]
 agent = ["riteui/agent"]
 

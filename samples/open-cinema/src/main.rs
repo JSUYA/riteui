@@ -1,4 +1,5 @@
 mod catalog;
+#[cfg(not(tizen))]
 mod media;
 mod player;
 mod ui;
@@ -10,8 +11,12 @@ const W: i32 = 1440;
 const H: i32 = 900;
 
 fn app(fullscreen: bool) -> App {
+    let root = ui::Root {
+        #[cfg(tizen)]
+        player: player::tizen::MmPlayer::open(),
+    };
     ui!(App {
-        root: ui::Root,
+        root,
         size: (W as u32, H as u32),
         fullscreen,
         title: TITLE

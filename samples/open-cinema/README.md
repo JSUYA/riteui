@@ -2,11 +2,11 @@
 
 **English** · [한국어](README.ko.md)
 
-Browse nine movies and series, search the catalog, save favorites, and play short clips from four titles. The Live tab simulates a broadcast by updating a local HLS playlist.
+Browse nine movies and series, search the catalog, save favorites, and play short clips from four titles. The Live tab simulates a broadcast from a local clip.
 
 ![The Open Cinema home screen with a Sintel banner, Movies and Series tabs, and two rows of titles](preview.png)
 
-## Run Open Cinema
+## Run on desktop
 
 [Install the prerequisites](../../README.md#quick-start) and put FFmpeg on your `PATH` for playback. Use `brew install ffmpeg` on macOS or `sudo apt install ffmpeg xdg-utils` on Ubuntu. From the repository root, run the following commands.
 
@@ -22,6 +22,26 @@ To run a release build in full screen, use the following command.
 ```sh
 cargo run --locked --release -- --fullscreen
 ```
+
+## Tizen emulator
+
+[Tizen MM Player](src/player/tizen.rs) decodes MP4 and MPEG-TS. Its callback converts packed I420 or NV12 to RGBA. The UI thread submits the latest frame to `MediaSurface`. The emulator needs no FFmpeg. Both HLS entries below use `bunny.ts` directly on Tizen. Live starts at the current wall-clock offset and loops every 28 seconds.
+
+On x86-64 Linux, set `TIZEN_SDK` to the Tizen 10 SDK directory, `TIZEN_SIGN_PROFILE` to an existing profile and `TIZEN_PACKAGE` to the path of riteui-engine's `runtime/tests/tizen_package.py` with `cfg(tizen)` support. Run these commands from any sample directory to build and install a signed TPK.
+
+```sh
+mkdir -p target
+out=$(mktemp -d target/tizen-XXXXXX)
+mkdir "$out/res"
+cp tizen-manifest.xml "$out/"
+cp -R assets "$out/res/"
+if test -f ASSETS.md; then cp ASSETS.md "$out/res/"; fi
+python3 "$TIZEN_PACKAGE" "$TIZEN_SDK" "$out" --sign "$TIZEN_SIGN_PROFILE" \
+  --cargo-manifest Cargo.toml --tizen-manifest "$out/tizen-manifest.xml" --target-dir target/tizen
+sdb install "$out"/*.tpk
+```
+
+Launch Open Cinema with `sdb shell app_launcher -s org.riteui.opencinema`.
 
 ## Try it
 
@@ -43,7 +63,7 @@ See the [catalog](src/catalog.rs) and [media credits and licenses](ASSETS.md) fo
 
 ## How it works
 
-The [decoder](src/media.rs) limits FFmpeg to the `file` protocol. The [player](src/player.rs) queues up to two frames and sends RGBA data to `MediaSurface` at a target of 24 fps. Seeking or leaving the player shuts down the current decoder.
+The desktop [decoder](src/media.rs) limits FFmpeg to the `file` protocol. The [player](src/player.rs) queues up to two frames and sends RGBA data to `MediaSurface` at a target of 24 fps. Seeking or leaving the player shuts down the current decoder.
 
 ## Test with an agent
 

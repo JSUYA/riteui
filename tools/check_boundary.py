@@ -24,7 +24,7 @@ def check_tables(table, path):
             raise SystemExit(f"Private dependency or feature: {name} in {path}")
         if not isinstance(spec, dict):
             continue
-        if spec.get("package") in private:
+        if isinstance(spec.get("package"), str) and spec["package"] in private:
             raise SystemExit(f"Private package alias: {name}")
         if "path" in spec and isinstance(spec["path"], str):
             if not (path.parent / spec["path"]).resolve(strict=True).is_relative_to(root):

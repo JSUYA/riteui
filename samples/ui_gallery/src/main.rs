@@ -16,6 +16,14 @@ const PAPER: u32 = 0xf7f8fc;
 const WHITE: u32 = 0xffffff;
 
 fn asset(file: &str) -> String {
+    #[cfg(tizen)]
+    return std::env::current_exe()
+        .expect("app executable")
+        .with_file_name("../res/assets")
+        .join(file)
+        .to_string_lossy()
+        .into_owned();
+    #[cfg(not(tizen))]
     format!("{}/assets/{file}", env!("CARGO_MANIFEST_DIR"))
 }
 

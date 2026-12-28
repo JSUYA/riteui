@@ -107,7 +107,9 @@ To check just the [agent contracts](docs/agent-contracts.md), run `cargo test --
 
 ## Samples
 
-Run `./rite dev` in a sample directory.
+Run `./rite dev` in a sample directory. Samples and apps created with
+`./rite new` strip executable symbols on `cargo build --release`. To keep
+symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release`.
 
 <table>
   <tr>
@@ -123,7 +125,7 @@ Run `./rite dev` in a sample directory.
   <tr>
     <td>Try 39 examples and inspect the Rust code and event log.</td>
     <td>Control eight simulated devices and track power use.</td>
-    <td>Browse titles and play MP4 or HLS video with FFmpeg.</td>
+    <td>Browse titles and play clips with FFmpeg on desktop or MM Player on Tizen.</td>
   </tr>
 </table>
 

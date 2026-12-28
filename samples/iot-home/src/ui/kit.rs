@@ -44,9 +44,14 @@ impl<C: riteui::Control> Feedback for riteui::Widget<C> {
 pub fn asset(name: &str) -> String {
     static ASSETS: OnceLock<PathBuf> = OnceLock::new();
     let base = ASSETS.get_or_init(|| {
+        let dir = if cfg!(tizen) {
+            "../res/assets"
+        } else {
+            "assets"
+        };
         let bundled = std::env::current_exe()
             .ok()
-            .and_then(|exe| Some(exe.parent()?.join("assets")));
+            .map(|exe| exe.with_file_name(dir));
         bundled
             .filter(|p| p.join("glass.jpg").is_file())
             .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets"))

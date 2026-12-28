@@ -2,11 +2,11 @@
 
 [English](README.md) · **한국어**
 
-영화와 시리즈 9편을 둘러보고 그중 4편의 짧은 클립을 재생하는 RiteUI 예제입니다. 배너, 작품 목록, 검색과 내 리스트를 이용할 수 있습니다. 라이브 탭에서는 로컬 HLS 재생 목록을 갱신해 방송을 모의합니다.
+영화와 시리즈 9편을 둘러보고 그중 4편의 짧은 클립을 재생하는 RiteUI 예제입니다. 배너, 작품 목록, 검색과 내 리스트를 이용할 수 있습니다. 라이브 탭에서는 로컬 영상으로 방송을 모의합니다.
 
 ![신텔 배너, 영화와 시리즈 탭, 두 줄의 작품을 보여 주는 오픈 시네마 홈](preview.png)
 
-## 실행
+## 데스크톱 실행
 
 [공통 빌드 환경](../../README.ko.md#빠른-실행)을 준비합니다. 영상 재생에는 `PATH`에서 실행할 수 있는 FFmpeg가 필요합니다. macOS에서는 `brew install ffmpeg`, Ubuntu에서는 `sudo apt install ffmpeg xdg-utils`로 설치할 수 있습니다. 저장소 루트에서 실행합니다.
 
@@ -20,6 +20,26 @@ cd samples/open-cinema
 ```sh
 cargo run --locked --release -- --fullscreen
 ```
+
+## Tizen 에뮬레이터
+
+[Tizen MM Player](src/player/tizen.rs)가 MP4와 MPEG-TS를 디코딩합니다. 프레임 콜백에서 패딩 없는 I420 또는 NV12를 RGBA로 변환하고 UI 스레드에서 최신 프레임을 `MediaSurface`에 전달합니다. 에뮬레이터에는 FFmpeg가 필요 없습니다. 아래 표의 HLS 두 항목은 Tizen에서 `bunny.ts`를 직접 엽니다. 라이브는 현재 시각에 맞춰 시작하고 28초마다 반복합니다.
+
+Linux x86-64에서 Tizen 10 SDK, 서명 프로필, `cfg(tizen)`을 지정하는 riteui-engine의 `runtime/tests/tizen_package.py` 경로를 각각 `TIZEN_SDK`, `TIZEN_SIGN_PROFILE`, `TIZEN_PACKAGE`로 설정합니다. 각 샘플 폴더에서 다음 명령으로 소스 변경 없이 서명한 TPK를 만듭니다.
+
+```sh
+mkdir -p target
+out=$(mktemp -d target/tizen-XXXXXX)
+mkdir "$out/res"
+cp tizen-manifest.xml "$out/"
+cp -R assets "$out/res/"
+if test -f ASSETS.md; then cp ASSETS.md "$out/res/"; fi
+python3 "$TIZEN_PACKAGE" "$TIZEN_SDK" "$out" --sign "$TIZEN_SIGN_PROFILE" \
+  --cargo-manifest Cargo.toml --tizen-manifest "$out/tizen-manifest.xml" --target-dir target/tizen
+sdb install "$out"/*.tpk
+```
+
+오픈 시네마는 `sdb shell app_launcher -s org.riteui.opencinema`로 실행합니다.
 
 ## 직접 해 보기
 
@@ -41,7 +61,7 @@ cargo run --locked --release -- --fullscreen
 
 ## 구현 살펴보기
 
-[디코더](src/media.rs)는 FFmpeg가 읽을 수 있는 프로토콜을 `file`로 제한합니다. [플레이어](src/player.rs)는 최대 두 프레임을 대기시키고 24fps를 기준으로 RGBA 영상을 `MediaSurface`에 전달합니다. 탐색하거나 재생 화면을 닫으면 기존 디코더를 회수합니다.
+데스크톱 [디코더](src/media.rs)는 FFmpeg가 읽을 수 있는 프로토콜을 `file`로 제한합니다. [플레이어](src/player.rs)는 최대 두 프레임을 대기시키고 24fps를 기준으로 RGBA 영상을 `MediaSurface`에 전달합니다. 탐색하거나 재생 화면을 닫으면 기존 디코더를 회수합니다.
 
 ## 에이전트로 검증
 

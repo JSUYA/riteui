@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.riteui.opencinema" version="0.1.0">
+    <profile name="tizen" />
+    <ui-application appid="org.riteui.opencinema" exec="open-cinema" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+        <label>RiteUI Open Cinema</label>
+    </ui-application>
+</manifest>
