@@ -1,6 +1,7 @@
-"""Replay fixed inputs at two resolutions, optionally comparing against a reference executable."""
+"""Replay fixed inputs at selected resolutions, optionally comparing against a reference executable."""
 import argparse
 import json
+import platform
 import statistics
 import subprocess
 import tempfile
@@ -10,6 +11,9 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("source", type=Path, nargs="?", help="reference executable for pixel and timing regressions")
 parser.add_argument("sdk", type=Path)
 parser.add_argument("--sample", choices=["ui_gallery", "iot-home", "open-cinema"])
+parser.add_argument("--size", action="append", metavar="WIDTHxHEIGHT",
+                    help="repeat for multiple sizes (default: 1920x1280 and 3840x2560)")
+parser.add_argument("--json", action="store_true", help="report host, renderer and timing distributions")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 control = {None: "add", "ui_gallery": "toggle", "iot-home": "spot-power-1", "open-cinema": "next"}[args.sample]
@@ -30,9 +34,10 @@ def run(app, size, command, *flags):
     return result["results"][-1]
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    for size in ("1920x1280", "3840x2560"):
-        baseline = Path(tmp) / size
+measurements = []
+for size in args.size or ("1920x1280", "3840x2560"):
+    with tempfile.TemporaryDirectory() as tmp:
+        baseline = Path(tmp) / "baseline"
         run(args.source or args.sdk, size, "snapshot", "--output", baseline)
         diff = run(args.sdk, size, "diff", "--baseline", baseline, "--output", Path(tmp) / "actual", "--tolerance", "0")
         assert diff["comparison"]["changedPixels"] == 0, diff["comparison"]
@@ -44,9 +49,18 @@ with tempfile.TemporaryDirectory() as tmp:
                 count = report["inputToSubmit"]["count"]
                 assert (count >= 2 if args.sample else count == 10), report
                 assert report["frameInfo"]["pixelSize"] == list(map(int, size.split("x")))
-                results[name].append(report["work"]["medianMs"])
-        medians = {key: statistics.median(values) for key, values in results.items()}
-        print(size, "same pixels, median work (ms)", medians, flush=True)
+                results[name].append({k: report[k] for k in (
+                    "build", "frameInfo", "work", "inputToSubmit", "submissionInterval", "budgetMs")})
+        medians = {key: statistics.median(r["work"]["medianMs"] for r in runs) for key, runs in results.items()}
+        if args.json:
+            measurements.append({"size": size, "changedPixels": diff["comparison"]["changedPixels"],
+                                 "medianWorkMs": medians, "runs": results})
+        else:
+            print(size, "same pixels, median work (ms)", medians, flush=True)
         # Allow for timer noise on short frames. This guards the SDK overhead, not display FPS.
         if args.source:
-            assert medians["sdk"] <= medians["source"] * 1.25 + 0.5, results
+            assert medians["sdk"] <= medians["source"] * 1.25 + 0.5, medians
+
+if args.json:
+    print(json.dumps({"system": platform.system(), "machine": platform.machine(),
+                      "sample": args.sample or "counter", "measurements": measurements}))

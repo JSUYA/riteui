@@ -30,6 +30,9 @@ python3 tools/test_dev.py
         python3 "samples/$app/test_tools.py" "$CARGO_TARGET_DIR/release/$app"
         python3 tools/compare_frames.py --sample "$app" "$CARGO_TARGET_DIR/release/$app"
     done
+    python3 tools/compare_frames.py --sample iot-home --size 800x480 --size 1280x800 --json \
+        "$CARGO_TARGET_DIR/release/iot-home" > "$CARGO_TARGET_DIR/homi-panels.json"
+    cat "$CARGO_TARGET_DIR/homi-panels.json"
 )
 cargo fetch --locked --manifest-path session/Cargo.toml
 python3 tools/test_archives.py

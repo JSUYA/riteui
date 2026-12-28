@@ -18,6 +18,22 @@ python3 tools/compare_frames.py --sample ui_gallery /path/to/previous/ui_gallery
 0.5ms를 더한 값 이내여야 합니다. 새 실행 파일만 지정하면 반복 실행 시 픽셀 일치 여부를 확인하고
 시간을 기록합니다. 실제 디스플레이 표시 시간은 포함하지 않습니다.
 
+## Linux 패널에서 측정하기
+
+실제 기기에서 평소 사용하는 CPU와 전원 설정을 유지합니다. SDK 루트에서 한 번 빌드한 실행 파일로 두 검사를 진행하세요. 해상도는 패널에 맞게 바꿀 수 있습니다.
+
+```sh
+cargo build --locked --release --features agent --manifest-path samples/iot-home/Cargo.toml
+app="${CARGO_TARGET_DIR:-samples/iot-home/target}/release/iot-home"
+python3 tools/compare_frames.py --sample iot-home --size 800x480 --size 1280x800 --json "$app" > panels.json
+/usr/bin/time -v ./rite profile --app "$app" --size 800x480 --steps samples/iot-home/profile.json \
+  --warmup 1 --repeat 4 --json > tabs.json
+```
+
+- `panels.json`은 전원 버튼을 조작한 화면의 픽셀을 비교하고 호스트 아키텍처, 렌더러, 프레임 처리 시간, 제출 간격, 입력 지연을 실행별로 기록합니다. `./rite test`도 같은 검사를 수행하고 `target/samples/homi-panels.json`의 내용을 CI 로그에 출력합니다.
+- `tabs.json`은 여러 탭을 왕복하는 긴 시나리오를 측정합니다. GNU time(Ubuntu 패키지 `time`)은 시작과 예열을 포함한 명령의 CPU 시간과 최대 상주 메모리를 표준 오류로 출력합니다. 결과를 공유할 때 보드 모델, 전원 모드, SDK 커밋과 `./rite version --json`을 함께 기록하세요.
+- 비표시 검사 시간에는 패널 표시 시간이 포함되지 않습니다. 호스팅된 ARM64 러너로 빌드와 픽셀을 확인할 수 있습니다. 제품의 성능 기준은 대상 보드의 측정값으로 정하세요.
+
 ## 실제 창에서 다시 측정하기
 
 macOS의 2배율 화면에서 1920×1280포인트 창을 열면 3840×2560픽셀을 그립니다. 저장소의 `samples/open-cinema` 또는 `samples/iot-home` 디렉터리로 이동한 뒤 아래 명령을 실행합니다. 디렉터리 이름이 실행 파일 이름과 같습니다.

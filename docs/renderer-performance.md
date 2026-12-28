@@ -18,6 +18,22 @@ Both images must match. The median of three frame-work measurements must stay wi
 1.25 times the reference plus 0.5 ms. With only the new executable it checks repeatability
 and reports timings without a performance threshold. These timings exclude display presentation.
 
+## Measure a Linux panel
+
+Run on the target device with its normal CPU and power settings. From the SDK root, build once and use the same executable for both checks. Adjust the sizes to the device.
+
+```sh
+cargo build --locked --release --features agent --manifest-path samples/iot-home/Cargo.toml
+app="${CARGO_TARGET_DIR:-samples/iot-home/target}/release/iot-home"
+python3 tools/compare_frames.py --sample iot-home --size 800x480 --size 1280x800 --json "$app" > panels.json
+/usr/bin/time -v ./rite profile --app "$app" --size 800x480 --steps samples/iot-home/profile.json \
+  --warmup 1 --repeat 4 --json > tabs.json
+```
+
+- `panels.json` compares the power button pixels and records the host architecture, renderer, frame work, submission interval and input latency per run. `./rite test` runs the same comparison and prints `target/samples/homi-panels.json` in the CI log.
+- `tabs.json` measures a longer round trip through the tabs. GNU time (Ubuntu package `time`) prints CPU time and maximum resident size to stderr for the command including startup and warmup. Record the board, power mode, SDK revision and `./rite version --json` with these results.
+- The offscreen tests exclude panel scanout. A hosted ARM64 runner can verify the build and pixels. Use measurements from the target board to set a performance budget.
+
 ## Reproduce the measurements in a visible window
 
 On a 2× macOS display, a 1920×1280-point window renders at 3840×2560 pixels. Run these commands in `samples/open-cinema` or `samples/iot-home`. The executable name matches the directory name.

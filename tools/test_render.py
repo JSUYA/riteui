@@ -4,6 +4,7 @@ import os
 import struct
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -148,6 +149,18 @@ class Render(unittest.TestCase):
         self.assertEqual([row["step"] for row in same["inputs"]], [1, 3])
         self.assertEqual(same["skippedCaptures"], [2])
         self.assertFalse((self.cwd / "bad.png").exists())
+
+    def test_frame_comparison_reports_each_requested_panel_size(self):
+        output = subprocess.check_output([sys.executable, ROOT / "tools/compare_frames.py", APP,
+                                          "--size", "480x320", "--size", "800x480", "--json"], cwd=self.cwd)
+        report = json.loads(output)
+        self.assertEqual(report["sample"], "counter")
+        self.assertEqual([m["size"] for m in report["measurements"]], ["480x320", "800x480"])
+        for measurement in report["measurements"]:
+            self.assertEqual(measurement["changedPixels"], 0)
+            run, = measurement["runs"]["sdk"]
+            self.assertEqual(run["work"]["medianMs"], measurement["medianWorkMs"]["sdk"])
+            self.assertGreater(run["inputToSubmit"]["p95Ms"], 0)
 
     def test_timeline_checks_order_and_correlates_images(self):
         frames = self.cwd / "frames"
