@@ -85,6 +85,15 @@ cd ../rite-start
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
 
+## SDK 테스트
+
+위 빌드 환경에 FFmpeg(`brew install ffmpeg` 또는 `sudo apt install ffmpeg`)를 추가합니다. Git으로 복제한 SDK 루트에서 `./rite test`를 실행하면 CI의 두 검사 단계를 로컬에서 수행합니다.
+
+- `./rite test --stage boundary`는 Git과 Python만으로 추적 파일, 이력, 의존성, 패키징 규칙을 검사합니다.
+- `./rite test --stage runtime`은 엔진을 검증하고 Rust API, CLI, 핫 리로드, 세 샘플의 입력과 픽셀, 압축을 푼 패키지를 테스트합니다. 첫 실행에는 Cargo 의존성이 필요합니다.
+
+[에이전트 계약](docs/agent-contracts.ko.md)만 검사하려면 `cargo test --locked -p riteui --features agent --test agent`를 실행합니다.
+
 ## 샘플
 
 샘플 폴더에서 `./rite dev`를 실행합니다.

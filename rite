@@ -474,6 +474,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("api", help="list topics or read Rust API sections, guide or schema").add_argument("topics", nargs="*")
     if MANAGED:
+        tests = commands.add_parser("test", help="run the SDK repository checks and sample tests used by CI")
+        tests.add_argument("--stage", choices=["boundary", "runtime"], help="run just one stage")
         installer = commands.add_parser("setup", help="install or verify the pinned engine for this host")
         installer.add_argument("--repair", action="store_true", help="reinstall and keep the previous directory as a backup")
         installer.add_argument("--only", choices=["ai"], help="install just MCP and its notices")
@@ -557,6 +559,8 @@ def main():
     args = parser.parse_args()
     if args.command == "api":
         api(args.topics)
+    elif args.command == "test":
+        return subprocess.call(["sh", "tools/test_sdk.sh", args.stage or "all"], cwd=ROOT)
     elif args.command == "setup":
         print("Verified", *setup(repair=args.repair, ai=args.only == "ai"))
     elif args.command in ("doctor", "version", "upgrade"):

@@ -87,6 +87,15 @@ cd ../rite-start
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
 
+## Test the SDK
+
+In a Git checkout, install FFmpeg (`brew install ffmpeg` or `sudo apt install ffmpeg`) in addition to the build dependencies above. Run `./rite test` from the SDK root to run both CI stages locally.
+
+- `./rite test --stage boundary` checks tracked files, history, dependencies and packaging rules with Git and Python only.
+- `./rite test --stage runtime` verifies the engine, tests the Rust API, CLI and hot reload, runs all three samples with input and pixel checks, then tests the unpacked bundles. It needs Cargo dependencies on the first run.
+
+To check just the [agent contracts](docs/agent-contracts.md), run `cargo test --locked -p riteui --features agent --test agent`.
+
 ## Samples
 
 Run `./rite dev` in a sample directory.
