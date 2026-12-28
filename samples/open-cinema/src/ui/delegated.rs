@@ -32,7 +32,12 @@ impl Component for Preview {
                 children: [if let Some(id) = playing.get() {
                     Place {
                         at: (0, 0, W, H),
-                        child: Player { id, playing },
+                        child: Player {
+                            id,
+                            playing,
+                            #[cfg(not(tizen))]
+                            viewport_width: (W as f32 * scale).round() as i32,
+                        },
                     }
                 } else {
                     button("resume", "다시 재생", "play", true, move || {

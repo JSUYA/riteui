@@ -16,6 +16,8 @@ use std::time::{Duration, Instant};
 pub struct Player {
     pub id: usize,
     pub playing: State<Option<usize>>,
+    #[cfg(not(tizen))]
+    pub viewport_width: i32,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -56,10 +58,16 @@ impl Transport {
     }
 
     #[cfg(not(tizen))]
-    async fn stream(self, source: std::rc::Rc<MediaSource>, id: usize, start: u32) -> Phase {
+    async fn stream(
+        self,
+        source: std::rc::Rc<MediaSource>,
+        id: usize,
+        start: u32,
+        viewport_width: i32,
+    ) -> Phase {
         use crate::media::*;
         use std::sync::mpsc::TryRecvError;
-        let mut decoder = match background(move || Decoder::open(id, start)).await {
+        let mut decoder = match background(move || Decoder::open(id, start, viewport_width)).await {
             Ok(d) => d,
             Err(e) => {
                 eprintln!("{}: {e}", env!("CARGO_PKG_NAME"));
@@ -84,9 +92,12 @@ impl Transport {
             }
             match decoder.frames.try_recv() {
                 Ok(bytes) => {
-                    let Some(frame) =
-                        rgba_frame(WIDTH, HEIGHT, bytes, MediaFrameTransform::Identity)
-                    else {
+                    let Some(frame) = rgba_frame(
+                        decoder.size.0,
+                        decoder.size.1,
+                        bytes,
+                        MediaFrameTransform::Identity,
+                    ) else {
                         return Phase::Error("영상 프레임 크기가 올바르지 않습니다.");
                     };
                     source.submit(frame);
@@ -146,11 +157,13 @@ impl Component for Player {
         let picture = picture.media_session(crate::ui::delegated::SESSION);
         #[cfg(tizen)]
         let player = cx.environment::<tizen::MmPlayer>();
+        #[cfg(not(tizen))]
+        let viewport_width = self.viewport_width;
         cx.task((id, request), move || async move {
             #[cfg(tizen)]
             let phase = player.stream(t, output, id, request.0).await;
             #[cfg(not(tizen))]
-            let phase = t.stream(output, id, request.0).await;
+            let phase = t.stream(output, id, request.0, viewport_width).await;
             t.phase.set(phase);
         });
 

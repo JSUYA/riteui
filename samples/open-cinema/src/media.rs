@@ -9,8 +9,6 @@ use std::{
 };
 
 pub const FPS: u32 = 24;
-pub const WIDTH: u32 = 960;
-pub const HEIGHT: u32 = 540;
 
 // Publish five one-second ranges starting at `first`, marking the seam when the video loops.
 fn playlist(first: u64) -> String {
@@ -67,10 +65,13 @@ pub struct Decoder {
     child: Child,
     live: Option<Broadcast>,
     pub frames: Receiver<Vec<u8>>,
+    pub size: (u32, u32),
 }
 
 impl Decoder {
-    pub fn open(id: usize, start: u32) -> io::Result<Self> {
+    pub fn open(id: usize, start: u32, viewport_width: i32) -> io::Result<Self> {
+        let units = viewport_width.clamp(16, 960) as u32 / 16;
+        let (width, height) = (units * 16, units * 9);
         let live = (id == LIVE).then(Broadcast::start).transpose()?;
         let mut cmd = Command::new("ffmpeg");
         cmd.args([
@@ -94,7 +95,7 @@ impl Decoder {
                 .arg("-i")
                 .arg(asset(&format!("film/{file}")));
         }
-        let mut child = cmd.args(["-an", "-vf", &format!("scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2"),
+        let mut child = cmd.args(["-an", "-vf", &format!("scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"),
                             "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"])
             .stdin(Stdio::null()).stdout(Stdio::piped()).spawn()?;
         let mut out = child.stdout.take().unwrap();
@@ -103,10 +104,11 @@ impl Decoder {
             child,
             live,
             frames,
+            size: (width, height),
         };
         thread::Builder::new().spawn(move || {
             loop {
-                let mut frame = vec![0; (WIDTH * HEIGHT * 4) as usize];
+                let mut frame = vec![0; (width * height * 4) as usize];
                 if out.read_exact(&mut frame).is_err() || tx.send(frame).is_err() {
                     break;
                 }
@@ -162,9 +164,19 @@ mod tests {
     }
 
     #[test]
+    fn pip_decodes_at_the_displayed_width() {
+        let decoder = Decoder::open(0, 0, 640).unwrap();
+        assert_eq!(decoder.size, (640, 360));
+        let first = decoder.frames.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(first.len(), 640 * 360 * 4);
+    }
+
+    #[test]
     fn decode_seek_and_clean_up() {
         for id in 0..=LIVE {
-            let mut decoder = Decoder::open(id, if id == LIVE { 0 } else { SECONDS - 1 }).unwrap();
+            let mut decoder =
+                Decoder::open(id, if id == LIVE { 0 } else { SECONDS - 1 }, crate::W).unwrap();
+            assert_eq!(decoder.size, (960, 540));
             let path = decoder.live.as_ref().map(|c| c.dir.path().to_owned());
             let read = || decoder.frames.recv_timeout(Duration::from_secs(5)).unwrap();
             let first = read();

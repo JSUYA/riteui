@@ -314,6 +314,8 @@ impl Component for Root {
                         child: Player {
                             id,
                             playing: nav.playing,
+                            #[cfg(not(tizen))]
+                            viewport_width: W,
                         },
                     }
                 } else if let Some(id) = nav.detail.get() {
