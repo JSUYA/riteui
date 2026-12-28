@@ -46,6 +46,9 @@ class Archives(unittest.TestCase):
                     self.assertEqual((dest / "engine/rust").exists(), kind == "rust")
                     self.assertEqual((dest / "engine/lib").exists(), kind == "session")
                     self.assertTrue((dest / ".claude/skills/riteui/SKILL.md").is_file())
+                    self.assertEqual((dest / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
+                    self.assertEqual((dest / "engine/licenses/RiteUI.txt").read_bytes(),
+                                     (engine / "licenses/RiteUI.txt").read_bytes())
                     env = {**os.environ, "CARGO_NET_OFFLINE": "true"}
                     env.pop("CARGO_TARGET_DIR", None)
                     env.pop("LIBRARY_PATH", None)

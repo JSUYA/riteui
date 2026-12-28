@@ -2,7 +2,8 @@
 
 **English** · [한국어](README.ko.md)
 
-Private preview for macOS and Linux. Choose the smallest bundle for the job.
+This guide covers standalone SDK bundles assembled for macOS and Linux.
+For the public engine and MCP downloads, follow the [repository setup instructions](https://github.com/JSUYA/riteui#engine-setup).
 All three include the CLI, MCP host, schema and agent skill. Install Python 3.11+
 and SDL2 (`brew install sdl2` on macOS, `sudo apt install libsdl2-dev libfontconfig-dev` on Ubuntu).
 
@@ -12,7 +13,7 @@ and SDL2 (`brew install sdl2` on macOS, `sudo apt install libsdl2-dev libfontcon
 | session | ABI 1 library, C header and safe Rust client | Headless sessions and A2UI windows without engine Rust libraries |
 | rust | Rust bindings, compiled UI library and macros | Native applications and stateful hot reload with Rust 1.99.0 |
 
-Verify the archive checksum from the private release before unpacking. Use one installation
+Verify the bundle checksum from its distributor before unpacking. Use one installation
 per platform and version.
 
 The session bundle includes `session/examples/window.rs`. Run
@@ -45,8 +46,8 @@ cd my-app
 Save a Rust file to reload. Press q or Ctrl+C to quit. Use `cargo build --release` to build.
 Run `./rite profile --steps steps.json --release --json` to measure the app's frame work.
 Use `./rite api Button` for signatures. The Rust bundle pins rustc and the host target because
-it uses precompiled Rust archives. These contain metadata and generic code. Keep this compatibility
-bundle within the trusted preview group. The binary includes the software renderer.
+it uses precompiled Rust archives. These contain metadata and generic code. If you received a private
+preview bundle, keep it within the approved group. The binary includes the software renderer.
 
 ## Session client
 
@@ -56,4 +57,5 @@ Run `cargo test --manifest-path session/Cargo.toml --locked` and see `session/te
 Use `Session::new` on the UI thread and `Session::call` for MCP tools. Tool errors keep their structured
 repair hints. Use the rendered MCP host for pixel captures and profiling.
 
-The SDK source is Apache-2.0. See the engine release and bundled notices for binary and dependency terms.
+The SDK source is Apache-2.0 (see `LICENSE`). Before shipping binaries, check the release terms,
+`engine/licenses/RiteUI.txt` and the notices for each dependency in `engine/licenses/`.

@@ -21,9 +21,9 @@ RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레�
 
 SDK를 복제한 뒤 `./rite setup`을 실행하면 [`engine.lock.json`](engine.lock.json)에 지정된 버전의 엔진을 `engine/`에 설치합니다.
 [JSUYA/riteui 릴리스](https://github.com/JSUYA/riteui/releases)에서 현재 플랫폼용 바이너리를 받아 SHA-256을 검증합니다.
-SDK 저장소 읽기 권한만 있으면 엔진 소스를 받거나 CI를 새로 실행할 필요가 없습니다.
+공개 릴리스는 GitHub 로그인 없이 내려받을 수 있습니다. 저장소에는 SDK, CLI, 예제 소스가 포함됩니다. UI 런타임, 렌더러, 매크로는 바이너리로 제공합니다.
 
-Git, GitHub CLI, Python 3.11 이상, rustup을 준비합니다. 비공개 릴리스를 받을 수 있도록 `gh auth login`으로 로그인합니다.
+Git과 Python 3.11 이상을 준비합니다. Rust 앱을 개발하려면 rustup도 설치합니다. MCP 호스트만 실행할 때는 아래 MCP 단독 설치 안내를 참고하세요.
 
 | 지원 환경 | 빌드 도구와 라이브러리 |
 | --- | --- |
@@ -33,7 +33,7 @@ Git, GitHub CLI, Python 3.11 이상, rustup을 준비합니다. 비공개 릴리
 이미 SDK를 복제했다면 SDK 루트에서 `rustup` 명령부터 실행합니다.
 
 ```sh
-gh repo clone JSUYA/riteui
+git clone https://github.com/JSUYA/riteui.git
 cd riteui
 rustup toolchain install 1.99.0 --profile minimal
 ./rite version --json
@@ -53,7 +53,7 @@ Apple Silicon에 [리비전 2](https://github.com/JSUYA/riteui/releases/tag/engi
 | 작업 또는 증상 | 조치 |
 | --- | --- |
 | Rust 없이 MCP만 사용 | 새로 복제한 SDK에서 `./rite setup --only ai`로 MCP와 라이선스를 `.engine-ai/`에 설치한 뒤 `./rite doctor --json`으로 확인합니다. Rust 앱이 필요해지면 `./rite setup`을 실행합니다. |
-| 다운로드 실패 또는 404 | `gh auth status`와 `gh repo view JSUYA/riteui`로 로그인과 접근 권한을 확인합니다. [릴리스](https://github.com/JSUYA/riteui/releases)에서 지정된 태그와 플랫폼용 파일을 찾습니다. |
+| 다운로드 실패 또는 404 | `./rite version`에 표시된 태그와 플랫폼용 파일을 [릴리스](https://github.com/JSUYA/riteui/releases)에서 확인합니다. 접근이 제한된 프리뷰에서 404가 발생하면 로그인된 GitHub CLI를 통해 다시 시도할 수 있습니다. |
 | `no verified build` | `target`을 `engine.lock.json`의 `packages` 목록과 비교하고 목록에 있는 환경에서 실행합니다. |
 | 진단 실패 | `./rite doctor --json`의 `detail`과 `fix`를 확인합니다. 엔진 다운로드 없이 설치 파일과 MCP 응답을 검사하며, 전체 설치에서는 빌드 도구도 검사합니다. |
 | 설치 파일 손상 | `./rite setup --repair`를 실행합니다. MCP만 복구하려면 `--only ai`를 추가합니다. 새 파일 검증 후 기존 폴더를 `.engine-backup-*`에 보관합니다. |
@@ -84,6 +84,10 @@ cd ../rite-start
 ```
 
 저장하면 앱에 변경이 반영됩니다. 종료는 `q` 또는 `Ctrl+C`입니다.
+
+## 라이선스와 배포
+
+SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/licenses/RiteUI.txt`와 `engine/licenses/`의 의존성별 고지를 확인하세요. MCP 단독 설치 경로는 `.engine-ai/licenses/`입니다. 배포할 버전의 조건에 따라 필요한 고지를 포함하세요. 샘플 자산의 출처와 이용 조건은 [Homi](samples/iot-home/ASSETS.ko.md)와 [오픈 시네마](samples/open-cinema/ASSETS.ko.md)에 정리했습니다.
 
 ## SDK 테스트
 

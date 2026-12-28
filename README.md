@@ -22,9 +22,9 @@ RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Des
 After cloning the SDK, run `./rite setup` to install the prebuilt engine in `engine/`.
 It selects the release pinned in [`engine.lock.json`](engine.lock.json), downloads your platform's archive
 from [JSUYA/riteui Releases](https://github.com/JSUYA/riteui/releases) and verifies SHA-256 checksums.
-Existing releases work independently of CI. You only need read access to the SDK repository.
+The public release can be downloaded without a GitHub account. The repository contains the SDK, CLI and examples. The UI runtime, renderer and macros ship as binaries.
 
-Install Git, GitHub CLI, Python 3.11+ and rustup. Run `gh auth login` so the installer can access private releases.
+Install Git and Python 3.11+. Rust apps also need rustup. To run just the MCP host, follow the MCP-only instructions below.
 
 | Supported host | Build tools and libraries |
 | --- | --- |
@@ -34,7 +34,7 @@ Install Git, GitHub CLI, Python 3.11+ and rustup. Run `gh auth login` so the ins
 If you already have the SDK, start with `rustup` in the SDK root.
 
 ```sh
-gh repo clone JSUYA/riteui
+git clone https://github.com/JSUYA/riteui.git
 cd riteui
 rustup toolchain install 1.99.0 --profile minimal
 ./rite version --json
@@ -55,7 +55,7 @@ Run these commands in the SDK root. If you skip setup, `./rite new`, a Cargo bui
 | Task or symptom | What to do |
 | --- | --- |
 | Use MCP without Rust | In a fresh clone, run `./rite setup --only ai` and `./rite doctor --json`. This installs MCP and notices in `.engine-ai/`. Run `./rite setup` later to build Rust apps. |
-| Download fails or returns 404 | Check `gh auth status` and `gh repo view JSUYA/riteui`. Confirm the pinned tag and target are listed in [Releases](https://github.com/JSUYA/riteui/releases). |
+| Download fails or returns 404 | Find the tag and target printed by `./rite version` in [Releases](https://github.com/JSUYA/riteui/releases). For an access-restricted preview, the installer can retry a 404 through an authenticated GitHub CLI. |
 | `no verified build` | Compare `target` with the keys under `packages` in `engine.lock.json`. Use a listed host. |
 | A check fails | Read `detail` and `fix` in `./rite doctor --json`. It checks installed files, MCP and build tools locally. |
 | Damaged installation | Run `./rite setup --repair` (add `--only ai` for MCP only). After verification, the previous directory is saved as `.engine-backup-*`. |
@@ -86,6 +86,10 @@ cd ../rite-start
 ```
 
 Save a file to reload. Press `q` or `Ctrl+C` to quit.
+
+## Licensing and distribution
+
+The SDK source is licensed under [Apache-2.0](LICENSE). After setup, see `engine/licenses/RiteUI.txt` and the dependency notices in `engine/licenses/` (MCP only uses `.engine-ai/licenses/`). Check the terms for the version you ship and retain required notices. Sample assets have [Homi](samples/iot-home/ASSETS.md) and [Open Cinema](samples/open-cinema/ASSETS.md) attribution guides.
 
 ## Test the SDK
 
