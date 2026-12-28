@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md)
 
-These desktop demos use an SDK bundle with `App::delegated_agent` and `presentation`. The repository's r2 pin predates those APIs. The normal samples still build with r2. Use an independently verified Rust SDK bundle for your host, Rust 1.99.0, SDL2, Python 3.11+ and FFmpeg on PATH.
+These desktop demos use an SDK bundle with `App::delegated_agent`, `presentation` and `adapters::shared_rgba_frame`. The repository's r2 pin predates those APIs. The normal samples still build with r2. Use an independently verified Rust SDK bundle for your host, Rust 1.99.0, SDL2, Python 3.11+ and FFmpeg on PATH.
 
 From the samples repository root, set `SDK` to the absolute path of a fresh unpacked bundle. The apps resolve assets relative to their source directories, so keep those directories after building.
 
@@ -25,6 +25,8 @@ Omit `--show` for SDL offscreen checks. To use your own MCP client, register eit
 2. In Homi, click `lamp-toggle` and check `lamp-status`. The door lock requires host confirmation. Only the person using the window can press the revoke button. To suggest a note, call `lease` on the primary session with `{"id":"note","property":"data","path":"/text","value":"Read tonight","ttlMs":10000}`. Edit the field in the overlay, then set the lease value to null. The latest edit remains.
 3. In Open Cinema, pause the local clip with `toggle`, use `forward`, then click `next` on the dashboard. Start the new title with `play` on the dashboard. Resume the original clip in PiP and check that both videos advance. Click `exit` on the main player and verify that PiP keeps playing. Close and reopen PiP to play the newly selected title. The desktop decoder uses silent local video.
 4. The runner also verifies denied identities and coordinates, the initial cached schemas, pixel restoration after release and expiry, and three open/close cycles. RSS samples include allocator caches. These checks do not measure hardware scanout or Tizen buffer imports.
+
+Append `--pip-only` to the `verify.py` command to isolate PiP. Omit `--show` for an offscreen run. This opens and closes PiP eight times without capturing images or playing a second video. Each close checks that the window ID and FFmpeg child are gone. The output reports the app’s RSS in KiB. Requires `ps` and `pgrep`.
 
 For each app, build ordinary release binaries with `cargo build --locked --release --features agent` in the reference and candidate SDKs. Use the same machine at idle. Run these commands from the samples repository root with the corresponding absolute paths.
 

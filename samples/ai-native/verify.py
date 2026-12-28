@@ -77,25 +77,30 @@ def exercise(app, role, options):
         if home:
             call("act", "confirmation_required", steps=[{"click": "power-7"}])
 
-        target = "hub" if home else "feature"
-        call("snapshot", id=target)
-        for ttl in (5000, 350):
-            call("lease", id=target, property="dim", value=0.6, ttlMs=ttl)
-            call("diff", "visual_mismatch", id=target)
-            if ttl == 350:
-                time.sleep(0.45)
-            else:
-                call("lease", id=target, property="dim", value=None)
-            assert call("diff", id=target)["comparison"]["changedPixels"] == 0
+        if options.pip_only:
+            call("observe")
+            time.sleep(0.35)
+        else:
+            target = "hub" if home else "feature"
+            call("snapshot", id=target)
+            for ttl in (5000, 350):
+                call("lease", id=target, property="dim", value=0.6, ttlMs=ttl)
+                call("diff", "visual_mismatch", id=target)
+                if ttl == 350:
+                    time.sleep(0.45)
+                else:
+                    call("lease", id=target, property="dim", value=None)
+                assert call("diff", id=target)["comparison"]["changedPixels"] == 0
 
         memory = [rss()]
-        for i in range(3):
+        for i in range(8 if options.pip_only else 3):
+            first = i == 0 and not options.pip_only
             surface = call("present", role=role, action="open")
             assert surface["outcome"] == "adjusted", surface
             window = surface["window"]
             assert call("capabilities", window=window)["logicalSize"] == surface["bounds"][2:]
             if home:
-                if i == 0:
+                if first:
                     expect("lamp-status", "켜짐")
                     click("lamp-toggle")
                     call("act", "permission_denied", window=window, steps=[{"click": "revoke"}])
@@ -109,8 +114,10 @@ def exercise(app, role, options):
                 expect("lamp-status", "꺼짐")
             else:
                 expect("toggle", "일시 정지")
-                expect("now-playing", "강철의 눈물" if i else "신텔")
-                if i == 0:
+                expect("now-playing", "신텔" if options.pip_only or i == 0 else "강철의 눈물")
+                if options.pip_only:
+                    time.sleep(0.5)
+                elif first:
                     expect_motion({"window": window})
                     click("toggle")
                     expect("toggle", "계속 재생")
@@ -119,9 +126,9 @@ def exercise(app, role, options):
                     click("forward")
                     expect("toggle", "계속 재생")
                     assert int(node("time")["name"][3:5]) >= 10
-            if i == 0:
+            if first:
                 call("screenshot", window=window)
-            if not home and i == 0:
+            if not home and first:
                 call("act", steps=[{"click": "play"}])
                 expect("toggle", "일시 정지", primary=True)
                 expect("now-playing", "강철의 눈물", primary=True)
@@ -135,7 +142,9 @@ def exercise(app, role, options):
             opened = rss()
             assert call("present", role=role, action="close")["outcome"] == "closed"
             call("tree", "unknown_window", window=window)
-            time.sleep(0.15)
+            time.sleep(0.35 if options.pip_only else 0.15)
+            if options.pip_only:
+                assert subprocess.run(["pgrep", "-P", str(child.pid)], stdout=subprocess.DEVNULL).returncode == 1
             memory.append((opened, rss()))
         print(role, "passed, RSS KiB before and (open, closed)", memory)
     finally:
@@ -156,8 +165,10 @@ if __name__ == "__main__":
     parser.add_argument("cinema", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--show", action="store_true")
+    parser.add_argument("--pip-only", action="store_true", help="measure eight PiP cycles without captures or primary playback")
     options = parser.parse_args()
     if options.out:
         options.out.mkdir(exist_ok=True, parents=True)
-    exercise(options.homi, "assistant", options)
+    if not options.pip_only:
+        exercise(options.homi, "assistant", options)
     exercise(options.cinema, "pip", options)

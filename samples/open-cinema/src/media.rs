@@ -61,10 +61,15 @@ impl Broadcast {
     }
 }
 
+#[cfg(riteui_ai_native)]
+type Pixels = std::sync::Arc<memmap2::MmapMut>;
+#[cfg(not(riteui_ai_native))]
+type Pixels = Vec<u8>;
+
 pub struct Decoder {
     child: Child,
     live: Option<Broadcast>,
-    pub frames: Receiver<Vec<u8>>,
+    pub frames: Receiver<Pixels>,
     pub size: (u32, u32),
 }
 
@@ -99,7 +104,7 @@ impl Decoder {
                             "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"])
             .stdin(Stdio::null()).stdout(Stdio::piped()).spawn()?;
         let mut out = child.stdout.take().unwrap();
-        let (tx, frames) = mpsc::sync_channel(2);
+        let (tx, frames) = mpsc::sync_channel(if cfg!(riteui_ai_native) { 1 } else { 2 });
         let decoder = Self {
             child,
             live,
@@ -107,9 +112,38 @@ impl Decoder {
             size: (width, height),
         };
         thread::Builder::new().spawn(move || {
+            let len = (width * height * 4) as usize;
+            #[cfg(riteui_ai_native)]
+            let mut pool = Vec::new();
             loop {
-                let mut frame = vec![0; (width * height * 4) as usize];
-                if out.read_exact(&mut frame).is_err() || tx.send(frame).is_err() {
+                #[cfg(riteui_ai_native)]
+                let frame = {
+                    use std::sync::Arc;
+                    // Only reuse a mapping once both the queue and renderer have released it.
+                    let slot = match pool.iter_mut().find(|p| Arc::strong_count(p) == 1) {
+                        Some(slot) => slot,
+                        None => {
+                            let Ok(bytes) = memmap2::MmapMut::map_anon(len) else {
+                                break;
+                            };
+                            pool.push(Arc::new(bytes));
+                            pool.last_mut().unwrap()
+                        }
+                    };
+                    if out.read_exact(Arc::get_mut(slot).unwrap()).is_err() {
+                        break;
+                    }
+                    slot.clone()
+                };
+                #[cfg(not(riteui_ai_native))]
+                let frame = {
+                    let mut bytes = vec![0; len];
+                    if out.read_exact(&mut bytes).is_err() {
+                        break;
+                    }
+                    bytes
+                };
+                if tx.send(frame).is_err() {
                     break;
                 }
             }
@@ -171,6 +205,23 @@ mod tests {
         assert_eq!(first.len(), 640 * 360 * 4);
     }
 
+    #[cfg(riteui_ai_native)]
+    #[test]
+    fn decoder_reuses_released_mappings_without_overwriting_a_held_frame() {
+        let decoder = Decoder::open(0, 0, 320).unwrap();
+        let read = || decoder.frames.recv_timeout(Duration::from_secs(5)).unwrap();
+        let first = read();
+        let saved = first.to_vec();
+        let mut addresses = std::collections::HashSet::new();
+        for _ in 1..FPS {
+            let frame = read();
+            assert!(!std::sync::Arc::ptr_eq(&first, &frame));
+            addresses.insert(frame.as_ptr());
+        }
+        assert_eq!(&first[..], saved);
+        assert!(addresses.len() <= 3);
+    }
+
     #[test]
     fn decode_seek_and_clean_up() {
         for id in 0..=LIVE {
@@ -181,11 +232,11 @@ mod tests {
             let read = || decoder.frames.recv_timeout(Duration::from_secs(5)).unwrap();
             let first = read();
             assert!(first.as_chunks::<4>().0.iter().any(|pixel| pixel[0] > 30));
-            let mut last = Vec::new();
-            for _ in 1..FPS {
+            let mut last = read();
+            for _ in 2..FPS {
                 last = read();
             }
-            assert!(first != last, "still frame in {id}");
+            assert!(first[..] != last[..], "still frame in {id}");
             if id != LIVE {
                 assert!(decoder.frames.recv_timeout(Duration::from_secs(3)).is_err());
                 assert!(decoder.finished());

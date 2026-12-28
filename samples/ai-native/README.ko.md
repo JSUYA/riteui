@@ -2,7 +2,7 @@
 
 [English](README.md) · **한국어**
 
-`App::delegated_agent`와 `presentation`을 포함한 검증된 Rust SDK 번들이 필요합니다. 저장소의 r2에는 이 API가 없어 기존 샘플과 별도로 빌드합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상과 FFmpeg를 PATH에서 실행할 수 있게 준비합니다.
+`App::delegated_agent`, `presentation`, `adapters::shared_rgba_frame`을 포함한 검증된 Rust SDK 번들이 필요합니다. 저장소의 r2에는 이 API가 없어 기존 샘플과 별도로 빌드합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상과 FFmpeg를 PATH에서 실행할 수 있게 준비합니다.
 
 샘플 저장소 루트에서 `SDK`를 호스트에 맞는 새 번들을 풀어 놓은 절대 경로로 지정합니다. 앱이 소스 위치에서 이미지와 영상을 찾으므로 빌드 뒤에도 해당 디렉터리를 유지합니다.
 
@@ -25,6 +25,8 @@ python3 samples/ai-native/verify.py ./iot-home ./open-cinema --out captures --sh
 2. Homi에서 `lamp-toggle`을 누르고 `lamp-status`를 확인합니다. 도어록 조작에는 사용자 승인이 필요합니다. 권한 회수 버튼은 사용자가 직접 누릅니다. 기본 세션의 `lease`에 `{"id":"note","property":"data","path":"/text","value":"저녁에 독서","ttlMs":10000}`을 전달합니다. 보조 창에서 메모를 수정하고 같은 요청에서 `value`를 null로 바꾸면 수정한 내용이 남습니다.
 3. 오픈 시네마에서 `toggle`로 영상을 멈추고 `forward`로 10초 이동합니다. 기본 창에서 `next`를 눌러도 PiP의 기존 제목이 유지되는지 확인합니다. 기본 창에서 `play`로 다음 작품을 재생하고 PiP에서 기존 작품을 다시 재생합니다. 두 영상이 모두 움직이는지, 기본 창에서 `exit`로 재생을 종료해도 PiP의 영상이 계속 움직이는지 확인합니다. PiP를 닫고 다시 열면 새로 선택한 작품이 재생됩니다. 데스크톱에서는 무음 로컬 영상을 사용합니다.
 4. 스크립트가 호출자 사칭과 좌표 입력 거부, 첫 조회 시점의 도구 스키마, 효과 해제와 만료 후 픽셀 복원, 세 번의 창 열기와 닫기를 검사합니다. RSS에는 할당기가 보관한 여유 메모리도 포함됩니다. Tizen 버퍼 처리와 실제 디스플레이의 출력 간격은 별도로 측정합니다.
+
+PiP만 측정하려면 위의 `verify.py` 명령에 `--pip-only`를 추가합니다. `--show`를 빼면 화면 없이 실행됩니다. 기본 창에서 영상을 재생하거나 캡처하지 않고 PiP를 8번 열고 닫습니다. 매번 창 ID가 무효화되고 FFmpeg가 종료되는지 확인한 뒤 앱의 RSS를 KiB로 표시합니다. `ps`와 `pgrep`이 필요합니다.
 
 성능 비교는 기준 SDK와 후보 SDK에서 각 앱을 `cargo build --locked --release --features agent`로 빌드한 뒤 진행합니다. 같은 컴퓨터에서 다른 부하가 없는 상태로 샘플 저장소 루트에서 실행합니다. `APP`에는 `iot-home` 또는 `open-cinema`를, `BEFORE`와 `AFTER`에는 두 실행 파일의 절대 경로를 넣습니다.
 

@@ -19,4 +19,5 @@ agent = ["riteui/agent"]
 
 [dependencies]
 tempfile = "3"
+memmap2 = "0.9"
 riteui = { path = "../../app", default-features = false, features = ["window", "accessibility", "svg", "jpeg"] }

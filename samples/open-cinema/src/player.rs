@@ -4,11 +4,13 @@ pub(crate) mod tizen;
 mod yuv;
 
 use crate::{H, W, catalog::*, ui::*};
+#[cfg(any(tizen, not(riteui_ai_native)))]
+use riteui::adapters::rgba_frame;
+#[cfg(all(not(tizen), riteui_ai_native))]
+use riteui::adapters::shared_rgba_frame as rgba_frame;
 use riteui::{
-    Control, KeyState, MediaSource, MediaSurface, Vec2,
-    adapters::{MediaFrameTransform, rgba_frame},
-    linear_gradient,
-    prelude::*,
+    Control, KeyState, MediaSource, MediaSurface, Vec2, adapters::MediaFrameTransform,
+    linear_gradient, prelude::*,
 };
 use std::time::{Duration, Instant};
 
