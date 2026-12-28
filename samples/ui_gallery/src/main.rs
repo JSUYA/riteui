@@ -6,7 +6,13 @@ use detail::EventLog;
 use riteui::{DialogContainerStyle, Role, prelude::*};
 use std::time::Duration;
 
-const SIZE: (u32, u32) = (1360, 900);
+const SIZE: (u32, u32) = if cfg!(tizen) {
+    (1920, 1080)
+} else {
+    (1360, 900)
+};
+// Let the last row scroll past the Tizen emulator's navigation buttons.
+const BOTTOM_INSET: i32 = if cfg!(tizen) { 100 } else { 0 };
 const INK: u32 = 0x1b2035;
 const MUTED: u32 = 0x60697e;
 const LINE: u32 = 0xe4e6ef;
@@ -147,7 +153,7 @@ fn main() -> Result<(), String> {
     if flag("--agent") {
         return app.agent(None).run();
     }
-    if flag("--fullscreen") {
+    if cfg!(tizen) || flag("--fullscreen") {
         app.fullscreen()
     } else {
         app

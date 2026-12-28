@@ -455,7 +455,7 @@ impl Component for Browse {
         let mut body = Column::new()
             .width(Fill)
             .align(Align::Fill)
-            .padding((padding, padding, 32, padding))
+            .padding((padding, padding, 32 + BOTTOM_INSET, padding))
             .spacing(20)
             .child((group == "all" && query.is_empty()).then(|| banner(inner)))
             .child(header);

@@ -8,7 +8,12 @@ use riteui::prelude::*;
 
 const TITLE: &str = "오픈 시네마";
 const W: i32 = 1440;
-const H: i32 = 900;
+const H: i32 = if cfg!(tizen) { W * 9 / 16 } else { 900 };
+const SIZE: (u32, u32) = if cfg!(tizen) {
+    (1920, 1080)
+} else {
+    (W as u32, H as u32)
+};
 
 fn app(fullscreen: bool) -> App {
     let root = ui::Root {
@@ -17,8 +22,8 @@ fn app(fullscreen: bool) -> App {
     };
     ui!(App {
         root,
-        size: (W as u32, H as u32),
-        fullscreen,
+        size: (SIZE.0, SIZE.1),
+        fullscreen: cfg!(tizen) || fullscreen,
         title: TITLE
     })
 }

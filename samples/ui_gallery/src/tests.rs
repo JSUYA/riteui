@@ -129,7 +129,7 @@ fn explorer_search_bookmarks_and_view_modes() {
 #[test]
 fn resize_and_navigate_between_examples() {
     let h = app().headless();
-    for (width, height) in [(820., 730.), (1920., 1280.)] {
+    for (width, height) in [(820., 730.), (1920., 1080.), (1920., 1280.)] {
         h.resize(width, height);
         h.layout();
         h.click("open-Button");

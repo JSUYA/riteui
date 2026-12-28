@@ -327,7 +327,7 @@ impl Component for Root {
                                 scroll_bar: riteui::ScrollBarVisibility::Never,
                                 child: Column {
                                     width: W,
-                                    height: 1012,
+                                    height: if cfg!(tizen) { 1044 } else { 1012 },
                                     spacing: 22,
                                     children: [
                                         Place {
@@ -663,6 +663,8 @@ impl Component for Rail {
         } else {
             ("지금 뜨는 작품", "hot", [3, 1, 5, 6, LIVE, 0, 2, 8])
         };
+        // The second rail starts beside Tizen's system navigation buttons.
+        let arrows = if cfg!(tizen) { MARGIN + 222 } else { 1298 };
         let step = move |back: bool| {
             offset.set((
                 (start + if back { ids.len() - 1 } else { 1 }) % ids.len(),
@@ -681,7 +683,7 @@ impl Component for Rail {
                     38,
                     move || step(true)
                 )
-                .at((1298, 0, 38, 38)),
+                .at((arrows, 0, 38, 38)),
                 round(
                     &format!("{prefix}-next"),
                     "다음 작품",
@@ -689,7 +691,7 @@ impl Component for Rail {
                     38,
                     move || step(false)
                 )
-                .at((1342, 0, 38, 38)),
+                .at((arrows + 44, 0, 38, 38)),
                 ZStack {
                     at: (0, 50, W, 156),
                     layout_transition: &slide(cx, back),
@@ -905,10 +907,10 @@ impl Component for Detail {
                     button("episode", FILMS[other].title, "right", false, move || {
                         nav.open(other)
                     })
-                    .at((MARGIN, 703))
+                    .at((MARGIN, if cfg!(tizen) { 672 } else { 703 }))
                 },
                 label(film.credit, 16, DIM)
-                    .at((MARGIN, 816, 1100, 38))
+                    .at((MARGIN, if cfg!(tizen) { 748 } else { 816 }, 1100, 38))
                     .id("credit")
             ]
         })

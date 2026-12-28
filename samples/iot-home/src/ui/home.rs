@@ -1,6 +1,8 @@
 use super::*;
 use riteui::{Canvas, Shape, StrokeCap};
 
+const OVERVIEW_HEIGHT: i32 = if cfg!(tizen) { 356 } else { 422 };
+
 #[derive(PartialEq)]
 pub(super) struct Dashboard {
     pub room: State<Room>,
@@ -13,7 +15,7 @@ impl Component for Dashboard {
         let page = motion::Pages::new(cx);
         ui!(Row {
             width: 1640,
-            height: 1048,
+            height: PANEL_HEIGHT,
             spacing: 24,
             children: [
                 if !expanded.get() {
@@ -47,9 +49,9 @@ impl Component for Overview {
         ];
         ui!(Column {
             width: 540,
-            height: 422,
+            height: OVERVIEW_HEIGHT,
             corner_radius: 36,
-            padding: (29, 32),
+            padding: (if cfg!(tizen) { 14 } else { 29 }, 32),
             background: GLASS,
             border: (1, EDGE),
             children: [
@@ -82,7 +84,7 @@ impl Component for Overview {
                 },
                 Row {
                     width: Fill,
-                    height: 121,
+                    height: if cfg!(tizen) { 96 } else { 121 },
                     align: Align::Center,
                     spacing: 24,
                     children: [for (symbol, caption, value) in readings {
@@ -172,9 +174,9 @@ impl Component for Thermostat {
         let room = self.room;
         ui!(Column {
             width: 540,
-            height: 602,
+            height: PANEL_HEIGHT - OVERVIEW_HEIGHT - 24,
             corner_radius: 36,
-            padding: 32,
+            padding: (if cfg!(tizen) { 20 } else { 32 }, 32),
             background: GLASS,
             border: (1, EDGE),
             children: [if let Some(d) = climate {
@@ -203,7 +205,9 @@ impl Component for Thermostat {
                     },
                     ZStack {
                         width: 476,
-                        height: 384,
+                        height: if cfg!(tizen) { 288 } else { 384 },
+                        pivot: (0.5, 0.),
+                        scale: if cfg!(tizen) { 0.75 } else { 1. },
                         children: [
                             Place {
                                 child: Gauge {

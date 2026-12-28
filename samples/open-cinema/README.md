@@ -15,7 +15,9 @@ cd samples/open-cinema
 ./rite dev
 ```
 
-The default window is 1440×900 points. Save a Rust file to reload. Press `q` or `Ctrl+C` in the terminal to quit. Run the remaining commands from `samples/open-cinema`.
+On Tizen, the app fills the emulator display. At 1920×1080 (16∶9), the controls sit above the system navigation buttons.
+
+The default desktop window is 1440×900 points. Save a Rust file to reload. Press `q` or `Ctrl+C` in the terminal to quit. Run the remaining commands from `samples/open-cinema`.
 
 To run a release build in full screen, use the following command.
 

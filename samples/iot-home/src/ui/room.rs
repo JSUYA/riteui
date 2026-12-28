@@ -3,7 +3,7 @@ use super::*;
 use riteui::ScrollBarVisibility;
 
 const PHOTO_WIDTH: i32 = 1076;
-const PHOTO_HEIGHT: i32 = 640;
+const PHOTO_HEIGHT: i32 = PANEL_HEIGHT - 24 - 384;
 
 #[derive(PartialEq)]
 pub(super) struct RoomView {
@@ -27,13 +27,14 @@ impl Component for RoomView {
         let index = page.get().min(count.saturating_sub(1));
         let visible = &devices[index * 4..devices.len().min((index + 1) * 4)];
         let large = expanded.get();
-        // Keep the photo's aspect ratio and leave space for the gallery controls.
+        // Leave space for the gallery controls below the expanded photo.
         let (w, h) = if large {
-            (1640, 976)
+            (1640, PANEL_HEIGHT - 72)
         } else {
             (PHOTO_WIDTH, PHOTO_HEIGHT)
         };
         let scale = w as f32 / PHOTO_WIDTH as f32;
+        let photo_height = (h as f32 / scale).round() as i32;
         let current = Room::ALL.iter().position(|&r| r == selected).unwrap();
         let glide = motion::glide();
         let photos = cx.state(|| false);
@@ -64,7 +65,7 @@ impl Component for RoomView {
         let content_slide = page.slide(cx);
         let viewport = ui!(PageView {
             id: "room-photos",
-            at: (1640 - PHOTO_WIDTH, 0, PHOTO_WIDTH, PHOTO_HEIGHT),
+            at: (1640 - PHOTO_WIDTH, 0, PHOTO_WIDTH, photo_height),
             pivot: (1., 0.),
             scale,
             animate: glide,
@@ -92,7 +93,11 @@ impl Component for RoomView {
                     children: [
                         Image {
                             url: asset(&format!("rooms/{photo}.jpg")),
-                            fit: FittingMode::Fill,
+                            fit: if cfg!(tizen) {
+                                FittingMode::Cover
+                            } else {
+                                FittingMode::Fill
+                            },
                             premultiply_alpha: false,
                             corner_radius: 40. / scale,
                             opacity: if gallery || !active {
@@ -104,11 +109,11 @@ impl Component for RoomView {
                             load_synchronously: active && !large,
                             release_policy: riteui::ReleasePolicy::Never,
                             accessible_hidden: true,
-                            at: (0, 0, PHOTO_WIDTH, PHOTO_HEIGHT),
+                            at: (0, 0, PHOTO_WIDTH, photo_height),
                         },
                         if active && !gallery {
                             ZStack {
-                                at: (0, 0, PHOTO_WIDTH, PHOTO_HEIGHT),
+                                at: (0, 0, PHOTO_WIDTH, photo_height),
                                 key: index,
                                 children: [
                                     for (device, (x, y)) in
@@ -118,7 +123,7 @@ impl Component for RoomView {
                                             key: device.id,
                                             at: (
                                                 PHOTO_WIDTH * x / 100 - 112,
-                                                PHOTO_HEIGHT * y / 100 - 39,
+                                                photo_height * y / 100 - 39,
                                                 224,
                                                 78,
                                             ),
@@ -243,14 +248,14 @@ impl Component for RoomView {
         });
         ui!(Column {
             width: w,
-            height: 1048,
+            height: PANEL_HEIGHT,
             spacing: 24,
             children: [
                 ZStack {
                     width: w,
-                    height: if large { 1048 } else { h },
+                    height: if large { PANEL_HEIGHT } else { h },
                     child: ZStack {
-                        at: (w - 1640, 0, 1640, if large { 1048 } else { h }),
+                        at: (w - 1640, 0, 1640, if large { PANEL_HEIGHT } else { h }),
                         children: [
                             viewport,
                             tabs(

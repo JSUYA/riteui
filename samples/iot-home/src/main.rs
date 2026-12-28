@@ -6,14 +6,14 @@ mod ui;
 
 use riteui::prelude::*;
 
-const SIZE: (u32, u32) = (1920, 1280);
+const SIZE: (u32, u32) = (1920, if cfg!(tizen) { 1080 } else { 1280 });
 
 fn app(fullscreen: bool, audio_output: bool) -> App {
     ui!(App {
         root: ui::Root { audio_output },
         title: "Homi  ·  우리 집",
         size: (SIZE.0, SIZE.1),
-        fullscreen
+        fullscreen: cfg!(tizen) || fullscreen
     })
 }
 

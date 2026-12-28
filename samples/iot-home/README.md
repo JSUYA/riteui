@@ -15,7 +15,9 @@ cd samples/iot-home
 ./rite dev
 ```
 
-The default window is 1920×1280 points and keeps a 3∶2 aspect ratio when resized. Save a Rust file to reload. Press `q` or `Ctrl+C` in the terminal to quit. Run the remaining commands from `samples/iot-home`.
+On Tizen, the app fills the emulator display. At 1920×1080 (16∶9), the controls sit above the system navigation buttons.
+
+The default desktop window is 1920×1280 points and keeps a 3∶2 aspect ratio when resized. Save a Rust file to reload. Press `q` or `Ctrl+C` in the terminal to quit. Run the remaining commands from `samples/iot-home`.
 
 To run a release build in full screen, use the following command.
 

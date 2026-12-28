@@ -15,7 +15,9 @@ cd samples/open-cinema
 ./rite dev
 ```
 
-기본 창은 1440×900포인트입니다. Rust 파일을 저장하면 변경 사항을 반영합니다. 실행한 터미널에서 `q` 또는 `Ctrl+C`로 종료합니다. 아래 명령은 모두 `samples/open-cinema`에서 실행합니다.
+Tizen에서는 에뮬레이터의 전체 화면으로 실행합니다. 1920×1080(16∶9)에서 하단 시스템 버튼 위로 조작부를 배치합니다.
+
+데스크톱 기본 창은 1440×900포인트입니다. Rust 파일을 저장하면 변경 사항을 반영합니다. 실행한 터미널에서 `q` 또는 `Ctrl+C`로 종료합니다. 아래 명령은 모두 `samples/open-cinema`에서 실행합니다.
 
 ```sh
 cargo run --locked --release -- --fullscreen

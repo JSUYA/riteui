@@ -249,6 +249,28 @@ fn gallery_cycles_rooms_and_returns_to_live_controls() {
 }
 
 #[test]
+fn dashboard_controls_fit_full_hd_in_both_room_modes() {
+    let ui = dashboard();
+    ui.resize(1920., 1080.);
+    ui.settle();
+    for controls in [
+        &["register", "climate-open", "climate-more", "bucket-7"][..],
+        &["expand-room", "photos"],
+    ] {
+        ui.layout();
+        for id in controls {
+            let view = ui.get(id);
+            let end = view.local_to_screen(view.size());
+            assert!(end.x <= 1920. && end.y <= 1080., "{id} {end:?}");
+            if cfg!(tizen) {
+                assert!(end.y <= 980., "{id} {end:?}");
+            }
+        }
+        tap(&ui, "expand-room");
+    }
+}
+
+#[test]
 fn dashboard_fits_a_smaller_display_and_keeps_its_state_on_resize() {
     let ui = dashboard();
     tap(&ui, "scene-moon");

@@ -142,7 +142,7 @@ impl Component for Detail {
         let mut body = Column::new()
             .align(Align::Fill)
             .width(Fill)
-            .padding((22, pad, 30, pad))
+            .padding((22, pad, 30 + BOTTOM_INSET, pad))
             .spacing(18)
             .child(header)
             .child(

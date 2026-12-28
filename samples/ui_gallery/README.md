@@ -15,7 +15,9 @@ cd samples/ui_gallery
 ./rite dev
 ```
 
-Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Below 1000 points wide, search and categories move to the top. Use `./rite dev -- --fullscreen` for full screen.
+On Tizen, the gallery fills the emulator display and shows six cards per row at 1920×1080 (16∶9).
+
+Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Below 1000 points wide, search and categories move to the top. Use `./rite dev -- --fullscreen` for full screen.
 
 Run the remaining commands from `samples/ui_gallery`.
 

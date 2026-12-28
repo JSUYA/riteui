@@ -76,6 +76,29 @@ fn search_tabs_episodes_and_saved_titles_preserve_selection() {
 }
 
 #[test]
+fn full_hd_playback_keeps_the_video_ratio_and_controls_in_view() {
+    let ui = app(false).headless();
+    ui.resize(1920., 1080.);
+    tap(&ui, "play");
+    ui.layout();
+    let picture = ui.get("picture");
+    let size = picture.size();
+    assert_eq!(size.x * 9., size.y * 16.);
+    if cfg!(tizen) {
+        assert_eq!(
+            picture.local_to_screen(Default::default()),
+            Default::default()
+        );
+    }
+    for id in ["seek", "toggle", "forward"] {
+        let view = ui.get(id);
+        let end = view.local_to_screen(view.size());
+        assert!(end.x <= 1920. && end.y <= 1080., "{id} {end:?}");
+    }
+    tap(&ui, "exit");
+}
+
+#[test]
 fn banners_and_shelves_wrap_and_fit_resized_windows() {
     let ui = app(false).headless();
     for (w, h) in [(1152., 720.), (1440., 900.), (1920., 1080.)] {

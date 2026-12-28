@@ -12,6 +12,12 @@ use crate::{api::Services, demo, model::*};
 use kit::*;
 use riteui::{AccessibleState, NavigationTransitionSpec, Role, TransitionEasing, prelude::*};
 
+// Keep the controls above the Tizen emulator's bottom navigation buttons.
+const TOP: i32 = if cfg!(tizen) { 20 } else { 60 };
+const BOTTOM: i32 = if cfg!(tizen) { 104 } else { 64 };
+const SHELL_HEIGHT: i32 = crate::SIZE.1 as i32 - TOP - BOTTOM;
+const PANEL_HEIGHT: i32 = SHELL_HEIGHT - 80 - 28;
+
 fn color(rgb: u32) -> Color {
     Color::hex(rgb)
 }
@@ -105,6 +111,11 @@ impl Component for Root {
                 children: [
                     Image {
                         url: asset("glass.jpg"),
+                        fit: if cfg!(tizen) {
+                            FittingMode::Cover
+                        } else {
+                            FittingMode::Fill
+                        },
                         at: (0, 0, w, h),
                         premultiply_alpha: false,
                         load_synchronously: true,
@@ -112,7 +123,7 @@ impl Component for Root {
                     },
                     Place {
                         child: Shell,
-                        at: (28, 28, 1864, 1224),
+                        at: (64, TOP, 1792, SHELL_HEIGHT),
                     },
                 ]
             }
@@ -152,25 +163,24 @@ impl Component for Shell {
         ui!(Column {
             width: Fill,
             height: Fill,
-            padding: (32, 36, 36, 36),
             spacing: 28,
             children: [
                 Header { page, room },
                 Row {
                     width: Fill,
-                    height: 1048,
+                    height: PANEL_HEIGHT,
                     spacing: 40,
                     align: Align::Center,
                     children: [
                         Rail { page },
                         ZStack {
                             width: 1640,
-                            height: 1048,
+                            height: PANEL_HEIGHT,
                             child: NavigationStack {
                                 path,
                                 transition: transition.0.clone(),
                                 page: move |page| Screen { page: *page, room },
-                                at: (0, 0, 1640, 1048)
+                                at: (0, 0, 1640, PANEL_HEIGHT)
                             }
                         }
                     ]
@@ -194,9 +204,9 @@ impl Component for Screen {
             height: Fill,
             child: Column {
                 at: if dashboard {
-                    (0, 0, 1640, 1048)
+                    (0, 0, 1640, PANEL_HEIGHT)
                 } else {
-                    (0, 111, 1216, 612)
+                    (0, (PANEL_HEIGHT - 826) / 2, 1216, 612)
                 },
                 pivot: (0., 0.),
                 scale: if dashboard { 1. } else { 1640. / 1216. },

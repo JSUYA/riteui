@@ -134,6 +134,9 @@ impl Component for Player {
         };
         let id = self.id;
         let live = id == LIVE;
+        let video_height = W * 9 / 16;
+        // The Tizen emulator overlays its navigation buttons in the bottom right.
+        let bottom = if cfg!(tizen) { H - 24 } else { H };
         let playing = self.playing;
         let request = t.request.get();
         let source = cx.memo((), |_| MediaSource::default());
@@ -185,7 +188,7 @@ impl Component for Player {
             children: [
                 MediaSurface {
                     source,
-                    at: (0, 45, W, 810),
+                    at: (0, (H - video_height) / 2, W, video_height),
                     id: "picture",
                     accessible_label: FILMS[id].title
                 },
@@ -219,25 +222,25 @@ impl Component for Player {
                         bold(message, 24)
                             .id("error")
                             .text_align(TextAlign::Center)
-                            .at((120, 350, 1200, 70)),
+                            .at((120, H / 2 - 100, 1200, 70)),
                         button("retry", "다시 시도", "restart", true, move || {
                             t.toggle()
                         })
-                        .at((633, 460)),
+                        .at((633, H / 2 + 10)),
                     ]
                 } else if phase == Phase::Loading {
                     label("영상을 불러오는 중", 21, DIM)
                         .text_align(TextAlign::Center)
                         .id("loading")
-                        .at((420, 415, 600, 70))
+                        .at((420, H / 2 - 35, 600, 70))
                 } else if phase == Phase::Ended {
                     button("again", "다시 재생", "restart", true, move || {
                         t.toggle()
                     })
-                    .at((633, 424))
+                    .at((633, H / 2 - 26))
                 },
                 Row {
-                    at: (0, 676, W, 224),
+                    at: (0, H - 224, W, 224),
                     background: linear_gradient(
                         (0., -0.5),
                         (0., 0.5),
@@ -247,7 +250,7 @@ impl Component for Player {
                 if live {
                     [
                         Row {
-                            at: (MARGIN, 771, 190, 40),
+                            at: (MARGIN, bottom - 129, 190, 40),
                             spacing: 12,
                             align: Align::Center,
                             children: [
@@ -260,13 +263,13 @@ impl Component for Player {
                             18,
                             WHITE,
                         )
-                        .at((MARGIN, 824, 480, 42))
+                        .at((MARGIN, bottom - 76, 480, 42))
                         .id("time"),
                     ]
                 } else {
                     [
                         ZStack {
-                            at: (MARGIN, 746, W - 2 * MARGIN, 42),
+                            at: (MARGIN, bottom - 154, W - 2 * MARGIN, 42),
                             id: "seek",
                             controller: seek,
                             accessible_role: riteui::Role::Adjustable,
@@ -312,7 +315,7 @@ impl Component for Player {
                             ],
                         },
                         Row {
-                            at: (MARGIN, 794, 552, 62),
+                            at: (MARGIN, bottom - 106, 552, 62),
                             align: Align::Center,
                             spacing: 16,
                             children: [
@@ -329,7 +332,7 @@ impl Component for Player {
                 },
                 label(FILMS[id].credit, 14, DIM)
                     .text_align(TextAlign::End)
-                    .at((620, 804, 755, 42))
+                    .at((620, bottom - 96, 755, 42))
             ]
         })
     }
