@@ -129,17 +129,17 @@ Run `./rite dev` in a sample directory.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
-  Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
-  Session["C / Rust session client"] --> ABI["C ABI 1"] --> Core["Headless session or A2UI window"]
-```
+![Rust apps, MCP tools and session clients reach the app framework through the SDK. The headless harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)
 
-The UI library and macros are compiled for the pinned compiler and target. Apps import the [Rust API](app/llms.txt).
+The **RiteUI SDK** exposes the [Rust API](app/llms.txt), [CLI and MCP tools](docs/rite-cli.md) and a [session client](session/examples/window.rs).
+Inside the precompiled **RiteUI Engine**, the app framework maps components, state and callbacks onto a shared view tree.
+
+- **Core** (`riteui-core`) manages the view tree, controls, layout, focus and accessibility independently of a window.
+- **Harness** (`App::headless()`) applies actions and checks state and layout without drawing frames.
+- **Runtime** (`riteui-runtime`) sends input to Core and renders the laid-out views through SDL2. Use `./rite check --render` to test pointer input offscreen.
+
+The session client can open an A2UI window through C ABI 1 without linking the Rust UI crates. Custom Rust views need the [full SDK](docs/packages/README.md) and its matching compiler and macros.
 Use `riteui::adapters` for media and web hosts and `riteui::testing` for test inputs.
-The [session example](session/examples/window.rs) uses C ABI 1 to open an A2UI window without linking the Rust UI crates.
-Custom Rust views still need the full SDK. See [package compatibility](docs/packages/README.md).
 
 ## Writing and testing a view
 

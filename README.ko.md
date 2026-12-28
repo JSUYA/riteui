@@ -127,17 +127,17 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 
 ## 아키텍처
 
-```mermaid
-flowchart LR
-  App["Rust app"] --> SDK["riteui API"] --> UI["Compiled UI + renderer"]
-  Agent["AI agent"] --> MCP["CLI / MCP"] --> Host["Rendering host"]
-  Session["C / Rust 세션 클라이언트"] --> ABI["C ABI 1"] --> Core["헤드리스 세션 또는 A2UI 창"]
-```
+![Rust 앱, MCP 도구, 세션 클라이언트가 SDK를 통해 앱 프레임워크에 연결됩니다. 헤드리스 검사와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
 
-Rust UI와 매크로는 컴파일러와 대상 플랫폼에 맞춰 배포합니다. 앱은 [공개 API](app/llms.txt)만 가져옵니다.
+**RiteUI SDK**는 [Rust API](app/llms.txt), [CLI와 MCP 도구](docs/rite-cli.ko.md), [세션 클라이언트](session/examples/window.rs)를 제공합니다.
+사전 컴파일된 **RiteUI Engine** 안에서 앱 프레임워크는 컴포넌트의 상태와 콜백을 공통 뷰 트리에 연결합니다.
+
+- **Core**(`riteui-core`)는 창과 독립적으로 뷰 트리, 컨트롤, 레이아웃, 포커스와 접근성을 관리합니다.
+- **Harness**(`App::headless()`)는 화면을 그리지 않고 입력을 재현해 상태와 배치를 검사합니다.
+- **Runtime**(`riteui-runtime`)은 입력을 Core에 전달하고 배치된 뷰를 SDL2로 출력합니다. `./rite check --render`로 창을 표시하지 않고도 포인터 입력을 검사할 수 있습니다.
+
+세션 클라이언트는 Rust UI 크레이트를 링크하지 않고 C ABI 1로 A2UI 창을 열 수 있습니다. 사용자 정의 Rust 뷰를 만들려면 [전체 SDK](docs/packages/README.ko.md)에 포함된 매크로와 지정된 버전의 컴파일러가 필요합니다.
 미디어·웹 호스트는 `riteui::adapters`, 테스트 입력은 `riteui::testing`을 사용합니다.
-[세션 예제](session/examples/window.rs)는 Rust UI 크레이트를 링크하지 않고 C ABI 1로 A2UI 창을 엽니다.
-사용자 정의 Rust 뷰에는 전체 SDK가 필요합니다. [패키지와 호환 범위](docs/packages/README.ko.md)
 
 ## 화면 작성과 검증
 
