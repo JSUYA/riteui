@@ -4,6 +4,8 @@
 
 Control eight devices across the living room, bedroom, utility room, and entryway. The touch panel and Korean-language assistant share device state. Sensor readings and usage history are simulated. Quitting resets device registrations and changes.
 
+[Delegated MCP demo for lights and temporary notes](../ai-native/README.md)
+
 ![Home screen with device controls over a room photo and today's energy use](preview.png)
 
 ## Run Homi

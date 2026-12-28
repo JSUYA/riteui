@@ -4,6 +4,8 @@
 
 Browse nine movies and series, search the catalog, save favorites, and play short clips from four titles. The Live tab simulates a broadcast from a local clip.
 
+[Delegated MCP demo for PiP playback and browsing](../ai-native/README.md)
+
 ![The Open Cinema home screen with a Sintel banner, Movies and Series tabs, and two rows of titles](preview.png)
 
 ## Run on desktop

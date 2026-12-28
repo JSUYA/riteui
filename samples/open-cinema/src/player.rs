@@ -141,6 +141,9 @@ impl Component for Player {
         let request = t.request.get();
         let source = cx.memo((), |_| MediaSource::default());
         let output = source.clone();
+        let picture = MediaSurface::new(source);
+        #[cfg(riteui_ai_native)]
+        let picture = picture.media_session(crate::ui::delegated::SESSION);
         #[cfg(tizen)]
         let player = cx.environment::<tizen::MmPlayer>();
         cx.task((id, request), move || async move {
@@ -186,12 +189,10 @@ impl Component for Player {
                 true
             },
             children: [
-                MediaSurface {
-                    source,
-                    at: (0, (H - video_height) / 2, W, video_height),
-                    id: "picture",
-                    accessible_label: FILMS[id].title
-                },
+                picture
+                    .at((0, (H - video_height) / 2, W, video_height))
+                    .id("picture")
+                    .accessible_label(FILMS[id].title),
                 Row {
                     at: (0, 0, W, 135),
                     background: linear_gradient(

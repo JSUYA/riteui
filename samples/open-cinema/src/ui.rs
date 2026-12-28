@@ -164,7 +164,7 @@ const TABS: [(Tab, &str, &str, i32, i32); 5] = [
 ];
 
 #[derive(Clone, Copy, PartialEq)]
-struct Nav {
+pub(crate) struct Nav {
     tab: State<Tab>,
     hero: State<(usize, bool)>,
     query: State<String>,
@@ -269,6 +269,8 @@ fn official(id: usize) -> Row {
 
 #[derive(PartialEq)]
 pub struct Root {
+    #[cfg(riteui_ai_native)]
+    pub shared: crate::host::Shared<Nav>,
     #[cfg(tizen)]
     pub player: crate::player::tizen::MmPlayer,
 }
@@ -282,6 +284,8 @@ impl Component for Root {
             playing: cx.state(|| None),
             saved: cx.state(Vec::new),
         };
+        #[cfg(riteui_ai_native)]
+        self.shared.set(Some(nav));
         cx.provide(nav);
         #[cfg(tizen)]
         cx.provide(self.player.clone());
@@ -916,3 +920,6 @@ impl Component for Detail {
         })
     }
 }
+
+#[cfg(riteui_ai_native)]
+pub(crate) mod delegated;

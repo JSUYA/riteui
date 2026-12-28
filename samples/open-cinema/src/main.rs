@@ -1,4 +1,7 @@
 mod catalog;
+#[cfg(riteui_ai_native)]
+#[path = "../../ai-native/host.rs"]
+mod host;
 #[cfg(not(tizen))]
 mod media;
 mod player;
@@ -17,6 +20,8 @@ const SIZE: (u32, u32) = if cfg!(tizen) {
 
 fn app(fullscreen: bool) -> App {
     let root = ui::Root {
+        #[cfg(riteui_ai_native)]
+        shared: Default::default(),
         #[cfg(tizen)]
         player: player::tizen::MmPlayer::open(),
     };
@@ -30,6 +35,12 @@ fn app(fullscreen: bool) -> App {
 
 fn main() -> Result<(), String> {
     let flag = |name: &str| std::env::args().any(|arg| arg == name);
+    if flag("--delegated") {
+        #[cfg(riteui_ai_native)]
+        return ui::delegated::run();
+        #[cfg(not(riteui_ai_native))]
+        return Err("build the delegated demo as shown in samples/ai-native/README.md".into());
+    }
     let app = app(flag("--fullscreen"));
     if flag("--headless") {
         #[cfg(feature = "agent")]

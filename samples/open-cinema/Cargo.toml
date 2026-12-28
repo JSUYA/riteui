@@ -12,7 +12,7 @@ strip = "symbols"
 package."*".strip = "none"
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tizen)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tizen)', 'cfg(riteui_ai_native)'] }
 
 [features]
 agent = ["riteui/agent"]

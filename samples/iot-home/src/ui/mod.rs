@@ -1,3 +1,5 @@
+#[cfg(riteui_ai_native)]
+pub(crate) mod delegated;
 mod devices;
 mod energy;
 mod home;
@@ -34,7 +36,7 @@ enum Page {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct Panel {
+pub(crate) struct Panel {
     data: State<Home>,
     services: State<Services>,
     path: State<Vec<Page>>,
@@ -64,6 +66,8 @@ impl Panel {
     }
 
     fn execute(self, command: Command) -> Result<(), String> {
+        #[cfg(riteui_ai_native)]
+        delegated::authorize(&command)?;
         let home = self
             .services
             .read()
@@ -83,6 +87,8 @@ impl Panel {
 #[derive(PartialEq)]
 pub struct Root {
     pub audio_output: bool,
+    #[cfg(riteui_ai_native)]
+    pub shared: crate::host::Shared<Panel>,
 }
 
 impl Component for Root {
@@ -91,12 +97,15 @@ impl Component for Root {
         let data = cx.state(|| services.read().home.snapshot());
         let path = cx.state(|| vec![Page::Home]);
         let read_aloud = cx.state(|| false);
-        cx.provide(Panel {
+        let panel = Panel {
             services,
             data,
             path,
             read_aloud,
-        });
+        };
+        #[cfg(riteui_ai_native)]
+        self.shared.set(Some(panel));
+        cx.provide(panel);
         let (w, h) = (crate::SIZE.0 as f32, crate::SIZE.1 as f32);
         let viewport = cx.state(|| (w, h));
         let (width, height) = viewport.get();
