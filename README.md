@@ -118,7 +118,7 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
     <th width="33%" align="left"><a href="samples/open-cinema/">Open Cinema</a></th>
   </tr>
   <tr>
-    <td><a href="samples/ui_gallery/"><img src="samples/ui_gallery/preview.png" alt="UI Gallery categories and example cards" width="100%"></a></td>
+    <td><a href="samples/ui_gallery/"><img src="samples/ui_gallery/preview.png" alt="UI Gallery with a category sidebar and six cards per row" width="100%"></a></td>
     <td><a href="samples/iot-home/"><img src="samples/iot-home/preview.png" alt="Devices and energy use by room in Homi" width="100%"></a></td>
     <td><a href="samples/open-cinema/"><img src="samples/open-cinema/preview.png" alt="Featured titles and catalog in Open Cinema" width="100%"></a></td>
   </tr>
@@ -258,9 +258,9 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | Name | Preview | API |
 | --- | :---: | --- |
 | [Text and links](samples/ui_gallery/src/demos/text.rs#L4-L38) | <img src="docs/images/components/text.png" width="240" alt="Heading and a sentence with bold text and a link"> | [`Text { styled: message }`](app/llms.txt#L379-L400) |
-| [Text field](samples/ui_gallery/src/demos/text.rs#L46-L94) | <img src="docs/images/components/text-field.png" width="240" alt="Single-line field containing Hello RiteUI"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
-| [Text editor](samples/ui_gallery/src/demos/text.rs#L96-L142) | <img src="docs/images/components/text-editor.png" width="240" alt="Two-line note"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
-| [Markdown viewer](samples/ui_gallery/src/demos/text.rs#L144-L184) | <img src="docs/images/components/markdown.png" width="240" alt="Rendered heading, list, and inline code"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
+| [Text field](samples/ui_gallery/src/demos/text.rs#L60-L117) | <img src="docs/images/components/text-field.png" width="240" alt="Korean text in a single-line field with a count of 5 / 24"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
+| [Text editor](samples/ui_gallery/src/demos/text.rs#L119-L174) | <img src="docs/images/components/text-editor.png" width="240" alt="A two-line note with both lines selected"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
+| [Markdown viewer](samples/ui_gallery/src/demos/text.rs#L176-L216) | <img src="docs/images/components/markdown.png" width="240" alt="Rendered heading, list, and inline code"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
 
 ### Layout
 
@@ -281,7 +281,7 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | [Grid list](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="Numbered tiles in three columns"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
 | [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L504-L507) |
 | [Scroll view](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="Vertical scrollbar and the first four items"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
-| [Page viewer](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="Second of three landscapes"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [Page viewer](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="PageView showing the second landscape and the 2 / 3 counter"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
 | [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
 
 ### Alerts and dialogs

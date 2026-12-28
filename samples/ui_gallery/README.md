@@ -4,7 +4,7 @@
 
 Try all [33 public components](../../app/llms.txt) and six additional examples covering layout, grid lists, input, and motion. Category browsing and the source view take inspiration from [Flutter Gallery](https://github.com/flutter-team-archive/gallery). All artwork and Lottie files ship with the sample.
 
-![The gallery organizes 39 examples into categories and cards](preview.png)
+![The gallery opens on the Tizen 11 emulator with categories on the left, six cards per row and the keyboard closed.](preview-tizen.png)
 
 ## Run the gallery
 
@@ -15,20 +15,23 @@ cd samples/ui_gallery
 ./rite dev
 ```
 
-On Tizen, the gallery fills the emulator display and shows six cards per row at 1920×1080 (16∶9).
+The gallery fills the Tizen display. The screenshot above shows the Tizen 11 emulator at 1920×1080. **All** has focus at launch. Tap a text field to open the on-screen keyboard.
 
-Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Below 1000 points wide, the categories move to the top. Use `./rite dev -- --fullscreen` for full screen.
+Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Categories appear on the left in [wide windows](preview.png) and move to the top in [windows narrower than 1000 points](preview-compact.png). Use `./rite dev -- --fullscreen` for full screen.
 
 Run the remaining commands from `samples/ui_gallery`.
 
 ## Try it
 
 1. Select a category to browse its examples. Bookmark a card to keep it in Favorites until you quit.
-2. Swipe sideways in **PageView**. The Events tab shows the 32 most recent entries, newest first. Consecutive scroll, hover, or layout events of the same type share one entry that shows the latest value. If a drag ends without momentum, `on_scroll_end` reports the distance.
-3. Open Source to see the Rust function behind the running example. Shared styles and helpers live in [src](src/). The trash icon clears the log while preserving state. Reset restarts the example.
-4. The top-right arrows step through all examples in registration order. Back to list restores your category and scroll position.
+2. In **TextField**, tap **지우기** (Clear) and type `한글 입력`. The counter shows `5 / 24`, including the space. The `on_change` event shows the text you entered.
+3. Swipe sideways in **PageView**. The Events tab shows the 32 most recent entries, newest first. Consecutive scroll, hover, or layout events of the same type share one entry that shows the latest value. If a drag ends without momentum, `on_scroll_end` reports the distance.
+4. Open Source to see the Rust function behind the running example. Shared styles and helpers live in [src](src/). The trash icon clears the log while preserving state. Reset restarts the example.
+5. The top-right arrows step through all examples in registration order. Back to list restores your category and scroll position.
 
-![Event log after swiping to the second picture in PageView](preview-events.png)
+| TextField · Korean input | PageView · Second picture |
+| --- | --- |
+| [![Text and character count after typing with the Tizen Korean keyboard](preview-keyboard.png)](preview-keyboard.png) | [![Page number and scroll events after swiping to the second picture](preview-events.png)](preview-events.png) |
 
 | Category | Examples | What to try |
 | --- | --- | --- |

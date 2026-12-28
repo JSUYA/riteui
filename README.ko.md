@@ -116,7 +116,7 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
     <th width="33%" align="left"><a href="samples/open-cinema/README.ko.md">오픈 시네마</a></th>
   </tr>
   <tr>
-    <td><a href="samples/ui_gallery/README.ko.md"><img src="samples/ui_gallery/preview.png" alt="UI Gallery의 카테고리와 예제 카드" width="100%"></a></td>
+    <td><a href="samples/ui_gallery/README.ko.md"><img src="samples/ui_gallery/preview.png" alt="왼쪽 카테고리와 한 줄에 카드 6개가 보이는 UI Gallery" width="100%"></a></td>
     <td><a href="samples/iot-home/README.ko.md"><img src="samples/iot-home/preview.png" alt="Homi의 방별 기기와 에너지 현황" width="100%"></a></td>
     <td><a href="samples/open-cinema/README.ko.md"><img src="samples/open-cinema/preview.png" alt="오픈 시네마의 추천 배너와 작품 목록" width="100%"></a></td>
   </tr>
@@ -256,9 +256,9 @@ error[E0277]: `{integer}` cannot be a child here
 | 이름 | 이미지 | API |
 | --- | :---: | --- |
 | [텍스트와 링크](samples/ui_gallery/src/demos/text.rs#L4-L38) | <img src="docs/images/components/text.png" width="240" alt="제목과 굵은 글자, 링크가 있는 문장"> | [`Text { styled: message }`](app/llms.txt#L379-L400) |
-| [한 줄 입력](samples/ui_gallery/src/demos/text.rs#L46-L94) | <img src="docs/images/components/text-field.png" width="240" alt="Hello RiteUI를 입력한 한 줄 입력란"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
-| [여러 줄 편집](samples/ui_gallery/src/demos/text.rs#L96-L142) | <img src="docs/images/components/text-editor.png" width="240" alt="두 줄로 작성한 메모"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
-| [마크다운 뷰어](samples/ui_gallery/src/demos/text.rs#L144-L184) | <img src="docs/images/components/markdown.png" width="240" alt="제목과 목록, 인라인 코드를 표시한 문서"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
+| [한 줄 입력](samples/ui_gallery/src/demos/text.rs#L60-L117) | <img src="docs/images/components/text-field.png" width="240" alt="한글 입력 문구와 글자 수 5 / 24가 보이는 입력란"> | [`TextField { value: name }`](app/llms.txt#L427-L451) |
+| [여러 줄 편집](samples/ui_gallery/src/demos/text.rs#L119-L174) | <img src="docs/images/components/text-editor.png" width="240" alt="두 줄의 메모를 전체 선택한 모습"> | [`TextEditor { value: note }`](app/llms.txt#L402-L425) |
+| [마크다운 뷰어](samples/ui_gallery/src/demos/text.rs#L176-L216) | <img src="docs/images/components/markdown.png" width="240" alt="제목과 목록, 인라인 코드를 표시한 문서"> | [`Markdown { text: source }`](app/llms.txt#L283-L288) |
 
 ### 레이아웃
 
@@ -279,7 +279,7 @@ error[E0277]: `{integer}` cannot be a child here
 | [격자 목록](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="번호가 있는 타일을 세 열로 배치한 목록"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
 | [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L504-L507) |
 | [스크롤 영역](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="세로 스크롤 막대와 처음 네 항목"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
-| [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="세 풍경 중 두 번째 페이지"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="두 번째 풍경과 2 / 3 표시가 보이는 페이지 뷰어"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
 | [화면 전환](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
 
 ### 알림과 대화상자
