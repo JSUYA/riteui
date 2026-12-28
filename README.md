@@ -11,7 +11,7 @@
   </a>
 </p>
 
-**English** · [한국어](README.ko.md)
+**English** · [한국어](README.ko.md) · [Contributing and upgrades](.github/CONTRIBUTING.md)
 
 RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Describe screens with `ui!` and use `./rite` to test interactions and inspect rendered output.
 

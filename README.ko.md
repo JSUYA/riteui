@@ -11,7 +11,7 @@
   </a>
 </p>
 
-[English](README.md) · **한국어**
+[English](README.md) · **한국어** · [기여와 업그레이드](.github/CONTRIBUTING.ko.md)
 
 RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레임워크**입니다. `ui!`로 화면을 선언하고 `./rite`로 입력과 렌더링 결과를 검증합니다.
 
