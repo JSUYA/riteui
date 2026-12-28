@@ -95,14 +95,16 @@ def validate(engine, target, version, pin, quick=False, ai=False):
     manifest = json.loads((engine / "manifest.json").read_text()) if quick else verify(engine)
     if quick:
         compatible(manifest)
-    if manifest["version"] != version or manifest["target"] != target or manifest["abi"] != 1:
-        raise ValueError("Engine version, ABI or host mismatch")
+    if manifest["version"] != version or manifest["target"] != target:
+        raise ValueError("Engine version or host mismatch")
     required = ["bin/riteui-mcp"]
     if ai:
         if any(n != "bin/riteui-mcp" and not n.startswith("licenses/") for n in manifest["files"]):
             raise ValueError("Unexpected AI payload")
     else:
-        required.extend(["rust/libriteui.rlib", "rust/rustc.txt", "include/riteui.h"])
+        required.extend(["rust/libriteui.rlib", "rust/rustc.txt"])
+        if "abi" in manifest:
+            required.append("include/riteui.h")
     for name in required:
         if not (engine / name).is_file() or name not in manifest["files"]:
             raise ValueError(f"Missing required file {name}")
@@ -132,12 +134,14 @@ def install(root=ROOT, quick=False, repair=False, ai=False):
         fcntl.flock(guard, fcntl.LOCK_EX)
         if engine.is_symlink():
             raise ValueError("Refusing a linked engine directory")
+        backup = repair
         if engine.exists() and not repair:
             if sha(engine / "manifest.json") == pin["manifest"]:
                 validate(engine, target, lock["version"], pin, quick, ai)
                 return tag, target
             # Never replace an unknown or modified directory.
-            verify(engine, previous=True)
+            previous = verify(engine, previous=True)
+            backup = not ai and "abi" in previous
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             prefix = "riteui-mcp" if ai else "riteui-engine"
             archive = Path(tmp) / f"{prefix}-{target}.tar.gz"
@@ -165,7 +169,7 @@ def install(root=ROOT, quick=False, repair=False, ai=False):
                     old.rename(engine)
                 raise
             if old:
-                if repair:
+                if backup:
                     print(f"rite: previous installation saved at {old}", file=sys.stderr)
                 else:
                     shutil.rmtree(old)
@@ -183,6 +187,8 @@ def pack_files(engine, archive, files, metadata):
 def package(engine, out, *, include_ai=False):
     """Prepare immutable release assets and pins for review."""
     manifest = verify(engine)
+    if "abi" in manifest:
+        raise ValueError("Cannot republish a legacy C ABI payload")
     target = manifest["target"]
     out.mkdir(parents=True, exist_ok=True)
     pin = pack_files(engine, out / f"riteui-engine-{target}.tar.gz", manifest["files"], engine / "manifest.json")

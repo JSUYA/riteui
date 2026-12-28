@@ -6,14 +6,15 @@ import tomllib
 
 root = Path(__file__).resolve().parents[1]
 allowed = {".agents", ".claude", ".github", ".gitignore", "LICENSE", "Cargo.toml", "Cargo.lock",
-           "README.md", "README.ko.md", "app", "brand", "rite", "rust-toolchain.toml", "session",
+           "README.md", "README.ko.md", "app", "brand", "rite", "rust-toolchain.toml",
            "tools", "samples", "engine.lock.json", "docs"}
 private = {"riteui-core", "riteui-runtime", "riteui-macros"}
 
 
-def check_path(name):
+def check_path(name, *, history=False):
     path = Path(name)
-    if (path.parts[0] not in allowed or path.suffix in {".rlib", ".rmeta", ".so", ".dylib", ".a"}
+    known = path.parts[0] in allowed or (history and path.parts[0] == "session")
+    if (not known or path.suffix in {".rlib", ".rmeta", ".so", ".dylib", ".a"}
             or name.startswith("app/macros/") or (name.startswith("app/src/") and name != "app/src/lib.rs")):
         raise SystemExit(f"Unreviewed SDK path: {name}")
 
@@ -36,7 +37,7 @@ if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], cwd=root,
                   stdout=subprocess.DEVNULL).returncode == 0:
     names = subprocess.check_output(["git", "log", "--format=", "--name-only", "-z", "HEAD"], cwd=root)
     for name in set(names.decode().split("\0")) - {""}:
-        check_path(name)
+        check_path(name, history=True)
 
 tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
 for name in filter(None, tracked):

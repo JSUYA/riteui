@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     app = Path(tmp) / "counter"
     subprocess.run([root / "rite", "new", app], check=True)
-    for folder in (app, root, root / "session", *sorted((root / "samples").glob("*"))):
+    for folder in (app, root, *sorted((root / "samples").glob("*"))):
         manifest = folder / "Cargo.toml"
         if manifest.is_file():
             release = tomllib.loads(manifest.read_text())["profile"]["release"]

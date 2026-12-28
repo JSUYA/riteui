@@ -13,8 +13,9 @@ COMMON = ("rite", "LICENSE", ".agents/skills/riteui/SKILL.md",
 RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tools/package.py",
         "app/Cargo.toml", "app/build.rs", "app/assets/icon.png",
         "app/examples/counter.rs", "app/examples/agent.rs", "app/examples/surface.rs", "brand/icons/round-512.png")
-SESSION = ("session/Cargo.toml", "session/Cargo.lock", "session/build.rs", "session/src/lib.rs",
-           "session/tests/transport.rs", "session/examples/window.rs")
+KINDS = ("ai", "rust")
+# Only already-pinned engine releases may carry these files.
+LEGACY_C = {"include/riteui.h", "lib/libriteui.dylib", "lib/libriteui.so.1", "lib/libriteui.so"}
 
 
 def sha(path):
@@ -22,18 +23,20 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def compatible(manifest):
-    if (manifest["abi"] != 1 or manifest["protocol"] != "2025-06-18"
+def compatible(manifest, *, previous=False):
+    if "abi" in manifest and (type(manifest["abi"]) is not int or manifest["abi"] != 1):
+        raise ValueError("Incompatible legacy engine ABI")
+    if previous:
+        return  # An intact earlier installation may use a different catalog or protocol.
+    if (manifest["protocol"] != "2025-06-18"
             or manifest["catalog"] != sha(ROOT / "app/agent-catalog.json")
             or not re.fullmatch(r"(aarch64|x86_64)-(apple-darwin|unknown-linux-gnu)", manifest["target"])):
-        raise ValueError("Incompatible engine ABI, host platform or component schema")
+        raise ValueError("Incompatible engine protocol, host platform or component schema")
 
 
 def verify(engine, *, previous=False):
     manifest = json.loads((engine / "manifest.json").read_text())
-    # The old payload must be intact, but belongs to a different SDK.
-    if not previous:
-        compatible(manifest)
+    compatible(manifest, previous=previous)
     if not manifest["files"] or "bin/riteui-mcp" not in manifest["files"]:
         raise ValueError("Unrecognized engine payload")
     actual = {}
@@ -45,8 +48,8 @@ def verify(engine, *, previous=False):
             continue
         if not file.is_file():
             raise ValueError(f"Unexpected engine entry {rel}")
-        if not (rel in {"bin/riteui-mcp", "include/riteui.h", "lib/libriteui.dylib",
-                        "lib/libriteui.so.1", "lib/libriteui.so", "rust/rustc.txt"}
+        if not (rel in {"bin/riteui-mcp", "rust/rustc.txt"}
+                or ("abi" in manifest and rel in LEGACY_C)
                 or (rel.startswith("rust/") and file.suffix in {".dylib", ".so", ".rlib"})
                 or (rel.startswith("licenses/") and file.suffix in {"", ".md", ".txt", ".json"})):
             raise ValueError(f"Unexpected file {rel}")
@@ -57,20 +60,17 @@ def verify(engine, *, previous=False):
 
 
 def assemble(engine, out, kind):
+    if kind not in KINDS:
+        raise ValueError(f"Unknown SDK bundle: {kind}")
     manifest = verify(engine)
     name = f"riteui-{kind}-{manifest['target']}"
     entries = {path: ROOT / path for path in COMMON}
     for readme in ("README.md", "README.ko.md"):
         entries[readme] = ROOT / "docs/packages" / readme
+    folders = {"bin", "licenses"}
     if kind == "rust":
         entries.update({path: ROOT / path for path in RUST})
         entries["app/src/lib.rs"] = ROOT / "app/src/lib.rs"
-    if kind == "session":
-        entries.update({path: ROOT / path for path in SESSION})
-    folders = {"bin", "licenses"}
-    if kind == "session":
-        folders.update({"include", "lib"})
-    if kind == "rust":
         folders.add("rust")
     for path in manifest["files"]:
         if path.split("/")[0] in folders:
@@ -93,7 +93,7 @@ def assemble(engine, out, kind):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("ai", "session", "rust"))
+    parser.add_argument("kind", choices=KINDS)
     parser.add_argument("--engine", type=Path, default=ROOT / "engine")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     args = parser.parse_args()

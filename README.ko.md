@@ -71,6 +71,8 @@ MCP만 설치할 때는 `riteui-mcp-<target>.tar.gz`를 지정하고 `--only ai`
 직접 지정한 파일은 공유 캐시보다 우선합니다.
 캐시 경로는 `$XDG_CACHE_HOME/riteui/archives`이며 기본값은 `~/.cache/riteui/archives`입니다. `./rite cache clean`은 설치된 엔진을 유지하고 캐시만 비웁니다.
 
+[기존 C API 사용 앱의 이전 안내](docs/packages/README.ko.md#기존-c-api-사용-앱)
+
 </details>
 
 ## 빠른 실행
@@ -88,7 +90,7 @@ cd ../rite-start
 
 ### 컴파일러 호환성
 
-사전 컴파일된 Rust API는 `engine/rust/rustc.txt`에 기록된 컴파일러와 호스트가 필요합니다. `./rite new`는 SDK의 [도구 모음 설정](rust-toolchain.toml)을 앱에 복사합니다. 기존 앱을 업그레이드할 때는 두 파일을 비교한 뒤 버전을 맞추세요. 메시지로 화면을 구성할 때는 Rust 라이브러리를 링크하지 않는 [C ABI 1 세션 API](session/src/lib.rs)도 사용할 수 있습니다. MCP 단독 실행에는 Rust 설치가 필요 없습니다.
+사전 컴파일된 Rust API는 `engine/rust/rustc.txt`에 기록된 컴파일러와 호스트가 필요합니다. `./rite new`는 SDK의 [도구 모음 설정](rust-toolchain.toml)을 앱에 복사합니다. 기존 앱을 업그레이드할 때는 두 파일을 비교한 뒤 버전을 맞추세요. MCP 단독 실행에는 Rust 설치가 필요 없습니다.
 
 ## 라이선스와 배포
 
@@ -129,16 +131,16 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 
 ## 아키텍처
 
-![Rust 앱, MCP 도구, 세션 클라이언트가 SDK를 통해 앱 프레임워크에 연결됩니다. 헤드리스 검사와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
+![Rust 앱과 MCP 호스트는 앱 프레임워크를 사용합니다. 앱의 Harness와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
 
-**RiteUI SDK**는 [Rust API](app/llms.txt), [CLI와 MCP 도구](docs/rite-cli.ko.md), [세션 클라이언트](session/examples/window.rs)를 제공합니다.
-사전 컴파일된 **RiteUI Engine** 안에서 앱 프레임워크는 컴포넌트의 상태와 콜백을 공통 뷰 트리에 연결합니다.
+**RiteUI SDK**에서 Rust 앱은 [Rust API](app/llms.txt)를 호출합니다. [CLI와 AI 에이전트](docs/rite-cli.ko.md)는 표준 입출력으로 MCP 호스트에 A2UI 메시지를 보냅니다.
+두 경로 모두 사전 컴파일된 **RiteUI Engine**의 앱 프레임워크를 사용합니다.
 
-- **Core**(`riteui-core`)는 창과 독립적으로 뷰 트리, 컨트롤, 레이아웃, 포커스와 접근성을 관리합니다.
-- **Harness**(`App::headless()`)는 화면을 그리지 않고 입력을 재현해 상태와 배치를 검사합니다.
-- **Runtime**(`riteui-runtime`)은 입력을 Core에 전달하고 배치된 뷰를 SDL2로 출력합니다. `./rite check --render`로 창을 표시하지 않고도 포인터 입력을 검사할 수 있습니다.
+- **앱 프레임워크**는 컴포넌트의 상태와 콜백을 뷰에 연결합니다. 내장 테스트 도구인 `Harness`를 `App::headless()`로 생성하면 창 없이 상태와 배치를 검사할 수 있습니다.
+- **Core**는 뷰 트리, 컨트롤, 레이아웃을 관리합니다. 포커스 상태와 각 뷰의 접근성 역할·이름을 관리하므로 창을 열지 않아도 이 정보를 조회할 수 있습니다.
+- **Runtime**은 창과 입력 이벤트를 처리하고 뷰를 그리며 운영체제의 접근성 서비스와 연결합니다. `./rite check --render`로 창을 표시하지 않고도 포인터 입력을 검사할 수 있습니다.
 
-세션 클라이언트는 Rust UI 크레이트를 링크하지 않고 C ABI 1로 A2UI 창을 열 수 있습니다. 사용자 정의 Rust 뷰를 만들려면 [전체 SDK](docs/packages/README.ko.md)에 포함된 매크로와 지정된 버전의 컴파일러가 필요합니다.
+[SDK 패키지](docs/packages/README.ko.md)에서 앱 개발에는 `rust`를, Cargo 없이 A2UI를 검사할 때는 `ai`를 사용합니다.
 미디어·웹 호스트는 `riteui::adapters`, 테스트 입력은 `riteui::testing`을 사용합니다.
 
 ## 화면 작성과 검증

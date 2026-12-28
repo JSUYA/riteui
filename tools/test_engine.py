@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from engine import ROOT, cache, clean_cache, host, install, package, sha
+from engine import ROOT, cache, clean_cache, host, install, pack_files, package, sha
 
 
 class Engine(unittest.TestCase):
@@ -23,13 +23,13 @@ class Engine(unittest.TestCase):
         (root / "app/Cargo.toml").write_text('[package]\nversion="0.1.0"')
         src = root / "build"
         files = {}
-        for name in ["bin/riteui-mcp", "rust/libriteui.rlib", "rust/rustc.txt", "include/riteui.h"]:
+        for name in ["bin/riteui-mcp", "rust/libriteui.rlib", "rust/rustc.txt"]:
             file = src / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(name)
             files[name] = sha(file)
         (src / "manifest.json").write_text(json.dumps({
-            "target": host(), "version": "0.1.0", "abi": 1, "protocol": "2025-06-18",
+            "target": host(), "version": "0.1.0", "protocol": "2025-06-18",
             "catalog": sha(ROOT / "app/agent-catalog.json"), "files": files}))
         self.lock = {"version": "0.1.0", "revision": 1, "packages": package(src, root)}
         self.pin = self.lock["packages"][host()]
@@ -66,6 +66,44 @@ class Engine(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             install(self.root)
         self.assertEqual((self.root / "engine/bin/riteui-mcp").read_text(), "bin/riteui-mcp")
+
+    def test_legacy_abi_upgrade_and_rollback(self):
+        from environment import versions
+
+        shutil.copyfile(ROOT / "rust-toolchain.toml", self.root / "rust-toolchain.toml")
+        src = self.root / "build"
+        meta = src / "manifest.json"
+        manifest = json.loads(meta.read_text())
+        for name in ("include/riteui.h", "lib/libriteui.so", "lib/libriteui.so.1"):
+            file = src / name
+            file.parent.mkdir(exist_ok=True)
+            file.write_text(name)
+            manifest["files"][name] = sha(file)
+        meta.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "Unexpected file"):
+            package(src, self.root / "next")
+        for abi in (2, None, True):
+            meta.write_text(json.dumps(dict(manifest, abi=abi)))
+            with self.assertRaisesRegex(ValueError, "Incompatible"):
+                package(src, self.root / "next")
+        meta.write_text(json.dumps(dict(manifest, abi=1)))
+        with self.assertRaisesRegex(ValueError, "Cannot republish"):
+            package(src, self.root / "next")
+        archive = self.root / "legacy.tar.gz"
+        pin = pack_files(src, archive, manifest["files"], meta)
+        current = dict(self.lock, revision=3)
+        legacy = dict(self.lock, revision=2, packages={host(): pin})
+        for lock, source in ((legacy, archive), (current, self.archive), (legacy, archive)):
+            self.lock = lock
+            self.save()
+            with patch.dict(os.environ, RITEUI_ENGINE_ARCHIVE=str(source)), patch("environment.ROOT", self.root):
+                install(self.root)
+                install(self.root, quick=True)
+                self.assertEqual((self.root / "engine/lib").exists(), lock == legacy)
+                self.assertEqual("abi" in versions(), lock == legacy)
+        backup, = self.root.glob(".engine-backup-*")
+        self.assertEqual(sha(backup / "manifest.json"), pin["manifest"])
+        self.assertEqual(sha(backup / "lib/libriteui.so"), manifest["files"]["lib/libriteui.so"])
 
     def test_upgrade_after_catalog_change_and_rollback(self):
         install(self.root)
@@ -166,7 +204,9 @@ class Engine(unittest.TestCase):
         self.assertFalse((self.root / "engine").exists())
         self.assertEqual(run("setup", "--only", "ai").returncode, 0)
         self.assertFalse((self.root / ".engine-ai/rust").exists())
-        self.assertEqual(json.loads(run("version", "--json").stdout)["mode"], "ai")
+        info = json.loads(run("version", "--json").stdout)
+        self.assertEqual(info["mode"], "ai")
+        self.assertNotIn("abi", info)
         # The fixture host is deliberately not executable. MCP must fail without probing Rust.
         report = json.loads(run("doctor", "--json").stdout)
         self.assertFalse(report["ok"])

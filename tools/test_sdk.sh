@@ -34,5 +34,4 @@ python3 tools/test_dev.py
         "$CARGO_TARGET_DIR/release/iot-home" > "$CARGO_TARGET_DIR/homi-panels.json"
     cat "$CARGO_TARGET_DIR/homi-panels.json"
 )
-cargo fetch --locked --manifest-path session/Cargo.toml
 python3 tools/test_archives.py

@@ -4,21 +4,16 @@
 
 This guide covers standalone SDK bundles assembled for macOS and Linux.
 For the public engine and MCP downloads, follow the [repository setup instructions](https://github.com/JSUYA/riteui#engine-setup).
-All three include the CLI, MCP host, schema and agent skill. Install Python 3.11+
+Both bundles include the CLI, MCP host, schema and agent skill. Install Python 3.11+
 and SDL2 (`brew install sdl2` on macOS, `sudo apt install libsdl2-dev libfontconfig-dev` on Ubuntu).
 
 | Distribution | Additional contents | Intended use |
 | --- | --- | --- |
 | ai | Standalone host only | UI generation and inspection without Cargo |
-| session | ABI 1 library, C header and safe Rust client | Headless sessions and A2UI windows without engine Rust libraries |
 | rust | Rust bindings, compiled UI library and macros | Native applications and stateful hot reload with Rust 1.99.0 |
 
 Verify the bundle checksum from its distributor before unpacking. Use one installation
 per platform and version.
-
-The session bundle includes `session/examples/window.rs`. Run
-`cargo run --manifest-path session/Cargo.toml --example window`. Only pass `-- --agent`
-when a trusted MCP client controls the window over stdio.
 
 ## Try the agent
 
@@ -49,13 +44,20 @@ Use `./rite api Button` for signatures. The Rust bundle pins rustc and the host 
 it uses precompiled Rust archives. These contain metadata and generic code. If you received a private
 preview bundle, keep it within the approved group. The binary includes the software renderer.
 
-## Session client
+## Existing C API clients
 
-In the session bundle, set `DYLD_LIBRARY_PATH="$PWD/engine/lib"` on macOS or
-`LD_LIBRARY_PATH="$PWD/engine/lib"` on Linux in the environment of the consuming process.
-Run `cargo test --manifest-path session/Cargo.toml --locked` and see `session/tests/transport.rs`.
-Use `Session::new` on the UI thread and `Session::call` for MCP tools. Tool errors keep their structured
-repair hints. Use the rendered MCP host for pixel captures and profiling.
+New SDK bundles omit the `session` client, C header and shared library.
+For binaries that call the C API, check out [SDK 991e091](https://github.com/JSUYA/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)
+in a separate directory and run `./rite setup` to install `engine-v0.1.0-r2`.
+Both r1 and r2 report ABI 1, but only r2 provides `riteui_run_surface`.
+Full installs still include the old files while the SDK pins r2. When replacing that engine,
+the installer saves the previous full installation in `.engine-backup-*`.
+
+Send A2UI requests over stdio to `./rite mcp` and use `./rite mcp --render` for captures.
+To embed an A2UI screen in a Rust app, use `AgentUi` with `App::new(ui.surface("main"))`.
+Existing C binaries require a port to use these interfaces.
+
+## Licensing
 
 The SDK source is Apache-2.0 (see `LICENSE`). Before shipping binaries, check the release terms,
 `engine/licenses/RiteUI.txt` and the notices for each dependency in `engine/licenses/`.

@@ -27,11 +27,13 @@ def versions():
             pass
     if not isinstance(manifest, dict):
         manifest = {}
-    return {"sdk": tomllib.loads((ROOT / "app/Cargo.toml").read_text())["package"]["version"],
+    info = {"sdk": tomllib.loads((ROOT / "app/Cargo.toml").read_text())["package"]["version"],
             "target": target, "pinned": release(lock), "installed": manifest.get("version"),
-            "engineCommit": manifest.get("commit"),
-            "abi": manifest.get("abi"), "mode": "ai" if ai else "full",
+            "engineCommit": manifest.get("commit"), "mode": "ai" if ai else "full",
             "rust": tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]}
+    if not ai and "abi" in manifest:
+        info["abi"] = manifest["abi"]
+    return info
 
 
 def doctor(info):

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">RiteUI SDK와 엔진 구조</title>
-  <desc id="desc">Rust 앱, MCP 도구, C ABI 세션이 공통 앱 프레임워크를 사용합니다. 헤드리스 검사와 SDL2 런타임은 Core의 뷰 트리를 공유합니다.</desc>
+  <desc id="desc">CLI는 MCP 호스트에 A2UI 메시지를 보내고 Rust 앱은 앱 프레임워크를 직접 사용합니다. 앱의 테스트 도구인 Harness와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.</desc>
   <style>
     text { font-family: Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif; fill: #232732 }
     .sdk { fill: #fff5e8; stroke: #f0ccb0 }
@@ -57,80 +57,65 @@
       <path d="M0 0 12 6 0 12 3 6Z" class="tip"/>
     </marker>
   </defs>
-  <rect x="1" y="1" width="1198" height="187" rx="22" class="sdk"/>
-  <rect x="1" y="212" width="1198" height="487" rx="22" class="engine"/>
-  <text x="24" y="43" class="section">RiteUI SDK</text>
-  <text x="1174" y="42" class="body note">공개 API</text>
-  <text x="24" y="253" class="section">RiteUI Engine</text>
-  <text x="1174" y="252" class="body note">사전 컴파일</text>
+  <rect x="1" y="1" width="1198" height="171" rx="22" class="sdk"/>
+  <rect x="1" y="194" width="1198" height="505" rx="22" class="engine"/>
+  <text x="24" y="40" class="section">RiteUI SDK</text>
+  <text x="1174" y="39" class="body note">공개 API</text>
+  <text x="24" y="231" class="section">RiteUI Engine</text>
+  <text x="1174" y="230" class="body note">사전 컴파일</text>
   <g class="entry">
-    <rect x="24" y="64" width="316" height="98" rx="16" class="box"/>
-    <g class="icon" transform="translate(46 97)"><rect x="1" y="3" width="30" height="26" rx="4"/><path d="m8 11 5 5-5 5m10 0h6"/></g>
-    <text x="97" y="106" class="heading">CLI와 AI 에이전트</text>
-    <text x="97" y="135" class="body">./rite · MCP stdio</text>
+    <rect x="24" y="58" width="516" height="92" rx="16" class="box"/>
+    <g class="icon" transform="translate(51 88)"><rect x="1" y="3" width="30" height="26" rx="4"/><path d="m8 11 5 5-5 5m10 0h6"/></g>
+    <text x="106" y="98" class="heading">CLI와 AI 에이전트</text>
+    <text x="106" y="127" class="body">./rite mcp · stdio</text>
   </g>
   <g class="entry">
-    <rect x="442" y="64" width="316" height="98" rx="16" class="box"/>
-    <g class="icon" transform="translate(464 97)"><path d="m9 8-8 8 8 8m14-16 8 8-8 8M19 4l-6 24"/></g>
-    <text x="515" y="106" class="heading">Rust 앱</text>
-    <text x="515" y="135" class="body">riteui 바인딩</text>
+    <rect x="660" y="58" width="516" height="92" rx="16" class="box"/>
+    <g class="icon" transform="translate(687 88)"><path d="m9 8-8 8 8 8m14-16 8 8-8 8M19 4l-6 24"/></g>
+    <text x="742" y="98" class="heading">Rust 앱</text>
+    <text x="742" y="127" class="body">riteui 바인딩</text>
   </g>
-  <g class="entry">
-    <rect x="860" y="64" width="316" height="98" rx="16" class="box"/>
-    <g class="icon" transform="translate(882 97)"><rect x="2" y="2" width="12" height="10" rx="2"/><rect x="18" y="20" width="12" height="10" rx="2"/><path d="M8 12v9q0 4 4 4h6M24 20v-9q0-4-4-4h-6"/></g>
-    <text x="933" y="106" class="heading">세션 클라이언트</text>
-    <text x="933" y="135" class="body">C · Rust</text>
-  </g>
-  <rect x="24" y="274" width="316" height="98" rx="16" class="box"/>
-  <text x="182" y="316" class="heading center">MCP 호스트</text>
-  <text x="182" y="345" class="body center">AgentUi · A2UI</text>
-  <rect x="442" y="274" width="316" height="98" rx="16" class="box app"/>
-  <text x="600" y="316" class="heading center appName">앱 프레임워크</text>
-  <text x="600" y="345" class="body center">ui! · Component · State</text>
-  <rect x="860" y="274" width="316" height="98" rx="16" class="box"/>
-  <text x="1018" y="316" class="heading center">C ABI 1</text>
-  <text x="1018" y="345" class="body center">Session · run_surface</text>
+  <rect x="24" y="250" width="516" height="152" rx="16" class="box"/>
+  <text x="282" y="291" class="heading center">MCP 호스트</text>
+  <text x="282" y="324" class="body center">riteui-mcp · AgentUi</text>
+  <path class="divider" d="M48 345h468"/>
+  <text x="282" y="380" class="result">A2UI 갱신 · 화면 조작 · 캡처</text>
+  <rect x="660" y="250" width="516" height="152" rx="16" class="box app"/>
+  <text x="918" y="291" class="heading center appName">앱 프레임워크</text>
+  <text x="918" y="324" class="body center">ui! · Component · State</text>
   <g class="headless">
-    <rect x="24" y="450" width="316" height="222" rx="16" class="box"/>
-    <g class="icon" transform="translate(49 477)"><path d="m2 7 3 3 6-7m-9 14 3 3 6-7M2 27l3 3 6-7M17 7h13M17 17h13M17 27h13"/></g>
-    <text x="97" y="503" class="heading">Harness</text>
-    <text x="49" y="548" class="body">헤드리스 테스트</text>
-    <text x="49" y="578" class="body">상태와 레이아웃 검사</text>
-    <path class="divider" d="M48 610h268"/>
-    <text x="182" y="649" class="result">검사 결과 · JSON</text>
+    <rect x="679" y="341" width="478" height="47" rx="10" class="box"/>
+    <g class="icon" transform="translate(698 348)"><path d="m2 7 3 3 6-7m-9 14 3 3 6-7M2 27l3 3 6-7M17 7h13M17 17h13M17 27h13"/></g>
+    <text x="931" y="371" class="result">App::headless() → Harness</text>
   </g>
   <g class="model">
-    <rect x="442" y="450" width="316" height="222" rx="16" class="box core"/>
-    <g class="icon" transform="translate(467 477)"><rect x="11" y="1" width="10" height="8" rx="2"/><rect x="1" y="22" width="10" height="8" rx="2"/><rect x="21" y="22" width="10" height="8" rx="2"/><path d="M16 9v6M6 22v-7h20v7"/></g>
-    <text x="515" y="503" class="heading">Core</text>
-    <text x="467" y="548" class="body">컨트롤과 레이아웃</text>
-    <text x="467" y="578" class="body">포커스와 접근성</text>
-    <path class="divider" d="M466 610h268"/>
-    <text x="600" y="649" class="result">공유 뷰 트리</text>
+    <rect x="24" y="478" width="516" height="194" rx="16" class="box core"/>
+    <g class="icon" transform="translate(51 498)"><rect x="11" y="1" width="10" height="8" rx="2"/><rect x="1" y="22" width="10" height="8" rx="2"/><rect x="21" y="22" width="10" height="8" rx="2"/><path d="M16 9v6M6 22v-7h20v7"/></g>
+    <text x="106" y="522" class="heading">Core</text>
+    <text x="51" y="559" class="body">컨트롤과 레이아웃</text>
+    <text x="51" y="589" class="body">포커스 상태 · 접근성 역할과 이름</text>
+    <path class="divider" d="M48 611h468"/>
+    <text x="282" y="650" class="result">공유 뷰 트리</text>
   </g>
   <g class="runtime">
-    <rect x="860" y="450" width="316" height="222" rx="16" class="box"/>
-    <g class="icon" transform="translate(885 477)"><rect x="1" y="3" width="30" height="21" rx="3"/><path d="M16 24v6m-7 0h14M7 9h9M7 14h5"/></g>
-    <text x="933" y="503" class="heading">Runtime</text>
-    <text x="885" y="548" class="body">창과 입력 이벤트</text>
-    <text x="885" y="578" class="body">텍스트·이미지 렌더링</text>
-    <path class="divider" d="M884 610h268"/>
-    <text x="1018" y="649" class="result">SDL2 · 창 또는 비표시 렌더링</text>
+    <rect x="660" y="478" width="516" height="194" rx="16" class="box"/>
+    <g class="icon" transform="translate(687 498)"><rect x="1" y="3" width="30" height="21" rx="3"/><path d="M16 24v6m-7 0h14M7 9h9M7 14h5"/></g>
+    <text x="742" y="522" class="heading">Runtime</text>
+    <text x="687" y="559" class="body">창 이벤트 · 운영체제 접근성 서비스 연동</text>
+    <text x="687" y="589" class="body">입력 처리 · 텍스트와 이미지 렌더링</text>
+    <path class="divider" d="M684 611h468"/>
+    <text x="918" y="650" class="result">SDL2 · 창 또는 비표시 렌더링</text>
   </g>
   <g class="flow">
-    <path d="M182 163V270"/><path d="M600 163V270"/><path d="M1018 163V270"/>
-    <path d="M342 323H438"/><path d="M858 323H762"/>
-    <path d="M467 374V405Q467 415 457 415H192Q182 415 182 425V446"/>
-    <path d="M600 374V446"/>
-    <path d="M733 374V405Q733 415 743 415H1008Q1018 415 1018 425V446"/>
-    <path d="M440 528H344"/><path d="M342 603H438"/>
-    <path d="M760 528H856"/><path d="M858 603H762"/>
+    <path d="M282 152V246"/><path d="M918 152V246"/>
+    <path d="M542 326H656"/>
+    <path d="M700 404V432Q700 442 690 442H292Q282 442 282 452V474"/>
+    <path d="M918 404V474"/>
+    <path d="M542 545H656"/><path d="M658 617H544"/>
   </g>
-  <text x="324" y="403" class="label">App::headless()</text>
-  <text x="660" y="416" class="label">뷰 갱신</text>
-  <text x="876" y="403" class="label">App::run()</text>
-  <text x="391" y="516" class="label">상태</text>
-  <text x="391" y="591" class="label">조작</text>
-  <text x="809" y="516" class="label">배치</text>
-  <text x="809" y="591" class="label">입력</text>
+  <text x="600" y="313" class="label">A2UI</text>
+  <text x="491" y="431" class="label">뷰 갱신</text>
+  <text x="982" y="445" class="label">App::run()</text>
+  <text x="600" y="532" class="label">배치</text>
+  <text x="600" y="604" class="label">입력</text>
 </svg>

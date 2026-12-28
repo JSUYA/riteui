@@ -73,6 +73,8 @@ For MCP only, use `riteui-mcp-<target>.tar.gz` with `--only ai`. `CARGO_NET_OFFL
 An explicit archive takes precedence over the shared cache
 at `$XDG_CACHE_HOME/riteui/archives` (default `~/.cache/riteui/archives`). `./rite cache clean` removes cached downloads and keeps installed engines.
 
+[Migration for existing C API clients](docs/packages/README.md#existing-c-api-clients)
+
 </details>
 
 ## Quick start
@@ -90,7 +92,7 @@ Save a file to reload. Press `q` or `Ctrl+C` to quit.
 
 ### Compiler compatibility
 
-The precompiled Rust API requires the exact compiler and host listed in `engine/rust/rustc.txt`. `./rite new` copies the SDK's [toolchain file](rust-toolchain.toml) into the app. When upgrading an existing app, compare the two files before updating its pin. For message-based screens, the [C session API](session/src/lib.rs) uses ABI 1 without linking Rust archives. The standalone MCP host needs no Rust installation.
+The precompiled Rust API requires the exact compiler and host listed in `engine/rust/rustc.txt`. `./rite new` copies the SDK's [toolchain file](rust-toolchain.toml) into the app. When upgrading an existing app, compare the two files before updating its pin. The standalone MCP host needs no Rust installation.
 
 ## Licensing and distribution
 
@@ -131,16 +133,16 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
 
 ## Architecture
 
-![Rust apps, MCP tools and session clients reach the app framework through the SDK. The headless harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)
+![Rust apps and the MCP host use the app framework. Its test harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)
 
-The **RiteUI SDK** exposes the [Rust API](app/llms.txt), [CLI and MCP tools](docs/rite-cli.md) and a [session client](session/examples/window.rs).
-Inside the precompiled **RiteUI Engine**, the app framework maps components, state and callbacks onto a shared view tree.
+The **RiteUI SDK** exposes the [Rust API](app/llms.txt) to apps. The [CLI and AI agents](docs/rite-cli.md) send A2UI messages to the MCP host over stdio.
+Both paths use the app framework in the precompiled **RiteUI Engine**.
 
-- **Core** (`riteui-core`) manages the view tree, controls, layout, focus and accessibility independently of a window.
-- **Harness** (`App::headless()`) applies actions and checks state and layout without drawing frames.
-- **Runtime** (`riteui-runtime`) sends input to Core and renders the laid-out views through SDL2. Use `./rite check --render` to test pointer input offscreen.
+- The **app framework** binds component state and callbacks to views. Call `App::headless()` to create its built-in test `Harness` and inspect state and layout without opening a window.
+- **Core** manages the view tree, controls and layout. It tracks the focused view and each view's accessible role and name so headless tests can inspect them.
+- **Runtime** handles window and input events, renders the views and connects to OS accessibility services. Use `./rite check --render` to test pointer input offscreen.
 
-The session client can open an A2UI window through C ABI 1 without linking the Rust UI crates. Custom Rust views need the [full SDK](docs/packages/README.md) and its matching compiler and macros.
+Choose the [SDK bundle](docs/packages/README.md) for your task. Use `rust` to build apps or `ai` to inspect A2UI without Cargo.
 Use `riteui::adapters` for media and web hosts and `riteui::testing` for test inputs.
 
 ## Writing and testing a view

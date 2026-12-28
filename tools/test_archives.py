@@ -1,8 +1,7 @@
-"""Run the three archives after unpacking them outside the checkout."""
+"""Run the SDK archives after unpacking them outside the checkout."""
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tarfile
 import tempfile
 import unittest
@@ -15,9 +14,11 @@ class Archives(unittest.TestCase):
         import json
         with tempfile.TemporaryDirectory() as tmp:
             eng = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "Unknown SDK bundle"):
+                assemble(eng, eng, "session")
             manifest = eng / "manifest.json"
             from assemble import sha
-            manifest.write_text(json.dumps({"abi":1, "protocol":"2025-06-18",
+            manifest.write_text(json.dumps({"protocol":"2025-06-18",
                 "target":"aarch64-apple-darwin", "catalog":sha(ROOT / "app/agent-catalog.json"),
                 "files":{"bin/riteui-mcp":"bad"}}))
             (eng / "source.rs").write_text("private")
@@ -34,17 +35,17 @@ class Archives(unittest.TestCase):
         engine = ROOT / "engine"
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)
-            for kind in ("ai", "session", "rust"):
+            for kind in ("ai", "rust"):
                 with self.subTest(kind=kind):
                     assemble(engine, temp, kind)
                     archive, = temp.glob(f"riteui-{kind}-*.tar.gz")
                     dest = temp / archive.name.removesuffix(".tar.gz")
                     with tarfile.open(archive) as tar:
                         tar.extractall(temp, filter="data")
-                    for forbidden in ("src", "runtime", "vendor", ".git", "target"):
+                    for forbidden in ("src", "runtime", "vendor", ".git", "target",
+                                      "session", "engine/lib", "engine/include"):
                         self.assertFalse((dest / forbidden).exists())
                     self.assertEqual((dest / "engine/rust").exists(), kind == "rust")
-                    self.assertEqual((dest / "engine/lib").exists(), kind == "session")
                     self.assertTrue((dest / ".claude/skills/riteui/SKILL.md").is_file())
                     self.assertEqual((dest / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
                     self.assertEqual((dest / "engine/licenses/RiteUI.txt").read_bytes(),
@@ -61,15 +62,6 @@ class Archives(unittest.TestCase):
                         msg = '{"createSurface":{"surfaceId":"main","components":[{"id":"root","component":"Text","text":"Hello"}]}}'
                         run("./rite", "screenshot", "--messages", "-", "--output", "hello.png", input=msg)
                         self.assertTrue((dest / "hello.png").is_file())
-                    elif kind == "session":
-                        env["DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH"] = str(dest / "engine/lib")
-                        run("cargo", "test", "--manifest-path", "session/Cargo.toml", "--locked")
-                        run("cargo", "build", "--manifest-path", "session/Cargo.toml", "--locked", "--example", "window")
-                        env.pop("DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH")
-                        steps = '{"steps":[{"click":"save"},{"expect":{"id":"status","name":"Saved"}}]}'
-                        run("./rite", "screenshot", "--app", "session/target/debug/examples/window",
-                            "--steps", "-", "--output", "after.png", input=steps)
-                        self.assertTrue((dest / "after.png").read_bytes().startswith(b"\x89PNG"))
                     else:
                         run("./rite", "new", "demo")
                         dest = dest / "demo"

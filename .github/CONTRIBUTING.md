@@ -2,7 +2,7 @@
 
 **English** · [한국어](CONTRIBUTING.ko.md)
 
-The public repository contains the CLI, installer, Rust bindings, session client, samples and tests. For a problem inside the precompiled engine, a small reproducible app or A2UI message helps isolate the issue.
+The public repository contains the CLI, installer, Rust bindings, samples and tests. For a problem inside the precompiled engine, a small reproducible app or A2UI message helps isolate the issue.
 
 ## Report a problem
 
@@ -28,7 +28,7 @@ In the pull request, describe how to reproduce the original behavior and list th
 Record the working SDK commit, engine tag, app toolchain and scenario results before upgrading. On a clean SDK `main`, `./rite upgrade` fast-forwards the checkout and installs its pinned engine. Use `./rite setup` to verify a specific checkout without advancing it.
 
 - **Rust apps** — Compare the app's `rust-toolchain.toml` with the [SDK pin](../rust-toolchain.toml), rebuild and replay the app's tests. The engine's Rust archives depend on the compiler and host.
-- **Session clients** — Check ABI 1 and the installed `engine/include/riteui.h`. The window entry point `riteui_run_surface` requires revision 2 or later even though revision 1 also exposes ABI 1.
+- [Migration for existing C API clients](../docs/packages/README.md#existing-c-api-clients)
 - **MCP clients** — Compare `./rite api schema` and rerun saved messages. For a rollback, check out the recorded SDK commit in a separate directory, run `./rite setup` there and test with the matching app revision.
 
 ## Useful areas for contributions

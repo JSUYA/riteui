@@ -61,7 +61,7 @@ jobs:
       - run: ./rite test --stage runtime
       - name: Create tested bundles
         run: |
-          for kind in ai session rust; do python3 tools/assemble.py "$kind"; done
+          for kind in ai rust; do python3 tools/assemble.py "$kind"; done
       - uses: actions/upload-artifact@v4
         if: github.event.repository.private
         with:
