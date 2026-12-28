@@ -28,7 +28,7 @@ Git, GitHub CLI, Python 3.11 이상, rustup을 준비합니다. 비공개 릴리
 | 지원 환경 | 빌드 도구와 라이브러리 |
 | --- | --- |
 | Apple Silicon Mac | Xcode Command Line Tools 설치 후 `brew install sdl2` 실행 |
-| glibc 기반 ARM64 Linux (Ubuntu 24.04에서 검증) | Ubuntu에서 `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` 실행 |
+| glibc 기반 x86_64·ARM64 Linux (Ubuntu 24.04에서 검증) | Ubuntu에서 `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` 실행 |
 
 이미 SDK를 복제했다면 SDK 루트에서 `rustup` 명령부터 실행합니다.
 

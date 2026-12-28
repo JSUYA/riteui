@@ -29,7 +29,7 @@ Install Git, GitHub CLI, Python 3.11+ and rustup. Run `gh auth login` so the ins
 | Supported host | Build tools and libraries |
 | --- | --- |
 | Apple Silicon Mac | Xcode Command Line Tools and `brew install sdl2` |
-| ARM64 Linux with glibc (tested on Ubuntu 24.04) | `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` on Ubuntu |
+| x86_64 and ARM64 Linux with glibc (tested on Ubuntu 24.04) | `sudo apt install build-essential libsdl2-dev libfontconfig-dev fonts-noto-cjk` on Ubuntu |
 
 If you already have the SDK, start with `rustup` in the SDK root.
 

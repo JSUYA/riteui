@@ -16,6 +16,14 @@
       },
       "archive": "f15db1628b03d99dc24e8cb71751002e15ff0376c87a1496cd2a125f7a5c3c8d",
       "manifest": "792acb2ead48a1fffd5c7b36ae4102a98764ee35cdd0843b2013db440d67430a"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "ai": {
+        "archive": "7b53ed543fe6abe3e8d87cfb130e2a62854ddd2c8f7e90bc372d08ad3a1d7f23",
+        "manifest": "8c397175e2bb8d50f4721b7853909844c0d7a96c874e0f95d19bc8988401a893"
+      },
+      "archive": "5f6ed849eb8f8aefd50c1aaee536f4d2907ffdb058305bc99094d51b94404d2d",
+      "manifest": "89f05d2626b5fd4931d8b2bd363c7576cee3e2ee00d943fa3983cd4d221aadbc"
     }
   },
   "revision": 2,
