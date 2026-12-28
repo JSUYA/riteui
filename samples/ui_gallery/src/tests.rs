@@ -201,6 +201,50 @@ fn control_events_change_the_preview() {
 }
 
 #[test]
+fn keyboard_edits_survive_events_before_text_changed() {
+    for (demo, id) in [("TextField", "field"), ("TextEditor", "editor")] {
+        let h = open(demo);
+        let field = h.field(id);
+        // The window delivers text changes after cursor and selection signals.
+        let initial = field.text();
+        let edited = format!("a{initial}");
+        field.sync_software_edit(edited.clone(), 0..0, 1);
+        field.emit_native_cursor_position_changed(1);
+        field.queue_software_text_changed();
+        assert!(h.window.deliver_text_changes());
+        assert_eq!(h.text(id), edited);
+        assert_eq!(field.cursor_position(), 1);
+        assert_eq!(h.text("value-0"), edited.replace('\n', " ↵ "));
+
+        assert!(!h.get("select-all").is_focus_on_touch_enabled());
+        h.click("select-all");
+        assert!(field.view().is_effectively_focused());
+        assert_eq!(field.selected_text(), edited);
+        let len = field.text_length();
+        field.sync_software_edit("한글".into(), 0..len, 2);
+        field.emit_native_selection_cleared();
+        field.emit_native_cursor_position_changed(2);
+        field.queue_software_text_changed();
+        assert!(h.window.deliver_text_changes());
+        assert_eq!(h.text(id), "한글");
+        assert_eq!(h.text("event-0"), "on_change");
+        assert_eq!(h.text("value-0"), "한글");
+        if id == "field" {
+            assert_eq!(h.text("length"), "2 / 24");
+            assert!(!h.get("erase").is_focus_on_touch_enabled());
+            h.click("erase");
+            assert!(field.view().is_effectively_focused());
+            assert_eq!(h.text("length"), "0 / 24");
+        } else {
+            h.click("select-all");
+            h.click("clear-selection");
+            assert!(field.view().is_effectively_focused());
+            assert!(field.selected_text().is_empty());
+        }
+    }
+}
+
+#[test]
 fn input_and_selection_events_are_inspectable() {
     for (demo, id) in [("TextField", "field"), ("TextEditor", "editor")] {
         let h = open(demo);

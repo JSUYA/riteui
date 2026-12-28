@@ -43,9 +43,24 @@ fn filter() -> InputFilter {
     filter
 }
 
+// The r2 engine reconciles the binding after each event, before it delivers on_change.
+fn sync_edit(value: State<String>, text: Option<String>) {
+    if let Some(text) = text
+        && *value.read() != text
+    {
+        value.set(text);
+    }
+}
+
+fn edit_button(id: &str, text: &str, click: impl Fn() + 'static) -> Button {
+    // Moving focus to the button would dismiss the Tizen keyboard mid-edit.
+    button(id, text, click).focus_on_touch(false)
+}
+
 pub fn field(cx: &Context, log: EventLog) -> impl View {
     let input = cx.state(|| "Hello RiteUI".to_owned());
     let control = cx.controller::<TextField>();
+    let sync = move || sync_edit(input, control.read(|field| field.text()));
     Column::new()
         .width(Fill)
         .spacing(14)
@@ -69,8 +84,14 @@ pub fn field(cx: &Context, log: EventLog) -> impl View {
                 .filter(filter())
                 .max_length(24)
                 .on_change(move |v| log.record("on_change", v))
-                .on_cursor_change(move |v| log.record("on_cursor_change", v))
-                .on_selection_change(move |v| log.record("on_selection_change", format!("{v:?}")))
+                .on_cursor_change(move |v| {
+                    sync();
+                    log.record("on_cursor_change", v)
+                })
+                .on_selection_change(move |v| {
+                    sync();
+                    log.record("on_selection_change", format!("{v:?}"))
+                })
                 .on_typing_style_change(move |v| {
                     log.record("on_typing_style_change", format!("{v:?}"))
                 })
@@ -83,11 +104,13 @@ pub fn field(cx: &Context, log: EventLog) -> impl View {
         .child(
             Row::new()
                 .spacing(10)
-                .child(button("select-all", "전체 선택", move || {
+                .child(edit_button("select-all", "전체 선택", move || {
+                    control.focus();
                     control.select_all()
                 }))
-                .child(button("erase", "지우기", move || {
+                .child(edit_button("erase", "지우기", move || {
                     input.set(String::new());
+                    control.focus();
                     log.record("on_click", "clear");
                 })),
         )
@@ -96,6 +119,7 @@ pub fn field(cx: &Context, log: EventLog) -> impl View {
 pub fn editor(cx: &Context, log: EventLog) -> impl View {
     let value = cx.state(|| "RiteUI 메모\n여러 줄을 편집해 보세요.".to_owned());
     let control = cx.controller::<TextEditor>();
+    let sync = move || sync_edit(value, control.read(|field| field.text()));
     Column::new()
         .width(Fill)
         .spacing(16)
@@ -120,8 +144,14 @@ pub fn editor(cx: &Context, log: EventLog) -> impl View {
                 .color(Color::hex(INK))
                 .placeholder("메모 입력")
                 .on_change(move |v| log.record("on_change", v))
-                .on_cursor_change(move |v| log.record("on_cursor_change", v))
-                .on_selection_change(move |v| log.record("on_selection_change", format!("{v:?}")))
+                .on_cursor_change(move |v| {
+                    sync();
+                    log.record("on_cursor_change", v)
+                })
+                .on_selection_change(move |v| {
+                    sync();
+                    log.record("on_selection_change", format!("{v:?}"))
+                })
                 .on_typing_style_change(move |v| {
                     log.record("on_typing_style_change", format!("{v:?}"))
                 })
@@ -132,10 +162,12 @@ pub fn editor(cx: &Context, log: EventLog) -> impl View {
         .child(
             Row::new()
                 .spacing(10)
-                .child(button("select-all", "전체 선택", move || {
+                .child(edit_button("select-all", "전체 선택", move || {
+                    control.focus();
                     control.select_all()
                 }))
-                .child(button("clear-selection", "선택 해제", move || {
+                .child(edit_button("clear-selection", "선택 해제", move || {
+                    control.focus();
                     control.clear_selection()
                 })),
         )
