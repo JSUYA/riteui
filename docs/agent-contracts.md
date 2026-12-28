@@ -57,8 +57,8 @@ The catalog checks field names, types and required values. Add a domain rule to 
 
 ```rust
 let rating = Entry::of::<Rating>().validate(|name, value| {
-    if name == "stars" && !value.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)) {
-        return Err(("expected 0 to 5 stars", r#"use "stars": 3"#));
+    if name == "stars" && !value.as_u64().is_some_and(|n| n <= 5) {
+        return Err(("expected 0 to 5 whole stars", r#"use "stars": 3"#));
     }
     Ok(())
 });
@@ -67,7 +67,7 @@ let catalog = Catalog::standard().with(rating);
 
 An invalid literal rejects the message and preserves the current screen. If a binding later resolves to an invalid rating, the component waits for corrected data. The agent gets the field path, problem and hint in `messages[].error`.
 
-Run the regression tests from the repository root.
+Run the [agent regression tests](../app/tests/agent.rs) from the repository root. They cover missing references, rejected edits, stopping on a failed expectation and the rating rule above.
 
 ```sh
 cargo test --locked -p riteui --features agent --test agent

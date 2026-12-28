@@ -57,8 +57,8 @@ Rust에서는 `AgentUi::unresolved()`로 미해결 참조를, `Harness::check()`
 
 ```rust
 let rating = Entry::of::<Rating>().validate(|name, value| {
-    if name == "stars" && !value.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)) {
-        return Err(("expected 0 to 5 stars", r#"use "stars": 3"#));
+    if name == "stars" && !value.as_u64().is_some_and(|n| n <= 5) {
+        return Err(("expected 0 to 5 whole stars", r#"use "stars": 3"#));
     }
     Ok(())
 });
@@ -67,7 +67,7 @@ let catalog = Catalog::standard().with(rating);
 
 메시지에 별점을 직접 잘못 입력하면 해당 메시지를 거절하고 이전 화면을 유지합니다. 바인딩한 데이터가 나중에 범위를 벗어나면 해당 컴포넌트는 값이 수정될 때까지 표시하지 않습니다. 에이전트는 `messages[].error`에서 필드 경로와 원인, 수정 예시를 확인할 수 있습니다.
 
-저장소 루트에서 관련 회귀 검사를 실행합니다.
+저장소 루트에서 [에이전트 회귀 테스트](../app/tests/agent.rs)를 실행합니다. 누락된 참조, 거절된 수정, 기대값 불일치 시 중단, 위 별점 규칙을 확인합니다.
 
 ```sh
 cargo test --locked -p riteui --features agent --test agent
