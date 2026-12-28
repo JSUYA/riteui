@@ -19,11 +19,11 @@
     },
     "x86_64-unknown-linux-gnu": {
       "ai": {
-        "archive": "7b53ed543fe6abe3e8d87cfb130e2a62854ddd2c8f7e90bc372d08ad3a1d7f23",
-        "manifest": "8c397175e2bb8d50f4721b7853909844c0d7a96c874e0f95d19bc8988401a893"
+        "archive": "8924aa4edebe2fcc58bf19c5c981d52450a71807bfa5294dbc78b40c98a2f12e",
+        "manifest": "bd4da0f5464f2b7be84fe49bd05ddfbbcaaa5f662ae463528219db2cdb768b22"
       },
-      "archive": "5f6ed849eb8f8aefd50c1aaee536f4d2907ffdb058305bc99094d51b94404d2d",
-      "manifest": "89f05d2626b5fd4931d8b2bd363c7576cee3e2ee00d943fa3983cd4d221aadbc"
+      "archive": "84424d4cad2e0cb9b02923cccde6f9f0a0a76ee58f5751d747252fb3ead1626d",
+      "manifest": "2719c2d1cb8a3730dafcc35ad2d9566c89711f259b8b75222eb02105df656dd3"
     }
   },
   "revision": 2,
