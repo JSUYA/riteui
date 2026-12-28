@@ -2,10 +2,14 @@
 use super::yuv::{HEIGHT, WIDTH};
 use super::*;
 use std::{
+    collections::BTreeMap,
     ffi::{CString, c_char, c_int, c_void},
     ptr,
     rc::Rc,
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -77,17 +81,17 @@ const READY: i32 = 2;
 const PLAYING: i32 = 3;
 const PAUSED: i32 = 4;
 
-// Open Cinema has one picture. A generation number keeps late callbacks out of the next clip.
-static PICTURE: Mutex<(usize, Option<Vec<u8>>)> = Mutex::new((0, None));
+// A fresh token per playback keeps late packets out of other windows and seeks.
+static PICTURES: Mutex<BTreeMap<usize, Option<Vec<u8>>>> = Mutex::new(BTreeMap::new());
 
 extern "C" fn decoded(packet: Handle, token: Handle) {
     if packet.is_null() {
         return;
     }
-    let mut slot = PICTURE.lock().unwrap_or_else(|e| e.into_inner());
-    if slot.0 == token.addr() {
+    let mut pictures = PICTURES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(slot) = pictures.get_mut(&token.addr()) {
         // SAFETY: MM Player transfers this packet to the callback until destroy.
-        slot.1 = unsafe { pixels(packet) };
+        *slot = unsafe { pixels(packet) };
     }
     unsafe { media_packet_destroy(packet) };
 }
@@ -178,6 +182,12 @@ struct Session<'a> {
     token: usize,
 }
 
+impl Session<'_> {
+    fn take_frame(&self) -> Option<Vec<u8>> {
+        PICTURES.lock().unwrap().get_mut(&self.token)?.take()
+    }
+}
+
 impl Drop for Session<'_> {
     fn drop(&mut self) {
         let p = self.player.0;
@@ -189,12 +199,7 @@ impl Drop for Session<'_> {
             }
             player_unset_media_packet_video_frame_decoded_cb(p);
         }
-        {
-            let mut slot = PICTURE.lock().unwrap();
-            if slot.0 == self.token {
-                *slot = (slot.0 + 1, None);
-            }
-        }
+        PICTURES.lock().unwrap().remove(&self.token);
         unsafe { player_unprepare(p) };
     }
 }
@@ -215,12 +220,12 @@ impl Transport {
         let file = FILMS[id].file.ok_or(-1)?;
         let path = asset(&format!("film/{file}"));
         let uri = CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_| -1)?;
-        let token = {
-            let mut slot = PICTURE.lock().unwrap();
-            *slot = (slot.0 + 1, None);
-            slot.0
-        };
-        let _session = Session { player, token };
+        static NEXT: AtomicUsize = AtomicUsize::new(1);
+        let token = NEXT
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .map_err(|_| -1)?;
+        PICTURES.lock().unwrap().insert(token, None);
+        let session = Session { player, token };
         let live = id == LIVE;
         unsafe {
             check(player_set_uri(p, uri.as_ptr()))?;
@@ -265,7 +270,7 @@ impl Transport {
                     None,
                     ptr::null_mut(),
                 ))?;
-                PICTURE.lock().unwrap().1 = None;
+                session.take_frame();
             }
         }
         let clock = Instant::now();
@@ -286,8 +291,7 @@ impl Transport {
                 last = Instant::now();
             }
             if !paused {
-                let image = PICTURE.lock().unwrap().1.take();
-                if let Some(bytes) = image {
+                if let Some(bytes) = session.take_frame() {
                     source.submit(
                         rgba_frame(
                             WIDTH as u32,

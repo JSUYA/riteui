@@ -23,7 +23,7 @@ python3 samples/ai-native/verify.py ./iot-home ./open-cinema --out captures --sh
 
 1. `tools/list`와 `capabilities`를 조회합니다. Homi에서 `present`에 `{"action":"open","role":"assistant"}`를 전달합니다. 오픈 시네마에서는 역할을 `pip`로 바꿉니다. 두 앱 모두 화면을 넘는 영역을 요청해서 크기나 위치가 조정됩니다. 반환된 `window`를 `observe`, `tree`, `act`, `screenshot`에 전달합니다. 생략하면 기본 창을 조작합니다. 닫을 때는 같은 역할에 `action`만 `close`로 바꿉니다.
 2. Homi에서 `lamp-toggle`을 누르고 `lamp-status`를 확인합니다. 도어록 조작에는 사용자 승인이 필요합니다. 권한 회수 버튼은 사용자가 직접 누릅니다. 기본 세션의 `lease`에 `{"id":"note","property":"data","path":"/text","value":"저녁에 독서","ttlMs":10000}`을 전달합니다. 보조 창에서 메모를 수정하고 같은 요청에서 `value`를 null로 바꾸면 수정한 내용이 남습니다.
-3. 오픈 시네마에서 `toggle`로 영상을 멈추고 `forward`로 10초 이동합니다. 기본 창에서 `next`를 눌러도 PiP의 기존 제목이 유지되는지 확인합니다. PiP를 닫고 다시 열면 새로 선택한 작품이 재생됩니다. 데스크톱에서는 무음 로컬 영상을 사용합니다.
+3. 오픈 시네마에서 `toggle`로 영상을 멈추고 `forward`로 10초 이동합니다. 기본 창에서 `next`를 눌러도 PiP의 기존 제목이 유지되는지 확인합니다. 기본 창에서 `play`로 다음 작품을 재생하고 PiP에서 기존 작품을 다시 재생합니다. 두 영상이 모두 움직이는지, 기본 창에서 `exit`로 재생을 종료해도 PiP의 영상이 계속 움직이는지 확인합니다. PiP를 닫고 다시 열면 새로 선택한 작품이 재생됩니다. 데스크톱에서는 무음 로컬 영상을 사용합니다.
 4. 스크립트가 호출자 사칭과 좌표 입력 거부, 첫 조회 시점의 도구 스키마, 효과 해제와 만료 후 픽셀 복원, 세 번의 창 열기와 닫기를 검사합니다. RSS에는 할당기가 보관한 여유 메모리도 포함됩니다. Tizen 버퍼 처리와 실제 디스플레이의 출력 간격은 별도로 측정합니다.
 
 성능 비교는 기준 SDK와 후보 SDK에서 각 앱을 `cargo build --locked --release --features agent`로 빌드한 뒤 진행합니다. 같은 컴퓨터에서 다른 부하가 없는 상태로 샘플 저장소 루트에서 실행합니다. `APP`에는 `iot-home` 또는 `open-cinema`를, `BEFORE`와 `AFTER`에는 두 실행 파일의 절대 경로를 넣습니다.

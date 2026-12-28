@@ -35,17 +35,25 @@ def exercise(app, role, options):
             (options.out / f"{role}.png").write_bytes(base64.b64decode(image["data"]))
         return data
 
-    def node(target):
-        return call("tree", window=window, id=target, depth=0)["nodes"][0]
+    def node(target, primary=False):
+        scope = {} if primary else {"window": window}
+        return call("tree", id=target, depth=0, **scope)["nodes"][0]
 
-    def expect(target, name):
+    def expect(target, name, primary=False):
         deadline = time.monotonic() + 5
-        while (actual := node(target).get("name")) != name:
+        while (actual := node(target, primary).get("name")) != name:
             assert time.monotonic() < deadline, (target, actual, name)
             time.sleep(0.05)
 
     def click(target):
         call("act", window=window, steps=[{"click": target}])
+
+    def expect_motion(*scopes):
+        for scope in scopes:
+            call("snapshot", id="picture", **scope)
+        time.sleep(0.35)
+        for scope in scopes:
+            call("diff", "visual_mismatch", id="picture", **scope)
 
     def rss():
         return int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(child.pid)]))
@@ -103,9 +111,7 @@ def exercise(app, role, options):
                 expect("toggle", "일시 정지")
                 expect("now-playing", "강철의 눈물" if i else "신텔")
                 if i == 0:
-                    call("snapshot", window=window, id="picture")
-                    time.sleep(0.3)
-                    call("diff", "visual_mismatch", window=window, id="picture")
+                    expect_motion({"window": window})
                     click("toggle")
                     expect("toggle", "계속 재생")
                     call("act", steps=[{"click": "next"}])
@@ -115,6 +121,17 @@ def exercise(app, role, options):
                     assert int(node("time")["name"][3:5]) >= 10
             if i == 0:
                 call("screenshot", window=window)
+            if not home and i == 0:
+                call("act", steps=[{"click": "play"}])
+                expect("toggle", "일시 정지", primary=True)
+                expect("now-playing", "강철의 눈물", primary=True)
+                expect("now-playing", "신텔")
+                expect("toggle", "계속 재생")
+                click("toggle")
+                expect_motion({}, {"window": window})
+                call("act", steps=[{"click": "exit"}])
+                expect("toggle", "일시 정지")
+                expect_motion({"window": window})
             opened = rss()
             assert call("present", role=role, action="close")["outcome"] == "closed"
             call("tree", "unknown_window", window=window)

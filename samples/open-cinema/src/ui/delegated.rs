@@ -58,6 +58,7 @@ pub(crate) fn run() -> Result<(), String> {
             "previous",
             "tab-home",
             "tab-movies",
+            "play",
             "toggle",
             "forward",
             "rewind",
@@ -68,12 +69,10 @@ pub(crate) fn run() -> Result<(), String> {
         Group::MediaSession,
     )?;
     let shared = crate::host::Shared::default();
-    #[cfg(tizen)]
-    let player = crate::player::tizen::MmPlayer::open();
     App::new(Root {
         shared: shared.clone(),
         #[cfg(tizen)]
-        player: player.clone(),
+        player: crate::player::tizen::MmPlayer::open(),
     })
     .title(crate::TITLE)
     .size(crate::SIZE.0, crate::SIZE.1)
@@ -92,7 +91,7 @@ pub(crate) fn run() -> Result<(), String> {
         move || Preview {
             film: PICKS[shared.get().unwrap().hero.get().0],
             #[cfg(tizen)]
-            player: player.clone(),
+            player: crate::player::tizen::MmPlayer::open(),
         },
     )
     .delegated_agent(None, grant)
