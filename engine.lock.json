@@ -1,5 +1,5 @@
 {
-  "commit": "894b950dbad66c1f0ed306a250fa2569b0e05d9c",
+  "commit": "41e3ffc67e956ee1cda51e4fd5b5b459287f74be",
   "packages": {
     "aarch64-apple-darwin": {
       "ai": {
@@ -7,7 +7,9 @@
         "manifest": "cf1b028ce582956969ec728c38e54680e837be5c4619aa404812bc56b1376efd"
       },
       "archive": "73590a49b60598f18225ed254a21d34ec30803f1074c6ff5a2b685f85f3f6b56",
-      "manifest": "008295501e7747222492f35188205a428a4d61b679f2829bf98eb87ea261c015"
+      "commit": "894b950dbad66c1f0ed306a250fa2569b0e05d9c",
+      "manifest": "008295501e7747222492f35188205a428a4d61b679f2829bf98eb87ea261c015",
+      "revision": 2
     },
     "aarch64-unknown-linux-gnu": {
       "ai": {
@@ -15,17 +17,19 @@
         "manifest": "a99cef12949260509e24531977bed673f4fba7b7dee0208792eae9607227860b"
       },
       "archive": "f15db1628b03d99dc24e8cb71751002e15ff0376c87a1496cd2a125f7a5c3c8d",
-      "manifest": "792acb2ead48a1fffd5c7b36ae4102a98764ee35cdd0843b2013db440d67430a"
+      "commit": "894b950dbad66c1f0ed306a250fa2569b0e05d9c",
+      "manifest": "792acb2ead48a1fffd5c7b36ae4102a98764ee35cdd0843b2013db440d67430a",
+      "revision": 2
     },
     "x86_64-unknown-linux-gnu": {
       "ai": {
-        "archive": "8924aa4edebe2fcc58bf19c5c981d52450a71807bfa5294dbc78b40c98a2f12e",
-        "manifest": "bd4da0f5464f2b7be84fe49bd05ddfbbcaaa5f662ae463528219db2cdb768b22"
+        "archive": "8368054a12f1484411cd49c51f64b5362b66e118cf6b356a0577b9f55fa35e1c",
+        "manifest": "34c525bef5608528474657b61030b932f722a26f9ca48957bdc6a567abe18915"
       },
-      "archive": "84424d4cad2e0cb9b02923cccde6f9f0a0a76ee58f5751d747252fb3ead1626d",
-      "manifest": "2719c2d1cb8a3730dafcc35ad2d9566c89711f259b8b75222eb02105df656dd3"
+      "archive": "03cfc21bfb716ce3b5d5e3eb3990f3824f4c8527128d4f64bb090fe73b73464d",
+      "manifest": "74c198b0694e3acafc3708680f997f4938cda76e4f1722136066b3e3aaa460c9"
     }
   },
-  "revision": 2,
+  "revision": 3,
   "version": "0.1.0"
 }

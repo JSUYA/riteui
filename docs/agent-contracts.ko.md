@@ -13,7 +13,7 @@
 | 창 없이 앱 상태 검사 | 카운터 `--headless` | `observe`로 현재 화면을 요약하고 `tree`로 노드의 상태를 읽습니다. `act`로 입력한 뒤 `check`로 배치 문제를 찾습니다. |
 | Rust 빌드 없이 화면 구성 | `./rite mcp` | `guide`로 규칙을 읽고 `render`로 `main` 화면에 A2UI 메시지를 보냅니다. |
 | 실제 입력 경로와 픽셀 검사 | 카운터 `--agent` 또는 `./rite mcp --render` | 포인터 입력, `screenshot`, `snapshot`, `diff`, `timeline`, `profile`을 사용합니다. |
-| 앱이 허용한 작업만 실행 | [v3 데모](../samples/ai-native/README.ko.md) `--delegated` | 호스트가 부여한 권한으로 동작을 요청하고 결과를 조회합니다. Homi는 `render`를 제공하고 오픈 시네마는 제공하지 않습니다. |
+| 앱이 허용한 작업만 실행 | [위임형 MCP 데모](../samples/ai-native/README.ko.md) `--delegated` | 호스트가 부여한 권한으로 동작을 요청하고 결과를 조회합니다. Homi는 `render`를 제공하고 오픈 시네마는 제공하지 않습니다. |
 
 연결할 때 `tools/list`로 인자 형식을 읽고 `capabilities`로 현재 모드와 도구를 확인합니다. 두 위임 데모에서 `profile`은 도구 목록에 없으며 직접 호출해도 `permission_denied`가 반환됩니다. `act`의 ID 기반 클릭에는 `ui.self`가, 좌표 입력에는 추가로 `input.inject`가 필요합니다. 호스트 정책은 개별 대상도 검사합니다.
 
@@ -88,7 +88,7 @@ cargo test --locked -p riteui --features agent --test agent
 
 ## 실행 중인 앱에 권한 위임하기
 
-**v3 미리보기**에는 버전이 맞는 Rust SDK와 위임을 설정한 앱이 필요합니다. 현재 `./rite setup`으로 설치하는 r2에는 이 API가 없습니다. v3 SDK에서 `./rite api PolicyGate Lease PiP Contract`로 관련 API를 조회할 수 있습니다.
+Linux x86_64에서 `./rite setup`으로 엔진 r3를 설치한 뒤 `./rite api PolicyGate Lease PiP Contract`로 API를 조회합니다. 앱에서 `App::delegated_agent`로 호출자의 권한과 만료 조건을 설정합니다.
 
 ### Homi에서 결과까지 확인하기
 

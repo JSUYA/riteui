@@ -2,21 +2,16 @@
 
 **English** · [한국어](README.ko.md)
 
-These desktop demos use an SDK bundle with `App::delegated_agent`, `App::presentations` and `adapters::shared_rgba_frame`. The repository's r2 pin predates those APIs. The normal samples still build with r2. Use an independently verified Rust SDK bundle for your host, Rust 1.99.0, SDL2, Python 3.11+, `rsync`, `ps` and [FFmpeg](../open-cinema/README.md) on PATH. On Ubuntu 24.04 we tested the distribution’s `ffmpeg` package.
-
-From the samples repository root, set `SDK` to the absolute path of a fresh unpacked bundle. The apps resolve assets relative to their source directories, so keep those directories after building.
+These demos require engine r3. Run the commands below from the SDK root on Linux x86_64. Install Rust 1.99.0 and SDL2, with Python 3.11+, `ps` and [FFmpeg](../open-cinema/README.md) on PATH. On Ubuntu 24.04 we tested the distribution’s `ffmpeg` package. Keep the sample directories after building so the apps can load images and videos.
 
 ```sh
-mkdir -p "${SDK:?Set SDK to the unpacked v3 Rust SDK directory}/samples"
-for part in ai-native iot-home open-cinema; do
-    rsync -a --exclude target "samples/$part/" "$SDK/samples/$part/"
-done
-cd "$SDK"
+./rite setup
 for app in iot-home open-cinema; do
-    (cd "samples/$app" && cargo rustc --locked --release --target-dir target --features agent -- --cfg riteui_ai_native &&
-        cp "target/release/$app" "$SDK/$app") || exit 1
+    cargo rustc --manifest-path "samples/$app/Cargo.toml" --locked --release \
+        --target-dir "samples/$app/target" --features agent -- --cfg riteui_ai_native || exit 1
 done
-python3 samples/ai-native/verify.py ./iot-home ./open-cinema --out captures --show
+python3 samples/ai-native/verify.py samples/iot-home/target/release/iot-home \
+    samples/open-cinema/target/release/open-cinema --out captures --show
 ```
 
 Omit `--show` for SDL offscreen checks. To use your own MCP client, register either absolute executable path as the stdio command, with `["--delegated"]` as its arguments. Set `RITEUI_AGENT_EXIT_ON_EOF=1` to quit on disconnect. The local launcher receives a five-minute demo grant. Never expose this launcher or the unrestricted developer `--agent` interface to an untrusted network. A production host must supply authenticated identity and its own policy and consent service.

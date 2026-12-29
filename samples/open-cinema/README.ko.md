@@ -73,7 +73,7 @@ sdb install "$out"/*.tpk
 
 - 각 PiP 창은 고유 `window` ID로 제어되므로 한 영상을 멈추거나 탐색하는 동안 다른 영상을 독립적으로 재생할 수 있으며, 기본 창의 재생을 종료해도 PiP 재생이 유지됩니다.
 - 세 번째 PiP 창을 요청하면 `presentation_limit`이 반환되고, 두 창이 열린 상태에서 ID 없이 닫기를 요청하면 `window_required`가 반환됩니다.
-- PiP는 프레젠테이션·위임 API를 포함한 별도 Rust SDK가 필요하며, 빌드와 `--pip-only` 검증 절차는 [위임형 MCP 데모 안내](../ai-native/README.ko.md)를 참고하세요.
+- Linux x86_64에서 `./rite setup`으로 엔진 r3를 설치한 뒤 [위임형 MCP 데모 안내](../ai-native/README.ko.md)에 따라 앱을 빌드하고 `--pip-only`로 검증합니다.
 
 ## 에이전트로 검증
 

@@ -645,7 +645,8 @@
           "open"
         ],
         "type": "object",
-        "unevaluatedProperties": false
+        "unevaluatedProperties": false,
+        "x-riteui-capability": "ui.overlay"
       },
       {
         "allOf": [

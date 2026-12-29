@@ -59,6 +59,38 @@ class Engine(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             install(self.root)
 
+    def test_host_pin_keeps_its_tag_and_catalog(self):
+        from assemble import api_dir, compatible
+        from engine import release, selection
+        from environment import versions
+
+        shutil.copyfile(ROOT / "rust-toolchain.toml", self.root / "rust-toolchain.toml")
+        current = self.root / "app"
+        prior = current / "r1"
+        prior.mkdir()
+        (prior / "agent-catalog.json").write_text("old")
+        (current / "agent-catalog.json").write_text("new")
+        self.lock.update(revision=2, commit="b" * 40)
+        self.pin.update(revision=1, commit="a" * 40, ai={})
+        self.save()
+        with patch("assemble.ROOT", self.root), patch("environment.ROOT", self.root):
+            self.assertEqual(release(self.lock), "engine-v0.1.0-r2")
+            for ai in (True, False):
+                self.assertEqual(selection(self.root, ai)[1], "engine-v0.1.0-r1")
+            self.assertEqual(versions()["pinned"], "engine-v0.1.0-r1")
+            self.assertEqual(api_dir(host()), prior)
+            manifest = dict(target=host(), protocol="2025-06-18", commit=self.pin["commit"],
+                            catalog=sha(prior / "agent-catalog.json"))
+            compatible(manifest)
+            manifest["commit"] = self.lock["commit"]
+            with self.assertRaisesRegex(ValueError, "schema"):
+                compatible(manifest)
+            compatible(dict(manifest, catalog=sha(current / "agent-catalog.json")))
+            self.pin["revision"] = True
+            self.save()
+            with self.assertRaisesRegex(ValueError, "revision"):
+                selection(self.root)
+
     def test_bad_pin_does_not_replace_previous_version(self):
         install(self.root)
         self.pin.update(archive="a" * 64, manifest="b" * 64)

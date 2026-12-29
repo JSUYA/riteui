@@ -20,10 +20,9 @@ fn main() {
             "cargo:rerun-if-changed={}",
             sdk.join("tools/assemble.py").display()
         );
-        println!(
-            "cargo:rerun-if-changed={}",
-            sdk.join("app/agent-catalog.json").display()
-        );
+        for catalog in ["app/agent-catalog.json", "app/r2/agent-catalog.json"] {
+            println!("cargo:rerun-if-changed={}", sdk.join(catalog).display());
+        }
         println!(
             "cargo:rerun-if-changed={}",
             sdk.join("engine/manifest.json").display()

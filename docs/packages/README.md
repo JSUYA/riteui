@@ -50,8 +50,7 @@ New SDK bundles omit the `session` client, C header and shared library.
 For binaries that call the C API, check out [SDK 991e091](https://github.com/JSUYA/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)
 in a separate directory and run `./rite setup` to install `engine-v0.1.0-r2`.
 Both r1 and r2 report ABI 1, but only r2 provides `riteui_run_surface`.
-Full installs still include the old files while the SDK pins r2. When replacing that engine,
-the installer saves the previous full installation in `.engine-backup-*`.
+When upgrading from r2 to r3, `./rite setup` saves the full r2 installation, including the C files, in `.engine-backup-*`.
 
 Send A2UI requests over stdio to `./rite mcp` and use `./rite mcp --render` for captures.
 To embed an A2UI screen in a Rust app, use `AgentUi` with `App::new(ui.surface("main"))`.

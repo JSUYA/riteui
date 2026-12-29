@@ -13,7 +13,7 @@ An agent connects over stdio MCP to an app or the [built-in A2UI host](../app/ex
 | Test app state without a window | Counter with `--headless` | Summarize the screen with `observe`, read nodes with `tree`, interact with `act` and find layout issues with `check`. |
 | Build a screen without compiling Rust | `./rite mcp` | Read `guide` and send A2UI messages to the `main` surface with `render`. |
 | Test pointer hits and pixels | Counter with `--agent` or `./rite mcp --render` | Use pointer input, `screenshot`, `snapshot`, `diff`, `timeline` and `profile`. |
-| Delegate specific actions | [v3 demos](../samples/ai-native/README.md) with `--delegated` | Request actions within the host's grant and check the outcome. Homi offers `render`. Open Cinema omits it. |
+| Delegate specific actions | [Delegated MCP demos](../samples/ai-native/README.md) with `--delegated` | Request actions within the host's grant and check the outcome. Homi offers `render`. Open Cinema omits it. |
 
 Start with `tools/list` for the argument schemas and `capabilities` for the current mode and tools. Both delegated demos omit `profile` and return `permission_denied` if called directly. Clicking by ID in `act` requires `ui.self`. Pointer input also requires `input.inject`. The host policy checks individual targets.
 
@@ -88,7 +88,7 @@ cargo test --locked -p riteui --features agent --test agent
 
 ## Delegating actions in a running app
 
-The **v3 preview** requires a matching Rust SDK and an app that enables delegation. The r2 engine currently installed by `./rite setup` predates these APIs. In the v3 SDK, run `./rite api PolicyGate Lease PiP Contract` for the relevant interfaces.
+On Linux x86_64, install engine r3 with `./rite setup` and look up the interfaces with `./rite api PolicyGate Lease PiP Contract`. Use `App::delegated_agent` in the app to set the caller’s permissions and expiry.
 
 ### Verify the outcome in Homi
 

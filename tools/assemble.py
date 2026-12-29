@@ -8,8 +8,8 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = ("rite", "LICENSE", ".agents/skills/riteui/SKILL.md",
-          ".agents/skills/riteui/agents/openai.yaml", ".claude/skills/riteui",
-          "app/agent-catalog.json", "app/agent-guide.md", "app/llms.txt")
+          ".agents/skills/riteui/agents/openai.yaml", ".claude/skills/riteui")
+API = ("agent-catalog.json", "agent-guide.md", "llms.txt")
 RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tools/package.py",
         "app/Cargo.toml", "app/build.rs", "app/assets/icon.png",
         "app/examples/counter.rs", "app/examples/agent.rs", "app/examples/surface.rs", "brand/icons/round-512.png")
@@ -23,13 +23,30 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def revision(lock, target):
+    value = lock["packages"].get(target, {}).get("revision", lock["revision"])
+    if type(value) is not int or value < 1:
+        raise ValueError("Invalid engine revision")
+    return value
+
+
+def api_dir(target, commit=None):
+    # A new build for a pinned older host must still match the current catalog.
+    lock = json.loads((ROOT / "engine.lock.json").read_text())
+    pin = lock["packages"].get(target, {})
+    if "revision" in pin and (commit is None or commit == pin["commit"]):
+        return ROOT / "app" / f"r{revision(lock, target)}"
+    return ROOT / "app"
+
+
 def compatible(manifest, *, previous=False):
     if "abi" in manifest and (type(manifest["abi"]) is not int or manifest["abi"] != 1):
         raise ValueError("Incompatible legacy engine ABI")
     if previous:
         return  # An intact earlier installation may use a different catalog or protocol.
+    api = api_dir(manifest["target"], manifest.get("commit", ""))
     if (manifest["protocol"] != "2025-06-18"
-            or manifest["catalog"] != sha(ROOT / "app/agent-catalog.json")
+            or manifest["catalog"] != sha(api / "agent-catalog.json")
             or not re.fullmatch(r"(aarch64|x86_64)-(apple-darwin|unknown-linux-gnu)", manifest["target"])):
         raise ValueError("Incompatible engine protocol, host platform or component schema")
 
@@ -65,6 +82,8 @@ def assemble(engine, out, kind):
     manifest = verify(engine)
     name = f"riteui-{kind}-{manifest['target']}"
     entries = {path: ROOT / path for path in COMMON}
+    api = api_dir(manifest["target"], manifest.get("commit", ""))
+    entries.update({f"app/{file}": api / file for file in API})
     for readme in ("README.md", "README.ko.md"):
         entries[readme] = ROOT / "docs/packages" / readme
     folders = {"bin", "licenses"}

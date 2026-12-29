@@ -46,6 +46,10 @@ class Archives(unittest.TestCase):
                                       "session", "engine/lib", "engine/include"):
                         self.assertFalse((dest / forbidden).exists())
                     self.assertEqual((dest / "engine/rust").exists(), kind == "rust")
+                    for topic in ("guide", "schema", "App"):
+                        args = ["api", topic]
+                        self.assertEqual(subprocess.check_output([dest / "rite", *args]),
+                                         subprocess.check_output([ROOT / "rite", *args]))
                     self.assertTrue((dest / ".claude/skills/riteui/SKILL.md").is_file())
                     self.assertEqual((dest / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
                     self.assertEqual((dest / "engine/licenses/RiteUI.txt").read_bytes(),

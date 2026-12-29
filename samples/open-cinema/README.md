@@ -75,7 +75,7 @@ Open Cinema can open up to two independent PiP playback windows through `App::pr
 
 - Each PiP window receives its own `window` ID, so one video can stay paused or seek independently while another plays, and PiP playback continues even after closing the main player.
 - Requesting a third PiP window returns `presentation_limit`, and closing without a `window` ID while two are open returns `window_required`.
-- PiP requires the separate Rust SDK with presentation and delegation APIs; see the [delegated MCP demo guide](../ai-native/README.md) for build steps and `--pip-only` verification.
+- On Linux x86_64, install engine r3 with `./rite setup`, then follow the [delegated MCP demo guide](../ai-native/README.md) to build the app and run the `--pip-only` check.
 
 ## Test with an agent
 

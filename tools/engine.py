@@ -15,7 +15,7 @@ import tomllib
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from assemble import ROOT, compatible, sha, verify
+from assemble import ROOT, compatible, revision, sha, verify
 
 REPO = "JSUYA/riteui"
 LOCK = ROOT / "engine.lock.json"
@@ -29,11 +29,11 @@ def host():
     return f"{arch}-{system}"
 
 
-def release(lock):
-    version, revision = lock["version"], lock["revision"]
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or type(revision) is not int or revision < 1:
-        raise ValueError("Invalid engine version or revision")
-    return f"engine-v{version}-r{revision}"
+def release(lock, target=None):
+    version = lock["version"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError("Invalid engine version")
+    return f"engine-v{version}-r{revision(lock, target)}"
 
 
 def download(path, tag):
@@ -115,7 +115,8 @@ def validate(engine, target, version, pin, quick=False, ai=False):
 
 def selection(root, ai=False):
     lock = json.loads((root / "engine.lock.json").read_text())
-    tag, target = release(lock), host()
+    target = host()
+    tag = release(lock, target)
     if tomllib.loads((root / "app/Cargo.toml").read_text())["package"]["version"] != lock["version"]:
         raise ValueError("Engine lock and Rust SDK versions differ")
     pin = lock["packages"].get(target)

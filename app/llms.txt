@@ -176,7 +176,7 @@ spacing: Px
 - align: Align - Cross-axis position of every child.
 
 ### Dialog
-A dialog is on screen while it is part of the view, like any other child.
+A dialog is on screen while it is part of the view, like any other child. [A2UI requires:ui.overlay]
 
 Needs child: View
 
@@ -292,7 +292,7 @@ Frames delivered by the application, such as a camera preview.
 
 Needs source: Rc<MediaSource>
 
-flip_horizontal: bool; flip_vertical: bool
+media_session: MediaSession; flip_horizontal: bool; flip_vertical: bool
 
 - crop: (f32, f32, f32, f32) - Shows part of every frame, as shares of its size.
 
@@ -454,6 +454,8 @@ color: Color; font_family: String; font_size: Px; font_slant: FontSlant; font_va
 The place where a platform player shows its video.
 
 Needs source: VideoSource; or source: VideoSource, playback: Rc<dyn VideoPlayback> (A source whose player is driven by `Controller::play`, `pause` and `stop`)
+
+media_session: MediaSession
 
 - autoplay: bool - Starts as soon as the element appears.
 - on_ready: Fn() - The video resource signaled readiness before its rendering target was assigned.
@@ -789,9 +791,10 @@ An application and its windows.
 
 Needs root: Component
 
-theme: Theme
+theme: Theme; display_arbiter: DisplayArbiter
 
 - agent: Option<AgentUi> - Lets the program that started this one use the first window: an MCP server on the standard input and output.
+- delegated_agent: (Option<AgentUi>, InvocationContext) - Serve this host-authenticated stdio connection with only the delegated capabilities.
 - window: (&str, (u32, u32), Component) - Opens another window.
 - title: String - Title of the first window, or of the one that `window` added last.
 - icon: &[u8] - PNG up to 1024×1024 for all windows on supported desktops, as in `include_bytes!("../assets/icon.png")`.
@@ -801,11 +804,14 @@ theme: Theme
 - logical_resolution: bool - Renders one pixel per window point on high-density displays, keeping the same window size.
 - style: (UiStyleKey<T>, StyleCreator) - The default look of a control, such as `.style(ButtonStyle::default_key(), |_| Some(my_button_style()))`.
 - translations: (&str, PathBuf) - Registers gettext catalogs in `directory` for the current message locale.
+- audio_service: Rc<dyn AudioService> - Connect the host's audio service for temporary agent ducking requests.
 - configure: FnOnce(&UiConfig) - Defaults such as font size, focus behavior and gesture thresholds.
 - web_engine: Rc<dyn WebEngine> - The engine behind `WebView`.
 - widget_host: Rc<dyn WidgetHost> - The service behind `AppWidget`.
 - headless() -> Harness - The first window without a screen, with everything set here.
 - run() -> Result<(), String> - Shows the windows until all of them are closed.
+- presentation: (PresentationIntent, Fn() -> C) - Register one on-demand window for this role.
+- presentations: (PresentationIntent, usize, Fn() -> C) - Register a role with a concurrent window limit.
 
 ### Theme
 Named colors in one or more variants, such as `light` and `dark`.
@@ -837,6 +843,7 @@ new(Component); resize(f32, f32); has(&str) -> bool; click(&str); finish_transit
 - observe() -> Screen - The screen as a short text for a language model.
 - act(&[Act]) -> Result<String, String> - Does several steps and returns what changed on the screen.
 - serve(Option<AgentUi>) - Like `App::agent`, without a screen.
+- delegated_request(&InvocationContext, Option<&AgentUi>, &str) -> Option<Value> - Serve one MCP request from a host-authenticated transport on this headless app.
 - check() -> Vec<Finding> - Looks for mistakes that a compiler cannot see: text and controls outside of the window or cut off, text on top of text, text in the color of its background, controls that a screen reader cannot name, and an `id` used twice.
 - layout() - Lays the window out, estimating each label as one line 20 pixels high.
 - get(&str) -> Native - The native view of an element.
@@ -858,6 +865,8 @@ new(Component); resize(f32, f32); has(&str) -> bool; click(&str); finish_transit
 
 ## Screens from a language model (feature `agent`)
 
+Use App::delegated_agent with a host-authenticated InvocationContext. Query capabilities and tools/list.
+Use the returned IDs and schemas. Stop on revocation. Only use App::agent for trusted local tools.
 Write down the expected result before editing the view. Use the same steps in a headless test and MCP.
 Read ids with `observe`. Check one fact per step. A mismatch stops the batch and keeps earlier effects.
 Use `Name` for labels, `Value` for input (masked for passwords). `Present` sees only the current accessible
@@ -879,6 +888,22 @@ screen, so a modal hides its background. Use `Wait` for timers. Finish with `app
 
 - changes_since(&Screen) -> String - The lines that differ from an earlier screen: `+` new, `~` changed, `-` gone.
 
+### PiP
+Register a DisplayArbiter and App::presentations(intent, limit, build). App::presentation limits the role to one.
+Use MCP present with {"action":"open","role":"pip"}. Pass the returned window in params.arguments, including on close.
+
+### DmaBuf
+On Linux GLES, adapters::DmaBuf::frame takes a transform and a release callback. Use one MediaSource per view.
+Call submit_shared with the same Rc<MediaFrame>. Refill only after release. Use shared_rgba_frame for software hosts.
+
+### Lease
+Use the lease tool with id, property, value and ttlMs (1..60000). Set value to null to release early.
+Host priority orders bounds and data overrides. Revocation or expiry removes the connection's effects.
+
+### PolicyGate
+Implement verify for each action and active for host conditions. Call Revocation::notify when conditions change.
+Check InvocationContext::current() in delegated commands and authorize the requested effect.
+
 ### AgentUi
 Screens that an agent describes with A2UI messages.
 
@@ -890,6 +915,10 @@ with_catalog(Catalog, Fn(&Value)); catalog() -> &Catalog
 - unresolved() -> Vec<Problem> - Missing definitions reachable from each root, including templates with no rows yet.
 - receive(&str) -> Result<(), Vec<Problem>> - Handles one or more messages, such as a line of a stream.
 - data(&str, &str) -> Value - The data at a path of a surface, `null` when there is none.
+- feed_jsonl(&[u8]) -> Result<(), Vec<Problem>> - Apply complete newline-delimited messages from bytes, buffering a split line or UTF-8 character.
+- finish_jsonl() -> Result<(), Vec<Problem>> - Consume a final unterminated line and report unresolved component IDs.
+- replace_document(&str) -> Result<(), Vec<Problem>> - Replace all surfaces from a complete document.
+- replace_document_preserving_edits(&str) -> Result<(), Vec<Problem>> - Refresh a valid document, keeping local edits to fields that still exist with the same type.
 
 ### Catalog
 The components that messages may use: those of the toolkit that this program was built with, and those that the application adds.
@@ -906,6 +935,7 @@ A component in a `Catalog`.
 
 - new(&str, &str, &[Prop], Fn(&Args) -> V) - A component of the application that messages can use like the ones of the toolkit.
 - of() - A component of the application as its own type describes it: the fields are the properties and the comments explain them.
+- requires(CapabilityGroup) - Additional authority required to declare this component.
 - validate(Fn(&str, &Value) -> Result<(), (&str, &str)>) - Check application-specific constraints on each declared value.
 
 ### Args
@@ -920,6 +950,8 @@ One property of a component.
 
 new(&str, Type, &str); required()
 
+### Contract
+Use #[contract(Overlay)] or Entry::requires to declare a restricted capability. The default is UiSelf.
 A component of the application for messages: `#[derive(Contract, PartialEq)] struct ItemCard { item: Item }` and
 `Catalog::standard().with(Entry::of::<ItemCard>())`. Its fields are the properties and their comments the explanation.
 A field is a value, an `Option` of one (may be left out), a `Binding` or a `Callback`. Values are text, numbers, `bool`,
@@ -928,10 +960,11 @@ A field is a value, an `Option` of one (may be left out), a `Binding` or a `Call
 ## Enums
 
 Use types exported by `riteui`. Use `riteui::adapters` for platform hosts and `riteui::testing` for inputs.
-Use `adapters::rgba_frame(width, height, rgba8, transform)` to pass a packed RGBA buffer to a MediaSource.
+Use `adapters::rgba_frame(width, height, rgba8, transform)` to pass a packed RGBA buffer to a MediaSource. For reusable buffers, pass an Arc to `adapters::shared_rgba_frame` and wait for `Arc::get_mut` before refilling it.
 
 - AccessibleState: Enabled, Selected, Checked, Busy, Expanded
 - Align: Fill, Start, Center, End
+- CapabilityGroup: UiSelf, Observe, Render, Overlay, DisplayShared, MediaSession, InputInject, ScreenCapture
 - ChartAnnotationType: Marker, Text, Image
 - ChartTitlePosition: TopCenter, TopLeft, TopRight, BottomCenter
 - CornerRadiusPolicy: Relative, Absolute

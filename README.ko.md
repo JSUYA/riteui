@@ -42,7 +42,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 설치 전에는 `installed`가 `null`이어도 정상입니다. 설치 후 `Verified` 뒤의 태그와 플랫폼이 `version`의 `pinned`, `target`과 일치하는지 확인합니다.
-Apple Silicon에 [리비전 2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2)를 설치한 예는 `Verified engine-v0.1.0-r2 aarch64-apple-darwin`입니다.
+Linux x86_64에는 [r3](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r3), Linux ARM64와 Apple Silicon에는 [r2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
 `doctor` 결과의 최상위 `"ok": true`는 모든 검사를 통과했다는 뜻입니다.
 
 <details>
@@ -185,7 +185,7 @@ RiteUI에서 에이전트는 **화면을 구성하고, 앱이 허용한 동작�
 
 앱 호스트는 호출자 인증과 사용자 승인을 담당하고, 에이전트 클라이언트는 모델과 작업을 선택합니다. 개발용 `--agent`는 신뢰하는 로컬 도구에만 허용하세요.
 
-**실행 조건** — 권한 위임·회수, 컴포넌트별 권한 검사, `lease`, `present`를 사용하려면 [`./rite setup`으로 설치되는 엔진](engine.lock.json)과 별도로 위임 API를 지원하는 Rust SDK가 필요합니다.
+권한 위임과 회수, 컴포넌트별 권한 검사, `lease`와 `present`에는 [엔진 r3](engine.lock.json)가 필요합니다. Linux x86_64에서 `./rite setup`을 실행한 뒤 앱에서 `App::delegated_agent`로 위임을 활성화합니다. 연결마다 허용된 작업은 `capabilities`와 `tools/list`에서 확인합니다.
 
 [실행 모드 비교](docs/agent-contracts.ko.md#실행-모드-선택) · [조명 제어 요청과 응답](docs/agent-contracts.ko.md#homi에서-결과까지-확인하기) · [Homi와 오픈 시네마 실행 및 검증](samples/ai-native/README.ko.md)
 
@@ -265,7 +265,7 @@ error[E0277]: `{integer}` cannot be a child here
 
 [UI Gallery](samples/ui_gallery/README.ko.md)의 컴포넌트 33종과 응용 예제 6개입니다. **이름**은 예제 코드, **API**는 [속성 정의](app/llms.txt)로 연결됩니다.
 
-[입력과 선택](#입력과-선택) · [텍스트](#텍스트) · [레이아웃](#레이아웃) · [목록과 탐색](#목록과-탐색) · [알림과 대화상자](#알림과-대화상자) · [이미지와 그래픽](#이미지와-그래픽) · [미디어와 플랫폼](#미디어와-플랫폼) · [입력 이벤트와 모션](#입력-이벤트와-모션) · [공통 속성](app/llms.txt#L518-L573)
+[입력과 선택](#입력과-선택) · [텍스트](#텍스트) · [레이아웃](#레이아웃) · [목록과 탐색](#목록과-탐색) · [알림과 대화상자](#알림과-대화상자) · [이미지와 그래픽](#이미지와-그래픽) · [미디어와 플랫폼](#미디어와-플랫폼) · [입력 이벤트와 모션](#입력-이벤트와-모션) · [공통 속성](app/llms.txt#L520-L575)
 
 ### 입력과 선택
 
@@ -276,7 +276,7 @@ error[E0277]: `{integer}` cannot be a child here
 | [스위치](samples/ui_gallery/src/demos/controls.rs#L34-L57) | <img src="docs/images/components/switch.png" width="240" alt="알림이 켜진 스위치"> | [`Switch { value: on }`](app/llms.txt#L370-L377) |
 | [체크박스](samples/ui_gallery/src/demos/controls.rs#L91-L113) | <img src="docs/images/components/checkbox.png" width="240" alt="새 소식만 선택한 두 체크박스"> | [`Checkbox { text: "새 소식", value: news }`](app/llms.txt#L162-L169) |
 | [라디오 버튼](samples/ui_gallery/src/demos/controls.rs#L115-L138) | <img src="docs/images/components/radio.png" width="240" alt="오전과 오후 중 오전 선택"> | [`Radio { value: selected, on_select }`](app/llms.txt#L334-L339) |
-| [라디오 그룹](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="글자 크기 세 가지 중 보통 선택"> | [`RadioGroup { value: size, options }`](app/llms.txt#L484-L492) |
+| [라디오 그룹](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="글자 크기 세 가지 중 보통 선택"> | [`RadioGroup { value: size, options }`](app/llms.txt#L486-L494) |
 | [진행 표시줄](samples/ui_gallery/src/demos/controls.rs#L159-L212) | <img src="docs/images/components/progress-indicator.png" width="240" alt="절반이 채워진 진행 표시줄"> | [`ProgressIndicator { value: 0.5 }`](app/llms.txt#L322-L332) |
 
 ### 텍스트
@@ -305,10 +305,10 @@ error[E0277]: `{integer}` cannot be a child here
 | --- | :---: | --- |
 | [가상 목록](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="1,000개 항목 중 500번으로 이동한 목록"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
 | [격자 목록](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="번호가 있는 타일을 세 열로 배치한 목록"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
-| [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L504-L507) |
+| [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L506-L509) |
 | [스크롤 영역](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="세로 스크롤 막대와 처음 네 항목"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
 | [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="두 번째 풍경과 2 / 3 표시가 보이는 페이지 뷰어"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
-| [화면 전환](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
+| [화면 전환](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
 
 ### 알림과 대화상자
 
@@ -316,7 +316,7 @@ error[E0277]: `{integer}` cannot be a child here
 | --- | :---: | --- |
 | [대화상자](samples/ui_gallery/src/demos/feedback.rs#L4-L50) | <img src="docs/images/components/dialog.png" width="240" alt="보라와 초록 중 하나를 고르는 대화상자"> | [`Dialog { header, child: choices }`](app/llms.txt#L178-L190) |
 | [확인 대화상자](samples/ui_gallery/src/demos/feedback.rs#L52-L88) | <img src="docs/images/components/alert-dialog.png" width="240" alt="변경 사항을 저장할지 묻는 대화상자"> | [`AlertDialog { title, message }`](app/llms.txt#L79-L92) |
-| [일시 알림](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="저장했습니다 알림"> | [`Toast::show("저장했습니다")`](app/llms.txt#L509-L516) |
+| [일시 알림](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="저장했습니다 알림"> | [`Toast::show("저장했습니다")`](app/llms.txt#L511-L518) |
 
 ### 이미지와 그래픽
 
@@ -335,8 +335,8 @@ error[E0277]: `{integer}` cannot be a child here
 | 이름 | 이미지 | API |
 | --- | :---: | --- |
 | [미디어 프레임](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/media-surface.png" width="240" alt="앱이 보낸 프레임에 표시된 노란 공"> | [`MediaSurface { source }`](app/llms.txt#L290-L297) |
-| [비디오 플레이어](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="재생 중인 로컬 플레이어와 Lottie 미리보기"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L460) |
-| [웹 뷰](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="WebKit으로 표시한 로컬 HTML 버튼"> | [`WebView { html }`](app/llms.txt#L462-L482) |
+| [비디오 플레이어](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="재생 중인 로컬 플레이어와 Lottie 미리보기"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L462) |
+| [웹 뷰](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="WebKit으로 표시한 로컬 HTML 버튼"> | [`WebView { html }`](app/llms.txt#L464-L484) |
 | [앱 위젯](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/app-widget.png" width="240" alt="로컬 위젯이 새 풍경을 표시한 상태"> | [`AppWidget { app_id, widget_id, content, size, period }`](app/llms.txt#L116-L124) |
 | [OpenGL 표면](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/gl-surface.png" width="240" alt="GL 렌더링 요청과 콜백 횟수"> | [`GlSurface { callbacks }`](app/llms.txt#L200-L206) |
 
@@ -344,6 +344,6 @@ error[E0277]: `{integer}` cannot be a child here
 
 | 이름 | 이미지 | API |
 | --- | :---: | --- |
-| [포인터와 키보드](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="포인터를 올려 배경색이 바뀐 입력 영역"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L549-L553) |
-| [드래그 앤 드롭](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="끌어 놓을 RiteUI 타일과 대상 영역"> | [`draggable, on_drop`](app/llms.txt#L558-L559) |
-| [상태 애니메이션](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="크기와 색이 바뀌는 도중의 도형"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L739-L746) |
+| [포인터와 키보드](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="포인터를 올려 배경색이 바뀐 입력 영역"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
+| [드래그 앤 드롭](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="끌어 놓을 RiteUI 타일과 대상 영역"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
+| [상태 애니메이션](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="크기와 색이 바뀌는 도중의 도형"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |

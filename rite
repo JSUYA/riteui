@@ -31,13 +31,24 @@ def setup(quick=False, **options):
 
 
 def api(topics):
+    directory = APP
+    if MANAGED:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from assemble import api_dir
+        try:
+            from engine import host
+            target = host()
+        except (ImportError, ValueError):
+            pass  # The current reference is readable even on hosts without a native build.
+        else:
+            directory = api_dir(target)
     if {"guide", "schema"}.intersection(t.casefold() for t in topics):
         if len(topics) != 1:
             raise ValueError("use 'rite api guide' or 'rite api schema' separately")
         name = "agent-guide.md" if topics[0].casefold() == "guide" else "agent-catalog.json"
-        print((APP / name).read_text(), end="")
+        print((directory / name).read_text(), end="")
         return
-    page = (APP / "llms.txt").read_text()
+    page = (directory / "llms.txt").read_text()
     headings = list(re.finditer(r"^(##|###) (.+)$", page, re.M))
     if not topics:
         for h in headings:

@@ -28,7 +28,7 @@ def versions():
     if not isinstance(manifest, dict):
         manifest = {}
     info = {"sdk": tomllib.loads((ROOT / "app/Cargo.toml").read_text())["package"]["version"],
-            "target": target, "pinned": release(lock), "installed": manifest.get("version"),
+            "target": target, "pinned": release(lock, target), "installed": manifest.get("version"),
             "engineCommit": manifest.get("commit"), "mode": "ai" if ai else "full",
             "rust": tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]}
     if not ai and "abi" in manifest:

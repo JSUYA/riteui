@@ -2,21 +2,16 @@
 
 [English](README.md) · **한국어**
 
-`App::delegated_agent`, `App::presentations`, `adapters::shared_rgba_frame`을 포함한 검증된 Rust SDK 번들이 필요합니다. 저장소의 r2에는 이 API가 없어 기존 샘플과 별도로 빌드합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상, `rsync`, `ps`, [FFmpeg](../open-cinema/README.ko.md)를 PATH에서 실행할 수 있게 준비합니다. Ubuntu 24.04에서는 배포판의 `ffmpeg` 패키지로 검증했습니다.
-
-샘플 저장소 루트에서 `SDK`를 호스트에 맞는 새 번들을 풀어 놓은 절대 경로로 지정합니다. 앱이 소스 위치에서 이미지와 영상을 찾으므로 빌드 뒤에도 해당 디렉터리를 유지합니다.
+이 데모는 엔진 r3가 필요합니다. Linux x86_64의 SDK 루트에서 아래 명령을 실행합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상, `ps`, [FFmpeg](../open-cinema/README.ko.md)를 PATH에 준비합니다. Ubuntu 24.04에서는 배포판의 `ffmpeg` 패키지로 검증했습니다. 앱이 이미지와 영상을 읽는 샘플 디렉터리는 빌드 후에도 유지합니다.
 
 ```sh
-mkdir -p "${SDK:?Set SDK to the unpacked v3 Rust SDK directory}/samples"
-for part in ai-native iot-home open-cinema; do
-    rsync -a --exclude target "samples/$part/" "$SDK/samples/$part/"
-done
-cd "$SDK"
+./rite setup
 for app in iot-home open-cinema; do
-    (cd "samples/$app" && cargo rustc --locked --release --target-dir target --features agent -- --cfg riteui_ai_native &&
-        cp "target/release/$app" "$SDK/$app") || exit 1
+    cargo rustc --manifest-path "samples/$app/Cargo.toml" --locked --release \
+        --target-dir "samples/$app/target" --features agent -- --cfg riteui_ai_native || exit 1
 done
-python3 samples/ai-native/verify.py ./iot-home ./open-cinema --out captures --show
+python3 samples/ai-native/verify.py samples/iot-home/target/release/iot-home \
+    samples/open-cinema/target/release/open-cinema --out captures --show
 ```
 
 `--show`를 빼면 창을 띄우지 않고 검사합니다. MCP 클라이언트에서 직접 사용하려면 stdio 서버 명령에 각 실행 파일의 절대 경로를 넣고 인자를 `["--delegated"]`로 지정합니다. 연결을 끊을 때 앱도 닫으려면 환경 변수 `RITEUI_AGENT_EXIT_ON_EOF=1`을 설정합니다. 로컬에서 데모를 실행한 프로세스에 5분간 권한을 부여합니다. 이 실행기와 개발용 `--agent`를 외부 네트워크에 공개하지 마세요. 제품에서는 호스트가 호출자 인증과 권한 정책, 사용자 승인 절차를 제공해야 합니다.

@@ -1,0 +1,1427 @@
+{
+  "$defs": {
+    "accessibility": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "action": {
+      "anyOf": [
+        {
+          "properties": {
+            "event": {
+              "properties": {
+                "context": {
+                  "type": "object"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "@call": {
+              "enum": [
+                "set",
+                "toast"
+              ]
+            },
+            "args": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "@call",
+            "args"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "children": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "properties": {
+            "componentId": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "componentId",
+            "path"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "common": {
+      "properties": {
+        "@accessibility": {
+          "$ref": "#/$defs/accessibility"
+        },
+        "align_self": {
+          "anyOf": [
+            {
+              "enum": [
+                "fill",
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "Replaces the `align` of the parent."
+        },
+        "background": {
+          "anyOf": [
+            {
+              "description": "#rrggbb, #rrggbbaa or a theme color",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "border_color": {
+          "anyOf": [
+            {
+              "description": "#rrggbb, #rrggbbaa or a theme color",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "A line of 1 pixel."
+        },
+        "corner_radius": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "false refuses input."
+        },
+        "height": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "fill",
+                    "fit"
+                  ]
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 4,
+                  "minItems": 2,
+                  "type": "array"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "Space around the component."
+        },
+        "max_height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "max_width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "on_click": {
+          "$ref": "#/$defs/action",
+          "description": "Makes the component a button."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "From 0 to 1."
+        },
+        "padding": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 4,
+                  "minItems": 2,
+                  "type": "array"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "Space inside the border."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": "Share of the free space in a Column or Row."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "fill",
+                    "fit"
+                  ]
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/dynamic"
+            }
+          ],
+          "description": ""
+        }
+      },
+      "type": "object"
+    },
+    "dynamic": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/path"
+        },
+        {
+          "properties": {
+            "@call": {
+              "enum": [
+                "format",
+                "equals",
+                "not",
+                "count",
+                "@index"
+              ]
+            },
+            "args": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "@call"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "path": {
+      "properties": {
+        "@path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@path"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "oneOf": [
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Children from top to bottom.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fill",
+                  "start",
+                  "center",
+                  "end"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Horizontal position of the children."
+          },
+          "children": {
+            "$ref": "#/$defs/children"
+          },
+          "component": {
+            "const": "Column"
+          },
+          "id": {
+            "type": "string"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "children"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Children from start to end.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fill",
+                  "start",
+                  "center",
+                  "end"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Vertical position of the children."
+          },
+          "children": {
+            "$ref": "#/$defs/children"
+          },
+          "component": {
+            "const": "Row"
+          },
+          "id": {
+            "type": "string"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "children"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Children in equal columns, row by row.",
+        "properties": {
+          "children": {
+            "$ref": "#/$defs/children"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Number of columns."
+          },
+          "component": {
+            "const": "Grid"
+          },
+          "id": {
+            "type": "string"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "children",
+          "columns"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Scrolls one tall child. For many similar rows use List.",
+        "properties": {
+          "child": {
+            "description": "Id of the component inside.",
+            "type": "string"
+          },
+          "component": {
+            "const": "ScrollView"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "child"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Scrolls rows and builds only the visible ones. Give it a template.",
+        "properties": {
+          "children": {
+            "$ref": "#/$defs/children"
+          },
+          "component": {
+            "const": "List"
+          },
+          "id": {
+            "type": "string"
+          },
+          "row_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Same height for every row; faster."
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "children"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "One child at a time, changed by swiping.",
+        "properties": {
+          "children": {
+            "$ref": "#/$defs/children"
+          },
+          "component": {
+            "const": "PageView"
+          },
+          "id": {
+            "type": "string"
+          },
+          "page": {
+            "$ref": "#/$defs/path",
+            "description": "Number of the page, from 0."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "children",
+          "page"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "A window over the screen with one child.",
+        "properties": {
+          "child": {
+            "description": "Id of the component inside.",
+            "type": "string"
+          },
+          "component": {
+            "const": "Dialog"
+          },
+          "id": {
+            "type": "string"
+          },
+          "open": {
+            "$ref": "#/$defs/path",
+            "description": "Whether it is shown. Closing it writes false."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "child",
+          "open"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "component": {
+            "const": "Text"
+          },
+          "font_weight": {
+            "anyOf": [
+              {
+                "enum": [
+                  "light",
+                  "normal",
+                  "medium",
+                  "semibold",
+                  "bold"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "id": {
+            "type": "string"
+          },
+          "max_lines": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Cuts longer texts with an ellipsis."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "title",
+                  "heading",
+                  "body",
+                  "caption"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Size by purpose."
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Replaces the size of `role`."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "text_align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "start",
+                  "center",
+                  "end"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "text"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Formatted text.",
+        "properties": {
+          "component": {
+            "const": "Markdown"
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Markdown source."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "text"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "properties": {
+          "component": {
+            "const": "Image"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fit",
+                  "fill",
+                  "cover",
+                  "center"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A file or an https address."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "url"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "A vector animation that starts at once.",
+        "properties": {
+          "component": {
+            "const": "Lottie"
+          },
+          "id": {
+            "type": "string"
+          },
+          "loops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "-1 repeats forever."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A Lottie file."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "url"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Color of the text."
+          },
+          "component": {
+            "const": "Button"
+          },
+          "font_size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "text"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Give it an accessible label.",
+        "properties": {
+          "component": {
+            "const": "IconButton"
+          },
+          "icon_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Picture of the icon."
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "url"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "One line of input.",
+        "properties": {
+          "component": {
+            "const": "TextField"
+          },
+          "id": {
+            "type": "string"
+          },
+          "max_length": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_change": {
+            "$ref": "#/$defs/action",
+            "description": ""
+          },
+          "password": {
+            "anyOf": [
+              {
+                "enum": [
+                  "shown",
+                  "hidden"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "value": {
+            "$ref": "#/$defs/path",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "value"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Several lines of input.",
+        "properties": {
+          "component": {
+            "const": "TextEditor"
+          },
+          "id": {
+            "type": "string"
+          },
+          "on_change": {
+            "$ref": "#/$defs/action",
+            "description": ""
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "value": {
+            "$ref": "#/$defs/path",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "value"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "On or off, applied at once.",
+        "properties": {
+          "component": {
+            "const": "Switch"
+          },
+          "id": {
+            "type": "string"
+          },
+          "on_change": {
+            "$ref": "#/$defs/action",
+            "description": ""
+          },
+          "value": {
+            "$ref": "#/$defs/path",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "value"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "On or off in a form.",
+        "properties": {
+          "component": {
+            "const": "Checkbox"
+          },
+          "id": {
+            "type": "string"
+          },
+          "on_change": {
+            "$ref": "#/$defs/action",
+            "description": ""
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "value": {
+            "$ref": "#/$defs/path",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "text",
+          "value"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "One of a few choices.",
+        "properties": {
+          "choices": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "$ref": "#/$defs/dynamic"
+                            }
+                          ],
+                          "description": "Shown."
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "$ref": "#/$defs/dynamic"
+                            }
+                          ],
+                          "description": "Stored when chosen."
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "type": "object",
+                      "unevaluatedProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/dynamic"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "component": {
+            "const": "RadioGroup"
+          },
+          "id": {
+            "type": "string"
+          },
+          "on_change": {
+            "$ref": "#/$defs/action",
+            "description": ""
+          },
+          "value": {
+            "$ref": "#/$defs/path",
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "value",
+          "choices"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "properties": {
+          "component": {
+            "const": "ProgressIndicator"
+          },
+          "id": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1. Leave it out while the length is unknown."
+          }
+        },
+        "required": [
+          "id",
+          "component"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      {
+        "allOf": [
+          {
+            "$ref": "#/$defs/common"
+          }
+        ],
+        "description": "Give it a height.",
+        "properties": {
+          "component": {
+            "const": "Chart"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "line",
+                  "area",
+                  "bar"
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/dynamic"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Names along the x axis."
+          },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "color": {
+                          "anyOf": [
+                            {
+                              "description": "#rrggbb, #rrggbbaa or a theme color",
+                              "type": "string"
+                            },
+                            {
+                              "$ref": "#/$defs/dynamic"
+                            }
+                          ],
+                          "description": ""
+                        },
+                        "name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "$ref": "#/$defs/dynamic"
+                            }
+                          ],
+                          "description": "Shown in the legend."
+                        },
+                        "values": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/dynamic"
+                                  }
+                                ]
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "$ref": "#/$defs/dynamic"
+                            }
+                          ],
+                          "description": ""
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "values"
+                      ],
+                      "type": "object",
+                      "unevaluatedProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/dynamic"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "kind",
+          "series"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      }
+    ]
+  },
+  "type": "array"
+}

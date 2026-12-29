@@ -30,6 +30,8 @@ Example:
 {"id": "list", "component": "List", "weight": 1, "children": {"componentId": "row", "path": "/items"}},
 {"id": "row", "component": "Button", "text": {"@path": "name"}, "on_click": {"event": {"name": "order", "context": {"id": {"@path": "id"}}}}}]}}
 
+Components use app-local control unless marked [requires:...].
+
 ## Every component
 
   @accessibility?: {label?: text, description?: text} - Screen reader text.
@@ -72,7 +74,7 @@ List - Scrolls rows and builds only the visible ones. Give it a template.
 PageView - One child at a time, changed by swiping.
   children: [id] or template
   page: path to integer - Number of the page, from 0.
-Dialog - A window over the screen with one child.
+Dialog - A window over the screen with one child. [requires:ui.overlay]
   child: id
   open: path to bool - Whether it is shown. Closing it writes false.
 Text

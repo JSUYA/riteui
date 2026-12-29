@@ -43,8 +43,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 Before setup, `installed` can be `null`. Check that `setup` prints `Verified` followed by the `pinned` tag
-and `target` from `version`, e.g. `Verified engine-v0.1.0-r2 aarch64-apple-darwin` for
-[revision 2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2) on Apple Silicon.
+and `target` from `version`. Linux x86_64 installs [r3](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r3). Linux ARM64 and Apple Silicon install [r2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2). Use `./rite api` to see the API for your host.
 The top-level `"ok": true` in the doctor report means all checks passed.
 
 <details>
@@ -187,7 +186,7 @@ RiteUI lets agents **build screens, perform actions the app allows and verify th
 
 The app host handles authentication and user consent. The agent client chooses the model and task. Reserve the developer `--agent` interface for trusted local tools.
 
-**Requirements** — Delegation, revocation, component permission checks, `lease` and `present` require a separate Rust SDK with delegation support. The [engine currently installed by `./rite setup`](engine.lock.json) lacks these APIs.
+Delegation, revocation, component permission checks, `lease` and `present` require [engine r3](engine.lock.json). On Linux x86_64, run `./rite setup` and enable delegation in your app with `App::delegated_agent`. Check `capabilities` and `tools/list` for the actions available to each connection.
 
 [Compare agent modes](docs/agent-contracts.md#choosing-a-mode) · [Lamp control requests and results](docs/agent-contracts.md#verify-the-outcome-in-homi) · [Run and verify Homi and Open Cinema](samples/ai-native/README.md)
 
@@ -267,7 +266,7 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 
 [UI Gallery](samples/ui_gallery/) covers 33 components and six more examples. Select a name for the Rust example or an API for its [property definitions](app/llms.txt).
 
-[Input and selection](#input-and-selection) · [Text](#text) · [Layout](#layout) · [Lists and navigation](#lists-and-navigation) · [Alerts and dialogs](#alerts-and-dialogs) · [Images and graphics](#images-and-graphics) · [Media and platform integration](#media-and-platform-integration) · [Input events and motion](#input-events-and-motion) · [Shared properties](app/llms.txt#L518-L573)
+[Input and selection](#input-and-selection) · [Text](#text) · [Layout](#layout) · [Lists and navigation](#lists-and-navigation) · [Alerts and dialogs](#alerts-and-dialogs) · [Images and graphics](#images-and-graphics) · [Media and platform integration](#media-and-platform-integration) · [Input events and motion](#input-events-and-motion) · [Shared properties](app/llms.txt#L520-L575)
 
 ### Input and selection
 
@@ -278,7 +277,7 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | [Switch](samples/ui_gallery/src/demos/controls.rs#L34-L57) | <img src="docs/images/components/switch.png" width="240" alt="Notifications turned on"> | [`Switch { value: on }`](app/llms.txt#L370-L377) |
 | [Checkbox](samples/ui_gallery/src/demos/controls.rs#L91-L113) | <img src="docs/images/components/checkbox.png" width="240" alt="Two checkboxes with only News selected"> | [`Checkbox { text: "News", value: news }`](app/llms.txt#L162-L169) |
 | [Radio button](samples/ui_gallery/src/demos/controls.rs#L115-L138) | <img src="docs/images/components/radio.png" width="240" alt="Morning selected instead of Afternoon"> | [`Radio { value: selected, on_select }`](app/llms.txt#L334-L339) |
-| [Radio group](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="Medium selected from three text sizes"> | [`RadioGroup { value: size, options }`](app/llms.txt#L484-L492) |
+| [Radio group](samples/ui_gallery/src/demos/controls.rs#L140-L157) | <img src="docs/images/components/radio-group.png" width="240" alt="Medium selected from three text sizes"> | [`RadioGroup { value: size, options }`](app/llms.txt#L486-L494) |
 | [Progress bar](samples/ui_gallery/src/demos/controls.rs#L159-L212) | <img src="docs/images/components/progress-indicator.png" width="240" alt="Progress bar at 50%"> | [`ProgressIndicator { value: 0.5 }`](app/llms.txt#L322-L332) |
 
 ### Text
@@ -307,10 +306,10 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | --- | :---: | --- |
 | [Virtualized list](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="List scrolled to item 500 of 1,000"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
 | [Grid list](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="Numbered tiles in three columns"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
-| [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L504-L507) |
+| [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L506-L509) |
 | [Scroll view](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="Vertical scrollbar and the first four items"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
 | [Page viewer](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="PageView showing the second landscape and the 2 / 3 counter"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
-| [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L494-L502) |
+| [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
 
 ### Alerts and dialogs
 
@@ -318,7 +317,7 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | --- | :---: | --- |
 | [Dialog](samples/ui_gallery/src/demos/feedback.rs#L4-L50) | <img src="docs/images/components/dialog.png" width="240" alt="Choice between purple and green"> | [`Dialog { header, child: choices }`](app/llms.txt#L178-L190) |
 | [Alert dialog](samples/ui_gallery/src/demos/feedback.rs#L52-L88) | <img src="docs/images/components/alert-dialog.png" width="240" alt="Prompt to save changes"> | [`AlertDialog { title, message }`](app/llms.txt#L79-L92) |
-| [Toast](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="Confirmation that changes were saved"> | [`Toast::show("Saved")`](app/llms.txt#L509-L516) |
+| [Toast](samples/ui_gallery/src/demos/feedback.rs#L90-L98) | <img src="docs/images/components/toast.png" width="240" alt="Confirmation that changes were saved"> | [`Toast::show("Saved")`](app/llms.txt#L511-L518) |
 
 ### Images and graphics
 
@@ -337,8 +336,8 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | Name | Preview | API |
 | --- | :---: | --- |
 | [Media surface](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/media-surface.png" width="240" alt="Yellow ball in a frame supplied by the app"> | [`MediaSurface { source }`](app/llms.txt#L290-L297) |
-| [Video player](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="Local player with a Lottie preview"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L460) |
-| [Web view](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="Button in local HTML rendered by WebKit"> | [`WebView { html }`](app/llms.txt#L462-L482) |
+| [Video player](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/video-player.png" width="240" alt="Local player with a Lottie preview"> | [`VideoPlayer { source, playback }`](app/llms.txt#L453-L462) |
+| [Web view](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/web-view.png" width="240" alt="Button in local HTML rendered by WebKit"> | [`WebView { html }`](app/llms.txt#L464-L484) |
 | [App widget](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/app-widget.png" width="240" alt="Local widget after switching landscapes"> | [`AppWidget { app_id, widget_id, content, size, period }`](app/llms.txt#L116-L124) |
 | [OpenGL surface](samples/ui_gallery/src/demos/platform.rs) | <img src="docs/images/components/gl-surface.png" width="240" alt="Counts of GL render requests and callbacks"> | [`GlSurface { callbacks }`](app/llms.txt#L200-L206) |
 
@@ -346,6 +345,6 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 
 | Name | Preview | API |
 | --- | :---: | --- |
-| [Pointer and keyboard](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="Input area with a different background on hover"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L549-L553) |
-| [Drag and drop](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="Draggable RiteUI tile and its drop target"> | [`draggable, on_drop`](app/llms.txt#L558-L559) |
-| [State animation](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="Shape partway through a change in size and color"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L739-L746) |
+| [Pointer and keyboard](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="Input area with a different background on hover"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
+| [Drag and drop](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="Draggable RiteUI tile and its drop target"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
+| [State animation](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="Shape partway through a change in size and color"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |

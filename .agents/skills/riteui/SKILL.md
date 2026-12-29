@@ -16,7 +16,7 @@ In another checkout use the path to the RiteUI SDK's
 
 ## Rust apps
 
-- Read the generated `app/llms.txt` in the SDK. `./rite api` lists its sections.
+- Use `./rite api` to list the sections for this host and `./rite api TOPIC` to read them.
   Query `./rite api Rules Button "Every component"` for the relevant contracts.
   Choose one complete set of required properties. Use only names from this API.
 - For a new app, `./rite new my-app` creates the Cargo project, local skill links and a
