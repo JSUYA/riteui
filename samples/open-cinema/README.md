@@ -27,25 +27,47 @@ To run a release build in full screen, use the following command.
 cargo run --locked --release -- --fullscreen
 ```
 
-## Tizen emulator
+## Build and run on Tizen
 
-[Tizen MM Player](src/player/tizen.rs) decodes MP4 and MPEG-TS. Its callback converts packed I420 or NV12 to RGBA. The UI thread submits the latest frame to `MediaSurface`. The emulator needs no FFmpeg. Both HLS entries below use `bunny.ts` directly on Tizen. Live starts at the current wall-clock offset and loops every 28 seconds.
+[Tizen MM Player](src/player/tizen.rs) decodes MP4 and MPEG-TS. Its callback converts packed I420 or NV12 to RGBA in pure Rust (zero `libSDL2` dependency), and the UI thread submits the latest frame to `MediaSurface`. Tizen needs no FFmpeg. Both HLS entries below use `bunny.ts` directly on Tizen. Live starts at the current wall-clock offset and loops every 28 seconds.
 
-On x86-64 Linux, set `TIZEN_SDK` to the Tizen 10 SDK directory, `TIZEN_SIGN_PROFILE` to an existing profile and `TIZEN_PACKAGE` to the path of riteui-engine's `runtime/tests/tizen_package.py` with `cfg(tizen)` support. Run these commands from any sample directory to build and install a signed TPK.
+Tizen packaging files live in [`tizen/`](tizen/):
+
+- [`tizen/tizen-manifest.xml`](tizen/tizen-manifest.xml) — package ID (`org.riteui.opencinema`), executable (`open-cinema`), label, and launcher icon
+- [`tizen/project_def.prop`](tizen/project_def.prop) — default target configuration (`ARCH`, `API_VERSION`, `PROFILE`)
+- [`tizen/shared/res/ic_launcher.png`](tizen/shared/res/ic_launcher.png) — homescreen launcher icon
+- [`tizen/.gitignore`](tizen/.gitignore) — ignores staging and generated `.tpk` artifacts under `tizen/build/`
+
+Prerequisites on Linux x86-64:
+
+- Tizen SDK (set `TIZEN_SDK` if not installed under `~/tizen-studio` or `~/.tizen-extension-platform/server/sdktools/data`) and an active certificate signing profile
+- Rust cross-compilation target for your device (`rustup target add aarch64-unknown-linux-gnu` for 64-bit ARM, `armv7-unknown-linux-gnueabi` for 32-bit ARM, or `x86_64-unknown-linux-gnu` for the emulator)
+- RiteUI engine source checkout next to this repository (or set `RITEUI_ENGINE_DIR`)
+
+Run from `samples/open-cinema`:
 
 ```sh
-mkdir -p target
-out=$(mktemp -d target/tizen-XXXXXX)
-mkdir "$out/res"
-cp tizen-manifest.xml "$out/"
-cp -R assets "$out/res/"
-if test -f ASSETS.md; then cp ASSETS.md "$out/res/"; fi
-python3 "$TIZEN_PACKAGE" "$TIZEN_SDK" "$out" --sign "$TIZEN_SIGN_PROFILE" \
-  --cargo-manifest Cargo.toml --tizen-manifest "$out/tizen-manifest.xml" --target-dir target/tizen
-sdb install "$out"/*.tpk
+# Build and sign a TPK (output: tizen/build/org.riteui.opencinema-arm64.tpk)
+./rite build -d tizen
+
+# Build, install, and launch on a connected Tizen device or emulator
+./rite run -d tizen
+
+# Target specific architectures, API versions, profiles, or devices
+./rite build -d tizen --arch arm64 --api 11.0 --sign platform
+./rite build -d tizen --arch arm --api 10.0 --profile common
+./rite build -d tizen --arch x86_64 --api 10.0
+./rite run -d tizen -s <device-serial>
 ```
 
-Launch Open Cinema with `sdb shell app_launcher -s org.riteui.opencinema`.
+To install and launch an already-built TPK manually:
+
+```sh
+sdb install tizen/build/org.riteui.opencinema-arm64.tpk
+sdb shell app_launcher -s org.riteui.opencinema
+```
+
+Tizen builds use the native non-SDL backend (`libtizen-core-wl` on Tizen 11+, `libecore_wl2` on Tizen 10, direct EGL/GLES2). Pressing the system taskbar Back button (`XF86Back`) or `Escape` closes the player, leaves the detail page, returns to the Home tab, and exits cleanly when already on Home.
 
 ## Try it
 

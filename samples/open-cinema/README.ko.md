@@ -25,25 +25,47 @@ Tizen에서는 에뮬레이터의 전체 화면으로 실행합니다. 1920×108
 cargo run --locked --release -- --fullscreen
 ```
 
-## Tizen 에뮬레이터
+## Tizen 빌드 및 실행
 
-[Tizen MM Player](src/player/tizen.rs)가 MP4와 MPEG-TS를 디코딩합니다. 프레임 콜백에서 패딩 없는 I420 또는 NV12를 RGBA로 변환하고 UI 스레드에서 최신 프레임을 `MediaSurface`에 전달합니다. 에뮬레이터에는 FFmpeg가 필요 없습니다. 아래 표의 HLS 두 항목은 Tizen에서 `bunny.ts`를 직접 엽니다. 라이브는 현재 시각에 맞춰 시작하고 28초마다 반복합니다.
+[Tizen MM Player](src/player/tizen.rs)가 MP4와 MPEG-TS를 디코딩합니다. 프레임 콜백에서 `libSDL2` 없이 순수 Rust로 패딩 없는 I420/NV12를 RGBA로 변환하고 UI 스레드에서 최신 프레임을 `MediaSurface`에 전달합니다. Tizen에서는 FFmpeg가 필요 없습니다. 아래 표의 HLS 두 항목은 Tizen에서 `bunny.ts`를 직접 엽니다. 라이브는 현재 시각에 맞춰 시작하고 28초마다 반복합니다.
 
-Linux x86-64에서 Tizen 10 SDK, 서명 프로필, `cfg(tizen)`을 지정하는 riteui-engine의 `runtime/tests/tizen_package.py` 경로를 각각 `TIZEN_SDK`, `TIZEN_SIGN_PROFILE`, `TIZEN_PACKAGE`로 설정합니다. 각 샘플 폴더에서 다음 명령으로 소스 변경 없이 서명한 TPK를 만듭니다.
+Tizen 패키징에 필요한 파일은 [`tizen/`](tizen/) 아래에 있습니다.
+
+- [`tizen/tizen-manifest.xml`](tizen/tizen-manifest.xml) — 패키지 ID(`org.riteui.opencinema`), 실행 파일(`open-cinema`), 앱 이름, 런처 아이콘 설정
+- [`tizen/project_def.prop`](tizen/project_def.prop) — 기본 타깃 설정(`ARCH`, `API_VERSION`, `PROFILE`)
+- [`tizen/shared/res/ic_launcher.png`](tizen/shared/res/ic_launcher.png) — 홈스크린 앱 아이콘
+- [`tizen/.gitignore`](tizen/.gitignore) — `tizen/build/`의 중간 파일과 생성된 `.tpk` 제외
+
+Linux x86-64 사전 준비:
+
+- Tizen SDK(`~/tizen-studio` 또는 `~/.tizen-extension-platform/server/sdktools/data` 외 경로에 설치한 경우 `TIZEN_SDK` 설정) 및 서명 프로필
+- 대상 아키텍처용 Rust 타깃(`rustup target add aarch64-unknown-linux-gnu`, 32비트 ARM은 `armv7-unknown-linux-gnueabi`, 에뮬레이터는 `x86_64-unknown-linux-gnu`)
+- 형제 경로의 RiteUI 엔진 소스 체크아웃(또는 `RITEUI_ENGINE_DIR` 설정)
+
+`samples/open-cinema`에서 실행합니다.
 
 ```sh
-mkdir -p target
-out=$(mktemp -d target/tizen-XXXXXX)
-mkdir "$out/res"
-cp tizen-manifest.xml "$out/"
-cp -R assets "$out/res/"
-if test -f ASSETS.md; then cp ASSETS.md "$out/res/"; fi
-python3 "$TIZEN_PACKAGE" "$TIZEN_SDK" "$out" --sign "$TIZEN_SIGN_PROFILE" \
-  --cargo-manifest Cargo.toml --tizen-manifest "$out/tizen-manifest.xml" --target-dir target/tizen
-sdb install "$out"/*.tpk
+# TPK 빌드 및 서명 (출력: tizen/build/org.riteui.opencinema-arm64.tpk)
+./rite build -d tizen
+
+# 연결된 Tizen 기기·에뮬레이터에 빌드·설치·실행
+./rite run -d tizen
+
+# 아키텍처, API 버전, 프로필, 서명, 기기 시리얼 지정 예시
+./rite build -d tizen --arch arm64 --api 11.0 --sign platform
+./rite build -d tizen --arch arm --api 10.0 --profile common
+./rite build -d tizen --arch x86_64 --api 10.0
+./rite run -d tizen -s <device-serial>
 ```
 
-오픈 시네마는 `sdb shell app_launcher -s org.riteui.opencinema`로 실행합니다.
+생성된 TPK를 수동으로 설치하고 실행하려면 다음 명령을 사용합니다.
+
+```sh
+sdb install tizen/build/org.riteui.opencinema-arm64.tpk
+sdb shell app_launcher -s org.riteui.opencinema
+```
+
+Tizen 빌드는 `libSDL2`를 사용하지 않는 네이티브 백엔드(Tizen 11+ `libtizen-core-wl`, Tizen 10 `libecore_wl2`, 직접 EGL/GLES2)로 동작하며, 시스템 태스크바 Back(`XF86Back`) 또는 `Escape` 키를 누르면 재생 종료 → 상세 화면 닫기 → 홈 탭 복귀 순으로 이동하고 홈 화면에서 앱을 정상 종료합니다.
 
 ## 직접 해 보기
 

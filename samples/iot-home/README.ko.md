@@ -27,6 +27,46 @@ cargo run --locked --release -- --fullscreen
 
 실행 파일을 다른 곳으로 옮길 때는 [assets/](assets/)도 그 옆에 복사합니다. [이미지와 애니메이션 출처](ASSETS.ko.md)
 
+## Tizen 빌드 및 실행
+
+Tizen 패키징에 필요한 파일은 [`tizen/`](tizen/) 아래에 있습니다.
+
+- [`tizen/tizen-manifest.xml`](tizen/tizen-manifest.xml) — 패키지 ID(`org.riteui.iothome`), 실행 파일(`iot-home`), 앱 이름, 런처 아이콘 설정
+- [`tizen/project_def.prop`](tizen/project_def.prop) — 기본 타깃 설정(`ARCH`, `API_VERSION`, `PROFILE`)
+- [`tizen/shared/res/ic_launcher.png`](tizen/shared/res/ic_launcher.png) — 홈스크린 앱 아이콘
+- [`tizen/.gitignore`](tizen/.gitignore) — `tizen/build/`의 중간 파일과 생성된 `.tpk` 제외
+
+Linux x86-64 사전 준비:
+
+- Tizen SDK(`~/tizen-studio` 또는 `~/.tizen-extension-platform/server/sdktools/data` 외 경로에 설치한 경우 `TIZEN_SDK` 설정) 및 서명 프로필
+- 대상 아키텍처용 Rust 타깃(`rustup target add aarch64-unknown-linux-gnu`, 32비트 ARM은 `armv7-unknown-linux-gnueabi`, 에뮬레이터는 `x86_64-unknown-linux-gnu`)
+- 형제 경로의 RiteUI 엔진 소스 체크아웃(또는 `RITEUI_ENGINE_DIR` 설정)
+
+`samples/iot-home`에서 실행합니다.
+
+```sh
+# TPK 빌드 및 서명 (출력: tizen/build/org.riteui.iothome-arm64.tpk)
+./rite build -d tizen
+
+# 연결된 Tizen 기기·에뮬레이터에 빌드·설치·실행
+./rite run -d tizen
+
+# 아키텍처, API 버전, 프로필, 서명, 기기 시리얼 지정 예시
+./rite build -d tizen --arch arm64 --api 11.0 --sign platform
+./rite build -d tizen --arch arm --api 10.0 --profile common
+./rite build -d tizen --arch x86_64 --api 10.0
+./rite run -d tizen -s <device-serial>
+```
+
+생성된 TPK를 수동으로 설치하고 실행하려면 다음 명령을 사용합니다.
+
+```sh
+sdb install tizen/build/org.riteui.iothome-arm64.tpk
+sdb shell app_launcher -s org.riteui.iothome
+```
+
+Tizen 빌드는 `libSDL2`를 사용하지 않는 네이티브 백엔드(Tizen 11+ `libtizen-core-wl`, Tizen 10 `libecore_wl2`, 직접 EGL/GLES2)로 동작하며, 시스템 태스크바 Back(`XF86Back`)과 `Escape` 키로 하위 `NavigationStack` 화면에서 뒤로 이동하거나 홈 화면에서 앱을 정상 종료합니다.
+
 ## 직접 해 보기
 
 | 조작 | 확인할 결과 |
