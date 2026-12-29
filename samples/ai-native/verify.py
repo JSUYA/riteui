@@ -69,13 +69,19 @@ def exercise(app, role, options):
         for tool in ("act", "observe", "tree", "screenshot", "lease"):
             assert "window" in schemas[tool].get("properties", {}), tool
         assert "press" not in schemas["act"]["properties"]["steps"]["items"]["properties"]
-        assert {"present", "lease", "tree", "act", "diff"} <= tools and "reload" not in tools
+        assert {"present", "lease", "tree", "act", "diff"} <= tools
+        assert tools.isdisjoint({"reload", "check", "profile", "timeline"})
+        call("profile", "permission_denied", steps=[])
         assert ("render" in tools) == home
         assert set(call("capabilities")["tools"]) == tools
         call("act", "invalid_principal", caller="user", steps=[{"click": "next"}])
         call("act", "permission_denied", steps=[{"press": {"x": 10, "y": 10}}])
         if home:
             call("act", "confirmation_required", steps=[{"click": "power-7"}])
+            # A visible switch tests denial independently of the lock's policy response.
+            assert node("power-2", primary=True)["checked"]
+            call("act", "permission_denied", steps=[{"click": "power-2"}])
+            assert node("power-2", primary=True)["checked"]
 
         if options.pip_only:
             call("observe")
@@ -102,7 +108,9 @@ def exercise(app, role, options):
             if home:
                 if first:
                     expect("lamp-status", "켜짐")
+                    assert node("power-1", primary=True)["checked"]
                     click("lamp-toggle")
+                    call("act", steps=[{"expect": {"id": "power-1", "checked": False}}])
                     call("act", "permission_denied", window=window, steps=[{"click": "revoke"}])
                     note = dict(id="note", property="data", path="/text")
                     call("lease", **note, value="임시 제안", ttlMs=5000)
@@ -125,8 +133,12 @@ def exercise(app, role, options):
                     expect("now-playing", "신텔")
                     second = call("present", role=role, action="open")["window"]
                     assert second != window
+                    call("present", "presentation_limit", role=role, action="open")
                     call("present", "window_required", role=role, action="close")
                     call("act", window=second, steps=[{"expect": {"id": "now-playing", "name": "강철의 눈물"}}])
+                    call("snapshot", window=window, id="picture")
+                    expect_motion({"window": second})
+                    assert call("diff", window=window, id="picture")["comparison"]["changedPixels"] == 0
                     expect("toggle", "계속 재생")
                     call("present", role=role, action="close", window=second)
                     call("tree", "unknown_window", window=second)

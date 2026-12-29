@@ -15,7 +15,7 @@
 
 RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Describe screens with `ui!` and use `./rite` to test interactions and inspect rendered output.
 
-[Engine setup](#engine-setup) · [Quick start](#quick-start) · [Samples](#samples) · [Architecture](#architecture) · [AI agents](#building-riteui-apps-with-ai-agents) · [Components](#components)
+[Engine setup](#engine-setup) · [Quick start](#quick-start) · [Agentic UI](#agentic-ui) · [Samples](#samples) · [Architecture](#architecture) · [AI agents](#building-riteui-apps-with-ai-agents) · [Components](#components)
 
 ## Engine setup
 
@@ -167,6 +167,23 @@ fn view(&self, cx: &Context) -> impl View {
 }
 ```
 
+## Agentic UI
+
+With RiteUI, agents can **read UI state, act and verify the outcome** over MCP. During development, the same steps can become a regression test. In v3, a running app can delegate selected actions. For example, in the Homi demo an agent can click the lamp button in the assistant window, then check that `power-1` on the dashboard went from `checked: true` to `false`.
+
+| Task | What the agent can do | Availability |
+| --- | --- | --- |
+| Build and revise a screen | Update components and data with A2UI messages without compiling Rust. Use field paths and hints to fix invalid properties. | Current SDK · `./rite mcp` |
+| Replay an interaction | Find IDs and accessible state with `tree`. Check preconditions and outcomes with `expect` in `act`. Reuse the same steps in the CLI and CI. | Current SDK · [counter example](docs/agent-contracts.md#a-reproducible-workflow) |
+| Verify what changed on screen | Test pointer hits, compare pixels with `snapshot` and `diff`, sample transitions with `timeline` and measure work with `profile`. | Current SDK · rendering mode |
+| Delegate selected actions in a running app | The host sets permissions and an expiry per connection. Homi allows lamp control and returns `confirmation_required` for a door lock request. | v3 preview · `--delegated` demos |
+| Suggest a change while the user edits | Show a temporary note with `lease`. Releasing the suggestion reveals the user's latest edit. | v3 preview · Homi |
+| Keep separate tasks open | Open app-defined windows with `present` and address them by ID. In Open Cinema, keep one video paused while playing another in a second picture-in-picture (PiP) window. | v3 preview · Open Cinema |
+
+**Availability** — `./rite setup` currently installs the [r2 engine](engine.lock.json). Delegation requires a separate Rust SDK with a matching v3 engine and component catalog. The agent client chooses the model and task. The app host handles authentication and user consent. Reserve the developer `--agent` interface for trusted local tools.
+
+[Compare agent modes](docs/agent-contracts.md#choosing-a-mode) · [Lamp control requests and results](docs/agent-contracts.md#verify-the-outcome-in-homi) · [Run and verify Homi and Open Cinema](samples/ai-native/README.md)
+
 ## Building RiteUI apps with AI agents
 
 `./rite new` links the [RiteUI skill](.agents/skills/riteui/SKILL.md) into `.agents` and `.claude`. Any agent with shell access can also drive the app through the CLI and read the JSON results.
@@ -181,6 +198,8 @@ fn view(&self, cx: &Context) -> impl View {
 | Inspect one element after an interaction | `./rite inspect --id count --steps steps.json --json` |
 | Capture just the button | `./rite screenshot --id add --output target/add.png` |
 | Profile individual components | `./rite profile --steps steps.json --components --json` |
+
+In the [quick start](#quick-start) counter, changing only the final expectation to `"2"` returns `expectation_failed` with `failedStep: 3`, `expected: "2"` and `actual: "1"`. Change `*n += 1` to `*n += 2` in the callback and rerun the check. The `act` result now reports `completed: 3` and `expectations: 2`.
 
 ### How error messages guide the next edit
 

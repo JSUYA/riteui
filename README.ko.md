@@ -15,7 +15,7 @@
 
 RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레임워크**입니다. `ui!`로 화면을 선언하고 `./rite`로 입력과 렌더링 결과를 검증합니다.
 
-[엔진 설치](#엔진-설치) · [빠른 실행](#빠른-실행) · [샘플](#샘플) · [아키텍처](#아키텍처) · [AI 에이전트](#ai-에이전트로-riteui-앱-만들기) · [컴포넌트](#지원-컴포넌트)
+[엔진 설치](#엔진-설치) · [빠른 실행](#빠른-실행) · [Agentic UI](#agentic-ui) · [샘플](#샘플) · [아키텍처](#아키텍처) · [AI 에이전트](#ai-에이전트로-riteui-앱-만들기) · [컴포넌트](#지원-컴포넌트)
 
 ## 엔진 설치
 
@@ -165,6 +165,23 @@ fn view(&self, cx: &Context) -> impl View {
 }
 ```
 
+## Agentic UI
+
+RiteUI에서 에이전트는 MCP로 **화면 상태를 읽고, 조작하고, 결과를 검증**할 수 있습니다. 개발 중에는 같은 조작을 회귀 테스트로 남길 수 있습니다. v3에서는 실행 중인 앱이 에이전트에게 특정 동작만 맡길 수 있습니다. 예를 들어 Homi 데모에서 보조 창의 조명 버튼을 누른 뒤 기본 창의 `power-1`이 `checked: true`에서 `false`로 바뀌었는지 확인합니다.
+
+| 할 일 | RiteUI가 제공하는 기능 | 사용 조건 |
+| --- | --- | --- |
+| 화면을 만들고 수정하기 | Rust를 빌드하지 않고 A2UI 메시지로 화면과 데이터를 갱신합니다. 잘못된 속성이 있으면 오류 경로와 수정 힌트를 받습니다. | 현재 SDK · `./rite mcp` |
+| 사용자 동작 재현하기 | `tree`로 ID와 접근성 상태를 읽고 `act`에서 조작 전후를 `expect`로 검사합니다. 같은 단계를 CLI와 CI에서 재사용합니다. | 현재 SDK · [카운터 예제](docs/agent-contracts.ko.md#재현-가능한-작업-순서) |
+| 화면 변화 검증하기 | 포인터가 실제로 닿는 대상, `snapshot`과 `diff`의 픽셀 차이, `timeline`의 전환 과정, `profile`의 처리 시간을 확인합니다. | 현재 SDK · 렌더링 모드 |
+| 앱 조작 권한 제한하기 | 앱이 연결마다 권한과 만료 시각을 정합니다. Homi는 조명 제어를 허용하고 도어록 요청에는 `confirmation_required`를 반환합니다. | v3 미리보기 · `--delegated` 데모 |
+| 사용자 편집을 유지하며 제안하기 | `lease`로 메모를 잠시 제안합니다. 제안을 해제하면 사용자가 그동안 입력한 값이 남습니다. | v3 미리보기 · Homi |
+| 여러 창을 독립적으로 제어하기 | `present`로 앱이 등록한 보조 창을 열고 ID로 구분합니다. 오픈 시네마에서 첫 영상을 멈춘 채 두 번째 작은 재생 창(PiP)에서 다른 작품을 재생할 수 있습니다. | v3 미리보기 · 오픈 시네마 |
+
+**설치 범위** — `./rite setup`은 현재 [r2 엔진](engine.lock.json)을 설치합니다. 위임 기능에는 v3 엔진과 컴포넌트 카탈로그가 서로 맞는 별도 Rust SDK가 필요합니다. 에이전트 클라이언트가 모델과 작업을 선택하고, 앱 호스트가 호출자 인증과 사용자 승인 절차를 담당합니다. 개발용 `--agent`는 신뢰하는 로컬 도구에만 허용하세요.
+
+[실행 모드 비교](docs/agent-contracts.ko.md#실행-모드-선택) · [조명 제어 요청과 응답](docs/agent-contracts.ko.md#homi에서-결과까지-확인하기) · [Homi와 오픈 시네마 실행 및 검증](samples/ai-native/README.ko.md)
+
 ## AI 에이전트로 RiteUI 앱 만들기
 
 `./rite new`는 [RiteUI 스킬](.agents/skills/riteui/SKILL.md)을 `.agents`와 `.claude`에 연결합니다. 스킬 없이도 CLI로 앱을 조작하고 JSON으로 결과를 받을 수 있습니다.
@@ -179,6 +196,8 @@ fn view(&self, cx: &Context) -> impl View {
 | 조작 후 요소 하나만 검사 | `./rite inspect --id count --steps steps.json --json` |
 | 버튼 영역 캡처 | `./rite screenshot --id add --output target/add.png` |
 | 컴포넌트별 성능 측정 | `./rite profile --steps steps.json --components --json` |
+
+[빠른 실행](#빠른-실행)의 카운터에서 마지막 기대값만 `"2"`로 바꾸면 `expectation_failed`와 함께 `failedStep: 3`, `expected: "2"`, `actual: "1"`이 반환됩니다. 콜백의 `*n += 1`을 `*n += 2`로 고치고 같은 검사를 실행하면 `act` 결과가 `completed: 3`, `expectations: 2`가 됩니다.
 
 ### 오류 메시지에 담긴 수정 가이드
 
