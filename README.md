@@ -144,6 +144,13 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
   </tr>
 </table>
 
+### Widget sets
+
+The [components below](#components) form the default Rust widget set. The
+[Ink sample](samples/widget-sets/) adds a Cargo library, three control styles and a badge.
+Build it with the corresponding shared engine and run `./rite catalog --app "$app" --json`
+to see the active A2UI contracts and changes.
+
 ## Architecture
 
 ![Rust apps and the MCP host use the app framework. Its test harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)

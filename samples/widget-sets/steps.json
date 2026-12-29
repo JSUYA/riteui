@@ -1,0 +1,10 @@
+{"steps":[
+  {"expect":{"id":"reminder","checked":true}},
+  {"click":"reminder"},
+  {"expect":{"id":"reminder","checked":false}},
+  {"click":"save"},
+  {"expect":{"id":"status","name":"Saved"}},
+  {"click":"reminder"},
+  {"expect":{"id":"reminder","checked":true}},
+  {"expect":{"id":"status","present":false}}
+]}

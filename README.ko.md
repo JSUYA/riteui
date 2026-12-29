@@ -143,6 +143,13 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
   </tr>
 </table>
 
+### 위젯 세트
+
+아래 [지원 컴포넌트](#지원-컴포넌트)가 기본 Rust 위젯 세트입니다.
+[Ink 샘플](samples/widget-sets/README.ko.md)은 별도 Cargo 라이브러리로 세 가지 컨트롤의
+스타일을 바꾸고 배지를 추가합니다. 해당 공유 엔진으로 빌드한 뒤
+`./rite catalog --app "$app" --json`으로 앱의 A2UI 계약과 변경 내용을 조회할 수 있습니다.
+
 ## 아키텍처
 
 ![Rust 앱과 MCP 호스트는 앱 프레임워크를 사용합니다. 앱의 Harness와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
