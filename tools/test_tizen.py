@@ -4,10 +4,29 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tizen import build_tpk, find_rootstrap, scaffold
+from tizen import build_tpk, check_engine_loader, find_rootstrap, scaffold
 
 
 class CoreWaylandTests(unittest.TestCase):
+    @patch("tizen.subprocess.check_output")
+    def test_packed_engine_requires_target_loader_support(self, elf):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            engine = root / "libriteui-demo.so"
+            elf.return_value = b"(RELA)"
+            check_engine_loader(engine, root, "lib64")
+            elf.return_value = b"(RELR)"
+            with self.assertRaisesRegex(ValueError, "GLIBC_ABI_DT_RELR"):
+                check_engine_loader(engine, root, "lib64")
+            libc = root / "lib64/libc.so.6"
+            libc.parent.mkdir()
+            libc.touch()
+            elf.side_effect = [b"(RELR)", b"GLIBC_2.31", b"(RELR)", b"GLIBC_ABI_DT_RELR"]
+            with self.assertRaisesRegex(ValueError, "GLIBC_ABI_DT_RELR"):
+                check_engine_loader(engine, root, "lib64")
+            check_engine_loader(engine, root, "lib64")
+            self.assertEqual(elf.call_args.args[0][-1], libc)
+
     def test_legacy_templates_are_rejected_before_writing(self):
         with TemporaryDirectory() as directory:
             app = Path(directory)
@@ -53,6 +72,7 @@ class PackagingTests(unittest.TestCase):
                   patch("tizen.find_gcc", return_value=app / "gcc"),
                   patch("tizen.find_engine_app", return_value=app / "app"),
                   patch("tizen.shared.engine", return_value=(app, libs)),
+                  patch("tizen.check_engine_loader") as loader,
                   patch("tizen.shared.check_binary", return_value=set()),
                   patch("tizen.subprocess.run") as run):
                 paths = {}
@@ -61,6 +81,7 @@ class PackagingTests(unittest.TestCase):
                     paths[mode] = path
                     self.assertEqual("-Cprefer-dynamic" in run.call_args.args[0], mode != "static")
                     self.assertEqual("RITEUI_SHARED_SDK" in run.call_args.kwargs["env"], mode != "static")
+                self.assertEqual(loader.call_count, 2)
             self.assertEqual(len(set(paths.values())), 3)
             for mode, path in paths.items():
                 with ZipFile(path) as package:

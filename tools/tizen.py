@@ -209,6 +209,18 @@ def find_rootstrap(sdk: Path, api: str, device_kind: str) -> Path:
     return root
 
 
+def check_engine_loader(engine: Path, rootstrap: Path, libdir: str) -> None:
+    """A prebuilt export can target a newer loader than the app's SDK."""
+    dynamic = subprocess.check_output(["readelf", "-Wd", engine])
+    if b"(RELR)" not in dynamic:
+        return
+    for base in (rootstrap, rootstrap / "usr"):
+        libc = base / libdir / "libc.so.6"
+        if libc.is_file() and b"GLIBC_ABI_DT_RELR" in subprocess.check_output(["readelf", "-WV", libc]):
+            return
+    raise ValueError(f"{engine.name} requires GLIBC_ABI_DT_RELR. Rebuild the engine with {rootstrap}")
+
+
 def find_gcc(sdk: Path, triple: str) -> Path:
     for ver in ("14.2", "9.2"):
         cand = sdk / f"tools/{triple}-gcc-{ver}/bin/{triple}-gcc"
@@ -307,6 +319,7 @@ def build_tpk(
         cache = (target_dir or SDK_ROOT / "target/tizen").resolve() / "shared"
         root, libs = shared.engine(engine_override, "tizen", rust_target, cache, configs=configs,
                                    links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
+        check_engine_loader(libs[0], rootstrap, libdir)
         env["RITEUI_SHARED_SDK"] = str(root)
     features = "gles" if not extra_features else f"gles,{extra_features}"
     cmd = [
