@@ -94,7 +94,7 @@ cd ../rite-start
 
 ### 공유 엔진으로 앱 빌드
 
-Rust stable, `binutils`, `patchelf`를 준비하고 SDK 루트에서 실행합니다. `--engine`에는 엔진 소스 경로나 같은 대상용으로 빌드한 `shared SDK` 디렉터리를 지정하세요.
+Rust stable과 GNU `binutils`를 준비하고 SDK 루트에서 실행합니다. `--engine`에는 엔진 소스 경로나 같은 대상용으로 빌드한 `shared SDK` 디렉터리를 지정하세요.
 
 ```sh
 ./rite build -d linux samples/iot-home --engine ../riteui-engine

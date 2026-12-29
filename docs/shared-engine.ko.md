@@ -15,7 +15,6 @@
 
 공유 빌드에는 신뢰할 수 있는 **대상별 공유 SDK**와 동일한 `rustc +stable -vV`, GNU binutils가 필요하다.
 공유 SDK는 `shared.json`, `rust/`, `lib/`로 구성된다. 일반 `./rite setup`의 데스크톱 엔진과 별도다.
-엔진 소스에서 직접 만들 때는 `patchelf`도 설치한다. Ubuntu에서는 `sudo apt install patchelf binutils`로 준비할 수 있다.
 Tizen은 Tizen 11 Core Wayland, AppFW, IMF, GLib, EGL/GLES가 포함된 대상 rootstrap과 SDK GCC, 해당 Rust 타깃이 필요하다.
 Open Cinema는 Tizen에서 미디어 재생·미디어 도구·TBM 라이브러리를, Linux에서 FFmpeg를 사용한다.
 
@@ -48,6 +47,25 @@ python3 tools/check_shared_apps.py target/linux/packages "$RITEUI_ENGINE_DIR"
 
 Linux 패키지는 `target/linux/packages/<mode>/<app>/`에 생성된다. `--target-dir`로 출력 루트를 바꿀 수 있다.
 샘플의 `bin/assets/`도 함께 배포한다.
+
+## 공유 엔진과 앱 용량 확인
+
+Linux 검사는 세 샘플의 `steps.json`을 MCP로 실행하고, 엔진과 Rust 표준 라이브러리 각각의 파일 경로와 inode를 확인한다.
+Tizen에서는 같은 아키텍처·링크 방식으로 빌드한 TPK를 앱당 하나씩 한 디렉터리에 모은다.
+아래 명령은 앱의 런타임 의존성과 검색 경로, 동봉 라이브러리 해시를 검사하고 바이트 단위로 결과를 출력한다.
+
+```sh
+python3 tools/check_shared_apps.py /path/to/platform-tpks /path/to/tizen-export --tizen platform
+python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --tizen shared
+```
+
+`executables_and_runtime`은 앱 실행 파일과 엔진·표준 라이브러리의 합이다. `platform`은 한 벌, `shared`는 앱마다 한 벌을 더한다.
+`unpacked_with_platform`은 리소스·매니페스트 등 압축 해제한 파일까지 포함한다. 실제 파일시스템 할당량과 다를 수 있다.
+앱별 `tpk`는 다운로드 파일 크기다. 실행 중 PSS는 별도로 측정한다.
+
+Tizen 공유 엔진 빌드 시 대상 rootstrap에 `libturbojpeg.so.0`이 있으면 OS의 JPEG 디코더를 연결한다.
+이 경우 배포 기기에도 같은 SONAME이 필요하다. 해당 파일이 없는 이미지에는 그 이미지에 맞는 rootstrap으로 다시 빌드한다.
+[단계별 측정과 검증 기록](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md)을 참고한다.
 
 ## Linux에서 핫 리로드
 

@@ -15,7 +15,6 @@ Each process owns its view tree, input state, GPU contexts and caches.
 
 Use a trusted shared SDK export for the target, the same `rustc +stable -vV` and GNU binutils.
 The export contains `shared.json`, `rust/` and `lib/`. It is separate from the desktop bundle installed by `./rite setup`.
-Building an export from source also requires `patchelf` (`sudo apt install patchelf binutils` on Ubuntu).
 For Tizen, use an SDK GCC and a Tizen 11 target rootstrap with Core Wayland, AppFW, IMF, GLib, EGL/GLES
 and install the matching Rust target. Open Cinema needs the media player, media tool and TBM on Tizen and FFmpeg on Linux.
 
@@ -48,6 +47,25 @@ python3 tools/check_shared_apps.py target/linux/packages "$RITEUI_ENGINE_DIR"
 
 Deploy the Linux package under `target/linux/packages/<mode>/<app>/` including `bin/assets/` if present.
 Use `--target-dir` to override the output root.
+
+## Check the shared runtime and app sizes
+
+The Linux check runs each sample’s `steps.json` through MCP and checks the paths and inodes of both runtime libraries.
+For Tizen, put one TPK per app in a directory, all for the same architecture and link mode.
+These commands check executable dependencies, loader paths and bundled library hashes, then print byte counts.
+
+```sh
+python3 tools/check_shared_apps.py /path/to/platform-tpks /path/to/tizen-export --tizen platform
+python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --tizen shared
+```
+
+`executables_and_runtime` counts the executables plus one engine and standard library pair for `platform`,
+or one pair per app for `shared`. `unpacked_with_platform` also includes resources, manifests and other extracted files.
+Filesystem allocation can differ. The per-app `tpk` is the download size. Measure process PSS separately.
+
+A Tizen shared engine links the OS JPEG decoder when the target rootstrap supplies `libturbojpeg.so.0`.
+That SONAME must then be present on the device. For images without it, rebuild against the matching rootstrap.
+See the [Tizen measurements and validation log (Korean)](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md).
 
 ## Hot reload on Linux
 

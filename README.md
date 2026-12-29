@@ -95,7 +95,7 @@ The precompiled Rust API requires the exact compiler and host listed in `engine/
 
 ### Build apps with a shared engine
 
-Install Rust stable, `binutils` and `patchelf`, then run these commands from the SDK root. Point `--engine` at the engine source or a previously built `shared SDK` directory for the same target.
+Install Rust stable and GNU `binutils`, then run these commands from the SDK root. Point `--engine` at the engine source or a previously built `shared SDK` directory for the same target.
 
 ```sh
 ./rite build -d linux samples/iot-home --engine ../riteui-engine
