@@ -212,10 +212,14 @@ def find_rootstrap(sdk: Path, api: str, device_kind: str) -> Path:
 def check_engine_loader(engine: Path, rootstrap: Path, libdir: str) -> None:
     """A prebuilt export can target a newer loader than the app's SDK."""
     dynamic = subprocess.check_output(["readelf", "-Wd", engine])
+    folders = (rootstrap / libdir, rootstrap / "usr" / libdir)
+    for name in ("libz.so.1", "libturbojpeg.so.0"):
+        if f"[{name}]".encode() in dynamic and not any((folder / name).is_file() for folder in folders):
+            raise ValueError(f"{engine.name} requires {name}. Rebuild the engine with {rootstrap}")
     if b"(RELR)" not in dynamic:
         return
-    for base in (rootstrap, rootstrap / "usr"):
-        libc = base / libdir / "libc.so.6"
+    for folder in folders:
+        libc = folder / "libc.so.6"
         if libc.is_file() and b"GLIBC_ABI_DT_RELR" in subprocess.check_output(["readelf", "-WV", libc]):
             return
     raise ValueError(f"{engine.name} requires GLIBC_ABI_DT_RELR. Rebuild the engine with {rootstrap}")

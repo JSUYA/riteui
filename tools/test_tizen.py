@@ -9,6 +9,20 @@ from tizen import build_tpk, check_engine_loader, find_rootstrap, scaffold
 
 class CoreWaylandTests(unittest.TestCase):
     @patch("tizen.subprocess.check_output")
+    def test_codec_dependencies_must_exist_in_target(self, elf):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            engine = root / "libriteui-demo.so"
+            lib = root / "usr/lib64"
+            lib.mkdir(parents=True)
+            for name in ("libz.so.1", "libturbojpeg.so.0"):
+                elf.return_value = f"(NEEDED) Shared library: [{name}]".encode()
+                with self.assertRaisesRegex(ValueError, name):
+                    check_engine_loader(engine, root, "lib64")
+                (lib / name).touch()
+                check_engine_loader(engine, root, "lib64")
+
+    @patch("tizen.subprocess.check_output")
     def test_packed_engine_requires_target_loader_support(self, elf):
         with TemporaryDirectory() as directory:
             root = Path(directory)
