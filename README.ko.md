@@ -167,31 +167,26 @@ fn view(&self, cx: &Context) -> impl View {
 
 ## Agentic UI
 
-RiteUI에서 에이전트는 **화면 상태를 읽고, 조작하고, 결과를 검증**합니다. 예를 들어 v3 Homi 데모에서는 보조 창의 조명을 끈 뒤 기본 창의 `power-1`이 `checked: true`에서 `false`로 바뀌었는지 확인합니다.
-
-### 기본 SDK (r2)
+RiteUI에서 에이전트는 **화면을 구성하고, 앱이 허용한 동작을 실행하고, 결과를 검증**합니다. 예를 들어 Homi의 보조 창에서 조명을 끈 뒤 기본 창의 `power-1`이 `checked: true`에서 `false`로 바뀌었는지 확인합니다.
 
 | 기술 | RiteUI에서 동작하는 방식 |
 | --- | --- |
 | **[MCP](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) (Model Context Protocol)** | 에이전트가 표준 입출력으로 앱에 연결합니다. `tools/list`로 도구와 인자 형식을 조회하고 `tools/call`로 실행합니다. |
-| **[A2UI](https://a2ui.org/) (Agent-to-User Interface)** | 에이전트가 [JSON 메시지](app/agent-guide.md)로 컴포넌트와 데이터를 선언합니다. `./rite mcp`의 `render`가 이를 검증하고 Rust 재빌드 없이 화면을 갱신합니다. |
-| **[Agent Skills](.agents/skills/riteui/SKILL.md)** | 코딩 에이전트가 프로젝트의 `SKILL.md`를 읽고 RiteUI API 조회, 코드 수정, 동작 검증 순서를 따릅니다. |
-| **접근성 트리 (Accessibility Tree)** | `tree`로 요소의 ID와 상태를 읽고 `act`로 조작합니다. `expect`로 결과를 확인하는 [시나리오](docs/agent-contracts.ko.md#재현-가능한-작업-순서)를 CI에서도 재사용합니다. |
-| **[적중 검사](docs/rite-cli.ko.md#실제-포인터-경로-검사) (Hit Testing)** | 마우스나 터치 입력을 재생해 어느 요소가 입력을 받는지 확인합니다. 다른 요소가 대상을 가리면 `target_mismatch`로 중단합니다. |
-| **[시각적 회귀 테스트](docs/rite-cli.ko.md#화면-변경-비교) (Visual Regression Testing)** | 렌더링 모드에서 `snapshot`으로 기준 화면을 저장하고 `diff`로 같은 입력을 재생한 뒤 달라진 픽셀을 찾습니다. |
-| **[프레임 프로파일링](docs/rite-cli.ko.md#프레임-성능-측정) (Frame Profiling)** | `timeline`으로 전환 중 요소의 위치를 추적하고 `./rite profile --components`로 프레임과 컴포넌트별 처리 시간을 측정합니다. |
-
-### v3 미리보기
-
-| 기술 | RiteUI에서 동작하는 방식 |
-| --- | --- |
 | **권한 위임 (Capability-based Delegation)** | 호스트가 연결마다 `CapabilitySet`과 만료 시각을 정합니다. [`PolicyGate`](samples/ai-native/host.rs)가 대상과 동작을 검사해 허용·거부·사용자 확인 중 하나를 결정합니다. |
+| **[A2UI](https://a2ui.org/) (Agent-to-User Interface)** | 에이전트가 [JSON 메시지](app/agent-guide.md)로 컴포넌트와 데이터를 선언합니다. `./rite mcp`의 `render`가 이를 검증하고 Rust 재빌드 없이 화면을 갱신합니다. |
 | **컴포넌트 계약 (Component Contracts)** | 앱이 컴포넌트에 `#[contract(Overlay)]`를 선언하면 `ui.overlay` 권한이 있는 연결만 A2UI로 해당 컴포넌트를 생성할 수 있습니다. |
+| **접근성 트리 (Accessibility Tree)** | `tree`로 요소의 ID와 상태를 읽고 `act`로 조작합니다. `expect`로 결과를 확인하는 [시나리오](docs/agent-contracts.ko.md#재현-가능한-작업-순서)를 CI에서도 재사용합니다. |
 | **임시 변경 (Lease)** | `lease`의 `ttlMs`로 제안이 표시될 시간을 정합니다. 만료되거나 해제되면 그동안 사용자가 편집한 최신 값이 보입니다. |
 | **화면 속 화면 (Picture-in-Picture, PiP)** | `present`로 보조 창을 요청하면 `DisplayArbiter`가 배치를 결정합니다. 오픈 시네마에서는 창 ID로 대상을 지정해 한 영상을 멈춘 채 다른 영상을 재생합니다. |
 | **권한 회수 (Revocation)** | 사용자가 Homi에서 권한을 회수하면 앱이 `Revocation::revoke()`를 호출합니다. 보조 창이 닫히고 이후 조작은 `delegation_revoked`로 거부됩니다. |
+| **[적중 검사](docs/rite-cli.ko.md#실제-포인터-경로-검사) (Hit Testing)** | 마우스나 터치 입력을 재생해 어느 요소가 입력을 받는지 확인합니다. 다른 요소가 대상을 가리면 `target_mismatch`로 중단합니다. |
+| **[시각적 회귀 테스트](docs/rite-cli.ko.md#화면-변경-비교) (Visual Regression Testing)** | 렌더링 모드에서 `snapshot`으로 기준 화면을 저장하고 `diff`로 같은 입력을 재생한 뒤 달라진 픽셀을 찾습니다. |
+| **[프레임 프로파일링](docs/rite-cli.ko.md#프레임-성능-측정) (Frame Profiling)** | `timeline`으로 전환 중 요소의 위치를 추적하고 `./rite profile --components`로 프레임과 컴포넌트별 처리 시간을 측정합니다. |
+| **[Agent Skills](.agents/skills/riteui/SKILL.md)** | 코딩 에이전트가 프로젝트의 `SKILL.md`를 읽고 RiteUI API 조회, 코드 수정, 동작 검증 순서를 따릅니다. |
 
-**설치 범위** — `./rite setup`은 [r2 엔진](engine.lock.json)을 설치합니다. `--delegated` 데모에는 v3 엔진과 컴포넌트 카탈로그가 서로 맞는 별도 Rust SDK가 필요합니다. 에이전트 클라이언트가 모델과 작업을 선택하고, 앱 호스트가 호출자 인증과 사용자 승인 절차를 담당합니다. 개발용 `--agent`는 신뢰하는 로컬 도구에만 허용하세요.
+앱 호스트는 호출자 인증과 사용자 승인을 담당하고, 에이전트 클라이언트는 모델과 작업을 선택합니다. 개발용 `--agent`는 신뢰하는 로컬 도구에만 허용하세요.
+
+**실행 조건** — 권한 위임·회수, 컴포넌트별 권한 검사, `lease`, `present`를 사용하려면 [`./rite setup`으로 설치되는 엔진](engine.lock.json)과 별도로 위임 API를 지원하는 Rust SDK가 필요합니다.
 
 [실행 모드 비교](docs/agent-contracts.ko.md#실행-모드-선택) · [조명 제어 요청과 응답](docs/agent-contracts.ko.md#homi에서-결과까지-확인하기) · [Homi와 오픈 시네마 실행 및 검증](samples/ai-native/README.ko.md)
 
