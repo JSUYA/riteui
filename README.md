@@ -132,6 +132,8 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
 
 ## Architecture
 
+[Build and deploy apps with a shared engine on Linux or Tizen](docs/shared-engine.md)
+
 ![Rust apps and the MCP host use the app framework. Its test harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)
 
 The **RiteUI SDK** exposes the [Rust API](app/llms.txt) to apps. The [CLI and AI agents](docs/rite-cli.md) send A2UI messages to the MCP host over stdio.

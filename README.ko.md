@@ -131,6 +131,8 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 
 ## 아키텍처
 
+[Linux와 Tizen 공유 엔진 빌드 및 배포](docs/shared-engine.ko.md)
+
 ![Rust 앱과 MCP 호스트는 앱 프레임워크를 사용합니다. 앱의 Harness와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
 
 **RiteUI SDK**에서 Rust 앱은 [Rust API](app/llms.txt)를 호출합니다. [CLI와 AI 에이전트](docs/rite-cli.ko.md)는 표준 입출력으로 MCP 호스트에 A2UI 메시지를 보냅니다.

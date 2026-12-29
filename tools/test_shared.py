@@ -1,0 +1,58 @@
+"""Fast packaging checks. Pass a real export to the CLI for end-to-end verification."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import shared
+
+
+class SharedSDK(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.names = ("libriteui-" + "a" * 32 + ".so", "libstd-1234.so")
+        files = {}
+        for name in ("rust/libriteui.so", "rust/deps/libdemo.rlib", *("lib/" + n for n in self.names)):
+            file = self.root / name
+            file.parent.mkdir(exist_ok=True, parents=True)
+            file.write_bytes(name.encode())
+            files[name] = hashlib.sha256(file.read_bytes()).hexdigest()
+        (self.root / "shared.json").write_text(json.dumps(dict(
+            format=1, platform="tizen", target="x86_64", compiler="test",
+            engine=self.names[0], std=self.names[1], files=files)))
+        self.libs = tuple(self.root / "lib" / name for name in self.names)
+
+    def test_platform_compiler_and_arch_must_all_match(self):
+        self.assertEqual(shared.validate(self.root, "tizen", "x86_64", "test"), self.libs)
+        for args in [("linux", "x86_64", "test"), ("tizen", "arm", "test"), ("tizen", "x86_64", "new")]:
+            with self.assertRaisesRegex(ValueError, "Incompatible"):
+                shared.validate(self.root, *args)
+
+    def test_corrupt_runtime_and_extra_metadata_are_rejected(self):
+        extra = self.root / "rust/deps/libstale.rlib"
+        extra.touch()
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            shared.validate(self.root, "tizen", "x86_64", "test")
+        extra.unlink()
+        self.libs[0].write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            shared.validate(self.root, "tizen", "x86_64", "test")
+
+    @patch("shared.subprocess.check_output")
+    def test_no_local_fallback_for_platform_and_no_build_paths(self, readelf):
+        deps = "".join(f"(NEEDED) Shared library: [{name}]\n" for name in self.names)
+        for mode, path in [("platform", ""), ("shared", "$ORIGIN/../lib")]:
+            readelf.return_value = deps + (f"(RUNPATH) [{path}]" if path else "")
+            self.assertEqual(shared.check_binary("app", mode, self.libs), set(self.names))
+            for bad in (deps.replace("libriteui-", "libriteui-other-"), deps + "(RUNPATH) [/tmp]"):
+                readelf.return_value = bad
+                with self.assertRaises(ValueError):
+                    shared.check_binary("app", mode, self.libs)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -30,7 +30,17 @@ fn asset(file: &str) -> String {
         .to_string_lossy()
         .into_owned();
     #[cfg(not(tizen))]
-    format!("{}/assets/{file}", env!("CARGO_MANIFEST_DIR"))
+    {
+        static ASSETS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+        let base = ASSETS.get_or_init(|| {
+            std::env::current_exe()
+                .ok()
+                .map(|exe| exe.with_file_name("assets"))
+                .filter(|dir| dir.join("banner.svg").is_file())
+                .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets"))
+        });
+        base.join(file).to_string_lossy().into_owned()
+    }
 }
 
 fn label(text: impl ToString, size: i32, color: u32) -> Text {

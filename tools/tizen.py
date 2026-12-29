@@ -19,6 +19,8 @@ import tomllib
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
+import shared
+
 SDK_ROOT = Path(__file__).resolve().parent.parent
 
 ARCH_MAP = {
@@ -227,6 +229,7 @@ def build_tpk(
     target_dir: Path | None = None,
     extra_features: str | None = None,
     no_sign: bool = False,
+    link_mode: str = "shared",
 ) -> tuple[Path, str]:
     app_dir = app_dir.resolve()
     tizen_dir = app_dir / "tizen"
@@ -246,11 +249,11 @@ def build_tpk(
 
     sdk = find_tizen_sdk(sdk_override)
     rootstrap = find_rootstrap(sdk, api_ver, device_kind)
-    engine_app = find_engine_app(engine_override)
+    engine_app = find_engine_app(engine_override) if link_mode == "static" else SDK_ROOT / "app"
     gcc = find_gcc(sdk, gcc_triple)
 
     build_root = tizen_dir / "build"
-    stage = build_root / "stage"
+    stage = build_root / ("stage" if link_mode == "static" else "shared-stage")
     stage.mkdir(parents=True, exist_ok=True)
     for item in ("src", "assets"):
         src_item = app_dir / item
@@ -274,20 +277,37 @@ def build_tpk(
 
     stage_lock = stage / "Cargo.lock"
     engine_lock = engine_app.parent / "Cargo.lock"
-    if not stage_lock.exists() and engine_lock.is_file():
+    if link_mode != "static":
+        # Staged shared builds consume the application's normal SDK bindings and lock.
+        if (app_dir / "Cargo.lock").is_file():
+            shutil.copyfile(app_dir / "Cargo.lock", stage_lock)
+    elif not stage_lock.exists() and engine_lock.is_file():
         shutil.copyfile(engine_lock, stage_lock)
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
-    # Only link the app with the SDK. Build scripts can share the emulator target triple.
+    # Cross-link only the final ELFs. Build scripts can share the emulator target triple.
     link = [
         f"-Clinker={gcc}",
         f"-Clink-arg=--sysroot={rootstrap}",
-        f"-Clink-arg=-Wl,--dynamic-linker,/{libdir}/{loader}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/usr/{libdir}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/{libdir}",
     ]
     cc_target = rust_target.replace("-", "_")
     cflags = shlex.quote(f"--sysroot={rootstrap}")
+    configs = [
+        f'target.{rust_target}.rustflags=["--cfg=tizen"]',
+        f"env.CC_{cc_target}={json.dumps(str(gcc))}",
+        f"env.CFLAGS_{cc_target}={json.dumps(cflags)}",
+        'env.CC_SHELL_ESCAPED_FLAGS="1"',
+    ]
+    libs = ()
+    env = os.environ.copy()
+    env.pop("RITEUI_SHARED_SDK", None)
+    if link_mode != "static":
+        cache = (target_dir or SDK_ROOT / "target/tizen").resolve() / "shared"
+        root, libs = shared.engine(engine_override, "tizen", rust_target, cache, configs=configs,
+                                   links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
+        env["RITEUI_SHARED_SDK"] = str(root)
     features = "gles" if not extra_features else f"gles,{extra_features}"
     cmd = [
         "cargo", "+stable", "rustc", "--bin", exec_name,
@@ -296,27 +316,24 @@ def build_tpk(
         "--target", rust_target,
         "--target-dir", str(cargo_target),
         "--features", features,
-        "--config", f'target.{rust_target}.rustflags=["--cfg=tizen"]',
-        "--config", f"env.CC_{cc_target}={json.dumps(str(gcc))}",
-        "--config", f"env.CFLAGS_{cc_target}={json.dumps(cflags)}",
-        "--config", 'env.CC_SHELL_ESCAPED_FLAGS="1"',
-        "--", *link,
+        *(arg for conf in configs for arg in ("--config", conf)),
+        "--", *link, f"-Clink-arg=-Wl,--dynamic-linker,/{libdir}/{loader}", *shared.link_flags(link_mode),
     ]
     print(f"rite(tizen): building {exec_name} for {rust_target} (Tizen {api_ver}, Tizen Core Wayland)...", flush=True)
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, env=env)
 
     binary = cargo_target / rust_target / "release" / exec_name
     if not binary.is_file():
         raise FileNotFoundError(f"Expected built binary at {binary}")
 
-    readelf = shutil.which("readelf")
-    if readelf:
-        dyn = subprocess.check_output([readelf, "-d", str(binary)], text=True)
-        if re.search(r"NEEDED.*\[lib(?:SDL2|ecore)", dyn):
+    if libs or shutil.which("readelf"):
+        needed = shared.check_binary(binary, link_mode, libs)
+        if any(name.startswith(("libSDL2", "libecore")) for name in needed):
             raise RuntimeError(f"Unexpected legacy window backend dependency in {binary}")
 
-    unsigned = build_root / f"{pkg_id}-{arch_key}-unsigned.tpk"
-    signed = build_root / f"{pkg_id}-{arch_key}.tpk"
+    stem = f"{pkg_id}-{arch_key}" + ("" if link_mode == "shared" else f"-{link_mode}")
+    unsigned = build_root / f"{stem}-unsigned.tpk"
+    signed = build_root / f"{stem}.tpk"
     for p in (unsigned, signed):
         if p.exists():
             p.unlink()
@@ -332,6 +349,9 @@ def build_tpk(
 
     with ZipFile(unsigned, "w", ZIP_DEFLATED) as zf:
         zf.write(binary, f"bin/{exec_name}")
+        if link_mode == "shared":
+            for lib in libs:
+                zf.write(lib, f"lib/{lib.name}")
         zf.writestr("tizen-manifest.xml", manifest_text)
         shared_res = tizen_dir / "shared" / "res"
         if shared_res.is_dir():
@@ -415,6 +435,7 @@ def main() -> int:
         p.add_argument("--sign")
         p.add_argument("--sdk")
         p.add_argument("--engine")
+        p.add_argument("--link", choices=["shared", "platform", "static"], default="shared")
         p.add_argument("--target-dir", type=Path)
         p.add_argument("--features")
         p.add_argument("--no-sign", action="store_true")
@@ -442,6 +463,7 @@ def main() -> int:
             sign=args.sign,
             sdk_override=args.sdk,
             engine_override=args.engine,
+            link_mode=args.link,
             target_dir=args.target_dir,
             extra_features=args.features,
             no_sign=args.no_sign,
@@ -456,6 +478,7 @@ def main() -> int:
             sign=args.sign,
             sdk_override=args.sdk,
             engine_override=args.engine,
+            link_mode=args.link,
             target_dir=args.target_dir,
             extra_features=args.features,
             no_sign=args.no_sign,

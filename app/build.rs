@@ -2,6 +2,24 @@ use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
     let target = env::var("TARGET").unwrap();
+    println!("cargo:rerun-if-env-changed=RITEUI_SHARED_SDK");
+    if let Some(export) = env::var_os("RITEUI_SHARED_SDK") {
+        // The CLI has checked the target, compiler and hashes of this export.
+        let root = PathBuf::from(export);
+        println!(
+            "cargo:rerun-if-changed={}",
+            root.join("shared.json").display()
+        );
+        println!(
+            "cargo:rustc-link-search=all={}",
+            root.join("rust").display()
+        );
+        println!(
+            "cargo:rustc-link-search=dependency={}",
+            root.join("rust/deps").display()
+        );
+        return;
+    }
     let host = env::var("HOST").unwrap();
     assert_eq!(
         host, target,

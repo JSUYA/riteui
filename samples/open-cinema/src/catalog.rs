@@ -13,7 +13,16 @@ pub fn asset(path: &str) -> PathBuf {
         .expect("app executable")
         .with_file_name("../res");
     #[cfg(not(tizen))]
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let base = {
+        static BASE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        BASE.get_or_init(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().map(PathBuf::from))
+                .filter(|dir| dir.join("assets/film/bunny.m3u8").is_file())
+                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+        })
+    };
     base.join("assets").join(path)
 }
 

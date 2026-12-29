@@ -1,8 +1,10 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 
-from tizen import find_rootstrap, scaffold
+from tizen import build_tpk, find_rootstrap, scaffold
 
 
 class CoreWaylandTests(unittest.TestCase):
@@ -28,3 +30,41 @@ class CoreWaylandTests(unittest.TestCase):
             for version in ("10.0", "12.0"):
                 with self.assertRaises(ValueError):
                     find_rootstrap(sdk, version, "device64")
+
+
+class PackagingTests(unittest.TestCase):
+    def test_modes_coexist_and_only_bundled_apps_carry_libraries(self):
+        with TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / "src").mkdir()
+            (app / "Cargo.toml").write_text(
+                '[package]\nname="demo"\nversion="1.0.0"\n[dependencies]\nriteui = { path = "../app" }\n')
+            (app / "assets").mkdir()
+            (app / "assets/example.txt").write_text("resource")
+            scaffold(app, arch="x86_64")
+            libs = (app / "libriteui-demo.so", app / "libstd-123.so")
+            for lib in libs:
+                lib.write_bytes(b"library")
+            binary = app / "target/x86_64-unknown-linux-gnu/release/demo"
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b"executable")
+            with (patch("tizen.find_tizen_sdk", return_value=app),
+                  patch("tizen.find_rootstrap", return_value=app),
+                  patch("tizen.find_gcc", return_value=app / "gcc"),
+                  patch("tizen.find_engine_app", return_value=app / "app"),
+                  patch("tizen.shared.engine", return_value=(app, libs)),
+                  patch("tizen.shared.check_binary", return_value=set()),
+                  patch("tizen.subprocess.run") as run):
+                paths = {}
+                for mode in ("shared", "platform", "static"):
+                    path, _ = build_tpk(app, link_mode=mode, target_dir=app / "target", no_sign=True)
+                    paths[mode] = path
+                    self.assertEqual("-Cprefer-dynamic" in run.call_args.args[0], mode != "static")
+                    self.assertEqual("RITEUI_SHARED_SDK" in run.call_args.kwargs["env"], mode != "static")
+            self.assertEqual(len(set(paths.values())), 3)
+            for mode, path in paths.items():
+                with ZipFile(path) as package:
+                    self.assertEqual(package.read("bin/demo"), b"executable")
+                    self.assertEqual(package.read("res/assets/example.txt"), b"resource")
+                    self.assertEqual({name for name in package.namelist() if name.startswith("lib/")},
+                                     {f"lib/{lib.name}" for lib in libs} if mode == "shared" else set())

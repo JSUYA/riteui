@@ -8,6 +8,7 @@ license = "Apache-2.0"
 [features]
 default = ["window", "full"]
 window = []
+gles = ["window"]
 full = ["accessibility", "canvas", "chart", "hyphenation", "input-filter", "jpeg", "lottie", "network", "svg", "webp"]
 agent = []
 reload = []

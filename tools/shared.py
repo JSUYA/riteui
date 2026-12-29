@@ -1,0 +1,126 @@
+"""Bind apps to a specific shared Rust engine. Keep host metadata out of packages."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def validate(root, platform, target, compiler):
+    info = json.loads((root / "shared.json").read_text())
+    if (info["format"], info["platform"], info["target"], info["compiler"]) != (1, platform, target, compiler):
+        raise ValueError(f"Incompatible engine in {root}: expected {platform} {target} and matching rustc +stable")
+    names = info["engine"], info["std"]
+    if not (re.fullmatch(r"libriteui-[0-9a-f]{32}\.so", names[0])
+            and re.fullmatch(r"libstd-[0-9a-f]+\.so", names[1])):
+        raise ValueError("Invalid shared engine library names")
+    files = info["files"]
+    paths = {str(p.relative_to(root)) for folder in ("rust", "lib")
+             for p in (root / folder).rglob("*") if p.is_file()}
+    if (paths != set(files) or "rust/libriteui.so" not in paths
+            or {p for p in paths if p.startswith("lib/")} != {"lib/" + name for name in names}):
+        raise ValueError("Incomplete or unexpected shared engine files")
+    for name in paths:
+        with (root / name).open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != files[name]:
+                raise ValueError(f"Shared engine checksum mismatch: {name}")
+    return tuple(root / "lib" / name for name in names)
+
+
+def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy"):
+    source = Path(override or os.getenv("RITEUI_ENGINE_DIR") or ROOT.parent / "riteui-engine").resolve()
+    if (source / "shared.json").is_file():
+        root = source
+    else:
+        if source.name == "app":
+            source = source.parent
+        tool = source / "tools/build_shared.py"
+        if not tool.is_file():
+            raise ValueError("Use --engine with a shared SDK export or updated riteui-engine checkout")
+        cmd = [sys.executable, tool, "--platform", platform, "--target", target,
+               "--target-dir", cache, "--objcopy", objcopy]
+        cmd.extend("--config=" + value for value in configs)
+        cmd.extend("--link=" + value for value in links)
+        root = Path(subprocess.check_output(cmd, text=True).strip())
+    compiler = subprocess.check_output(["rustc", "+stable", "-vV"], text=True)
+    libs = validate(root, platform, target, compiler)
+    print(f"rite: shared SDK {root}\nrite: platform libraries {root / 'lib'}", flush=True)
+    return root, libs
+
+
+def link_flags(mode):
+    if mode == "static":
+        return []
+    if mode not in ("shared", "platform"):
+        raise ValueError(f"Unknown link mode: {mode}")
+    flags = ["-Cprefer-dynamic"]
+    if mode == "shared":
+        flags.append("-Clink-arg=-Wl,--enable-new-dtags,-rpath,$ORIGIN/../lib")
+    return flags
+
+
+def check_binary(binary, mode, libs):
+    dyn = subprocess.check_output(["readelf", "-d", binary], text=True, env=dict(os.environ, LC_ALL="C"))
+    needed = set(re.findall(r"NEEDED.*?\[(.*?)\]", dyn))
+    actual = {n for n in needed if n.startswith(("libriteui", "libstd-"))}
+    if actual != {lib.name for lib in libs}:
+        raise ValueError(f"Unexpected shared runtime dependencies for {binary}: {sorted(actual)}")
+    paths = re.findall(r"(?:RUNPATH|RPATH).*?\[(.*?)\]", dyn)
+    if mode != "static" and paths != (["$ORIGIN/../lib"] if mode == "shared" else []):
+        raise ValueError(f"Unexpected runtime search paths for {binary}: {paths}")
+    return needed
+
+
+def build_linux(app, mode, override, target_dir, features):
+    app = app.resolve()
+    manifest = app / "Cargo.toml"
+    name = tomllib.loads(manifest.read_text())["package"]["name"]
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
+        raise ValueError("Invalid application name")
+    target = subprocess.check_output(["rustc", "+stable", "-vV"], text=True).split("host: ")[1].splitlines()[0]
+    if not target.endswith("-linux-gnu"):
+        raise ValueError("Linux packages require a native glibc Linux host")
+    cache = (target_dir or ROOT / "target/linux").resolve()
+    env = os.environ.copy()
+    env.pop("RITEUI_SHARED_SDK", None)
+    libs = ()
+    if mode == "static":
+        if override:
+            raise ValueError("Static Linux builds use the pinned desktop SDK. Omit --engine.")
+        toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+    else:
+        root, libs = engine(override, "linux", target, cache / "shared")
+        env["RITEUI_SHARED_SDK"] = str(root)
+        toolchain = "stable"
+    cmd = ["cargo", "+" + toolchain, "rustc", "--release", "--bin", name,
+           "--manifest-path", manifest, "--target", target, "--target-dir", cache]
+    if features:
+        cmd.extend(["--features", features])
+    subprocess.run([*cmd, "--", *link_flags(mode)], cwd=app, check=True, env=env)
+    binary = cache / target / "release" / name
+    check_binary(binary, mode, libs)
+    dest = cache / "packages" / mode / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        package = Path(tmp) / name
+        (package / "bin").mkdir(parents=True)
+        shutil.copy2(binary, package / "bin")
+        if mode == "shared":
+            (package / "lib").mkdir()
+            for lib in libs:
+                shutil.copy2(lib, package / "lib")
+        if (app / "assets").is_dir():
+            shutil.copytree(app / "assets", package / "bin/assets")
+        if dest.exists():
+            if not (dest / "bin" / name).is_file() or dest.is_symlink():
+                raise ValueError(f"Refusing to replace unrelated directory {dest}")
+            dest.rename(Path(tmp) / ".previous")
+        package.rename(dest)
+    print(f"rite: {dest / 'bin' / name}")

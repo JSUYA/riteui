@@ -1,0 +1,64 @@
+# Shared engine on Linux and Tizen
+
+**English** · [한국어](shared-engine.ko.md)
+
+Build all apps for a platform against one shared SDK export. The Rust UI API stays the same.
+Each process owns its view tree, input state, GPU contexts and caches.
+
+| `./rite build` option | Package contents | Deployment |
+| --- | --- | --- |
+| `--link shared` (default) | Executable, assets, private `lib/` | Each app carries its own runtime. |
+| `--link platform` | Executable and assets | Install the matching runtime once in the OS image. |
+| `--link static` | Engine linked into executable, separate assets | Uses the pinned desktop SDK on Linux and the engine source on Tizen. |
+
+## Build apps
+
+Use a trusted shared SDK export for the target, the same `rustc +stable -vV` and GNU binutils.
+The export contains `shared.json`, `rust/` and `lib/`. It is separate from the desktop bundle installed by `./rite setup`.
+Building an export from source also requires `patchelf` (`sudo apt install patchelf binutils` on Ubuntu).
+For Tizen, use an SDK GCC and a Tizen 11 target rootstrap with Core Wayland, AppFW, IMF, GLib, EGL/GLES
+and install the matching Rust target. Open Cinema needs the media player, media tool and TBM on Tizen and FFmpeg on Linux.
+
+```sh
+# First build from source. The CLI prints the shared SDK location.
+./rite build -d tizen samples/iot-home --arch x86_64 --engine ../riteui-engine
+# Use the printed "shared SDK" directory for every app in the image.
+export RITEUI_ENGINE_DIR=/path/to/shared-sdk
+for app in iot-home ui_gallery open-cinema; do
+    ./rite build -d tizen "samples/$app" --arch x86_64 --link platform
+done
+```
+
+The CLI looks for `--engine`, then `RITEUI_ENGINE_DIR`, then `../riteui-engine` next to the SDK.
+Use the usual Tizen `--sdk`, `--sign` or `--no-sign` options. Signed packages under the app's `tizen/build/`
+are named `<id>-<arch>.tpk`, `<id>-<arch>-platform.tpk` or `<id>-<arch>-static.tpk`.
+Modes share an app ID, so installing another mode updates the installed app.
+
+For Linux, use a Linux export. These commands run in the SDK checkout and enable the agent for testing.
+
+```sh
+export RITEUI_ENGINE_DIR=/path/to/linux-shared-sdk
+for mode in shared platform; do
+    for app in iot-home ui_gallery open-cinema; do
+        ./rite build -d linux "samples/$app" --link "$mode" --features agent
+    done
+done
+python3 tools/check_shared_apps.py target/linux/packages "$RITEUI_ENGINE_DIR"
+```
+
+Deploy the Linux package under `target/linux/packages/<mode>/<app>/` including `bin/assets/` if present.
+Use `--target-dir` to override the output root. Ordinary `cargo build` and `./rite dev` are unchanged.
+
+## Platform integration and upgrades
+
+1. Install both files from the export's `lib/` in a trusted loader path for the target ABI.
+   Check the system loader configuration, Tizen access policy and redistribution notices for your image.
+   Keep `rust/` on the build host. It contains compiler metadata and host macros.
+2. Install platform packages built against that exact export. The CLI leaves OS partitions untouched.
+   Platform executables have no local search path. Missing versions fail at load time.
+3. Install new versions side by side, rebuild the apps, and retain old libraries while any apps still need them.
+   Rust ABI compatibility across builds is not guaranteed. Never alias another build to the requested file name.
+   SHA-256 detects file corruption. Authenticate the SDK separately through your distribution channel.
+
+Bundling the full runtime can make an individual app larger than a static build.
+Cross-app file and code-page sharing requires mapping the same files on the platform.

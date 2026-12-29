@@ -525,10 +525,12 @@ def main():
         new_cmd.add_argument("--profile", default="tizen", help="Tizen profile name (default: tizen)")
         new_cmd.add_argument("--api", default="11.0", help="Tizen API version (default: 11.0)")
         new_cmd.add_argument("--arch", default="arm64", help="default Tizen arch (arm64, arm, x86_64)")
-        for act, desc in [("build", "build a platform package (use -d tizen)"),
+        for act, desc in [("build", "build a Linux or Tizen package"),
                           ("run", "build, install and launch on a target device (use -d tizen)")]:
             p = commands.add_parser(act, help=desc)
-            p.add_argument("-d", "--device", required=True, choices=["tizen"], help="target platform")
+            p.add_argument("-d", "--device", required=True, choices=["tizen", "linux"] if act == "build" else ["tizen"])
+            p.add_argument("--link", choices=["shared", "platform", "static"], default="shared",
+                           help="bundle runtime (default), use installed runtime, or statically link the engine")
             p.add_argument("directory", nargs="?", default=Path("."), type=Path)
             p.add_argument("--arch", choices=["arm64", "aarch64", "arm", "armv7", "x86_64"])
             p.add_argument("--api")
@@ -650,6 +652,12 @@ def main():
         )
     elif args.command in ("build", "run"):
         sys.path.insert(0, str(ROOT / "tools"))
+        if args.device == "linux":
+            if any((args.sdk, args.arch, args.api, args.profile, args.sign, args.no_sign)):
+                raise ValueError("Tizen SDK, architecture, API, profile and signing options require -d tizen")
+            from shared import build_linux
+            build_linux(args.directory, args.link, args.engine, args.target_dir, args.features)
+            return 0
         from tizen import build_tpk, run_tpk
         kwargs = dict(
             arch=args.arch,
@@ -658,6 +666,7 @@ def main():
             sign=args.sign,
             sdk_override=args.sdk,
             engine_override=args.engine,
+            link_mode=args.link,
             target_dir=args.target_dir,
             extra_features=args.features,
             no_sign=args.no_sign,
