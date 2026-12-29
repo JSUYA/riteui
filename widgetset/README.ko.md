@@ -1,0 +1,56 @@
+# 로컬 위젯 세트
+
+[English](README.md) · **한국어**
+
+| 프로젝트 | 기본 구성 | 선택 빌드 |
+| --- | --- | --- |
+| [default](default/Cargo.toml) | 기존 Rust 컴포넌트와 전체 렌더러 | 기본 레이아웃과 텍스트에 필요한 기능을 추가 |
+| [ink](ink/Cargo.toml) | Button, Switch, ProgressIndicator 스타일과 InkBadge | `button`, `switch`, `progress`, `badge`를 각각 선택 |
+
+각 폴더는 자체 Cargo 프로젝트이며 서로 의존하지 않습니다. 두 프로젝트 모두 `publish = false`입니다.
+앱과 같은 `riteui/app`을 사용합니다. 이 브랜치의 공유 엔진이 필요합니다. 고정 배포본 r4와
+정적 빌드는 지원하지 않습니다. [비교 앱](../samples/widget-sets/README.ko.md)에서 두 화면을 확인할 수 있습니다.
+
+## 기존 앱에 포함
+
+SDK 내부 `samples/my-app`을 기준으로 한 예입니다. 경로는 앱의 Cargo.toml 기준으로 조정합니다.
+
+```toml
+[dependencies]
+riteui = { path = "../../app", default-features = false, features = ["agent"] }
+riteui-ink = { path = "../../widgetset/ink", default-features = false, features = ["button", "badge", "agent"] }
+```
+
+Rust 화면에서는 `App::new(Home).widget_set(riteui_ink::widget_set())`을 사용합니다.
+에이전트를 사용하지 않으면 두 의존성의 `agent`를 생략합니다. 에이전트 화면에서는
+같은 세트로 카탈로그와 앱을 구성합니다.
+
+```rust
+let set = riteui_ink::widget_set();
+let ui = AgentUi::with_catalog(set.catalog(), |_| ());
+let app = App::new(ui.surface("main")).widget_set(set);
+```
+
+위 구성의 활성 카탈로그는 Column, Row, Text, Button, InkBadge입니다. `standard` 기능을
+Ink에서 켜면 전체 표준 계약을 유지하면서 Ink의 변경만 적용합니다. 기본 세트는
+`riteui-default`와 `riteui_default::widget_set()`으로 같은 방식으로 사용합니다.
+Rust 전용 위젯이 자동으로 A2UI에 공개되지는 않습니다.
+
+## 용량과 배포 경계
+
+- `--link shared`에서 앱이 `riteui` 기본 기능을 끄고 위젯 세트를 참조하면 CLI가 Cargo에서
+  활성화된 기능을 읽습니다. 엔진 소스로 빌드할 때 필요한 렌더러만 선택하고 창과 접근성은 유지합니다.
+  다른 의존성이 `riteui/full`을 켜면 전체 엔진을 사용합니다.
+- 명시적으로 지정한 기존 공유 엔진은 그대로 사용합니다. `--link platform`은 플랫폼에 설치한
+  공통 전체 엔진을 사용합니다. 세트별 스타일과 추가 위젯은 앱 실행 파일에 링크됩니다.
+  기본 컨트롤 동작과 공통 스타일 기본값은 엔진에 남습니다. 카탈로그 필터는 노출 범위를 제한합니다.
+- 전용 데이터는 기능별 모듈 안에서 `include_bytes!`나 `include_str!`으로 포함합니다.
+  [배지 메시지](../samples/widget-sets/src/main.rs)가 예입니다. 앱의 `assets/`는 통째로 복사됩니다.
+  위젯 세트의 폴더나 전체 레지스트리는 앱에 복사하지 않습니다.
+
+## 세트 추가
+
+`widgetset/<이름>/` 아래에 `riteui-<이름>` 라이브러리를 만듭니다. Ink의 Cargo.toml처럼
+`[package.metadata.riteui]`에 `widgetset`과 기능별 `components`를 작성합니다.
+`base`는 항상 포함되는 항목입니다. `widget_set() -> WidgetSet`에서 스타일을 등록하고
+`agent` 기능을 켰을 때만 계약을 추가합니다. 공용 엔진에 새 세트 의존성을 추가할 필요가 없습니다.

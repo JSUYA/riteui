@@ -3,7 +3,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
@@ -48,5 +47,34 @@ def verify(app):
     print("Default and Ink catalogs, contracts, interaction and three rendered controls passed")
 
 
+def verify_single(app, feature):
+    name = "default" if feature == "standard" else "ink"
+    other = "ink" if name == "default" else "default"
+    catalog, = run(app, name, "catalog")
+    assert catalog["widgetSet"] == name
+    assert ("InkBadge" in catalog["components"]) == (feature == "ink")
+    assert (b"InkBadge" in app.read_bytes()) == (feature == "ink")
+    if name == "ink":
+        expected = {"Column", "Row", "Text", "Button", "Switch", "ProgressIndicator"}
+        if feature == "ink":
+            expected.add("InkBadge")
+        assert set(catalog["components"]) == expected
+    else:
+        assert not catalog["changes"] and "Chart" in catalog["components"]
+    run(app, other, "catalog", ok=False)
+    results = run(app, name, "check", "--steps", HERE / "steps.json", "--render")
+    assert results[1]["expectations"] == 5
+    print(feature, "catalog, resources and interaction passed")
+
+
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]).resolve())
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser()
+    parser.add_argument("app", type=Path)
+    parser.add_argument("--single", choices=["standard", "ink", "ink-controls"])
+    args = parser.parse_args()
+    if args.single:
+        verify_single(args.app.resolve(), args.single)
+    else:
+        verify(args.app.resolve())

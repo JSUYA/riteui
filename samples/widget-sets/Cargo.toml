@@ -1,5 +1,5 @@
 [package]
-name = "riteui-ink"
+name = "widget-sets"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -12,12 +12,12 @@ strip = "symbols"
 package."*".strip = "none"
 
 [features]
-default = ["agent"]
-agent = ["riteui/agent"]
+default = ["standard", "ink", "riteui-ink/standard"]
+standard = ["dep:riteui-default"]
+ink = ["ink-controls", "riteui-ink/badge"]
+ink-controls = ["dep:riteui-ink", "riteui-ink/button", "riteui-ink/switch", "riteui-ink/progress"]
 
 [dependencies]
-riteui = { path = "../../app" }
-
-[[bin]]
-name = "riteui-ink"
-required-features = ["agent"]
+riteui = { path = "../../app", default-features = false, features = ["window", "agent", "accessibility"] }
+riteui-default = { path = "../../widgetset/default", optional = true, features = ["agent"] }
+riteui-ink = { path = "../../widgetset/ink", optional = true, default-features = false, features = ["agent"] }

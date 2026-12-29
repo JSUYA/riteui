@@ -72,7 +72,7 @@ class PackagingTests(unittest.TestCase):
             (app / "src").mkdir()
             (app / "Cargo.toml").write_text(
                 '[package]\nname="demo"\nversion="1.0.0"\n[dependencies]\nriteui = { path = "../app" }\n'
-                'riteui-ink = { path = "../widget-sets" }\n')
+                'riteui-ink = { path = "../widgetset/ink" }\n')
             (app / "assets").mkdir()
             (app / "assets/example.txt").write_text("resource")
             scaffold(app, arch="x86_64")

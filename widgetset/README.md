@@ -1,0 +1,55 @@
+# Local widget sets
+
+**English** · [한국어](README.ko.md)
+
+| Project | Defaults | Selection |
+| --- | --- | --- |
+| [default](default/Cargo.toml) | Existing Rust components and full renderer support | Start with layout and text and enable individual groups |
+| [ink](ink/Cargo.toml) | Button, Switch and ProgressIndicator styles plus InkBadge | Select `button`, `switch`, `progress` and `badge` independently |
+
+These independent Cargo projects both use the app's `riteui/app` bindings. Each has
+`publish = false`. Use the shared engine on this branch. The pinned r4 release and
+static builds are unsupported. The [comparison app](../samples/widget-sets/) demonstrates both sets.
+
+## Use in an existing app
+
+For an app in `samples/my-app`, use the following paths relative to the app's Cargo.toml.
+
+```toml
+[dependencies]
+riteui = { path = "../../app", default-features = false, features = ["agent"] }
+riteui-ink = { path = "../../widgetset/ink", default-features = false, features = ["button", "badge", "agent"] }
+```
+
+Use `App::new(Home).widget_set(riteui_ink::widget_set())` for Rust screens. Omit `agent` from
+both dependencies for a Rust-only app. Agent screens use the same set for the catalog and the app.
+
+```rust
+let set = riteui_ink::widget_set();
+let ui = AgentUi::with_catalog(set.catalog(), |_| ());
+let app = App::new(ui.surface("main")).widget_set(set);
+```
+
+This selection exposes Column, Row, Text, Button and InkBadge. Enable Ink's `standard`
+feature to extend the full standard catalog. Use `riteui-default` and
+`riteui_default::widget_set()` the same way for the default set. Rust-only widgets stay private.
+
+## Package size
+
+- For `--link shared` apps using these sets with the SDK's default features disabled, the CLI
+  reads Cargo's resolved features. Building the engine from source retains window support and
+  accessibility and selects the requested renderers. Any dependency enabling `riteui/full`
+  brings back the full engine.
+- An explicit export retains its compiled features. Platform builds target a common full runtime.
+  The app links set-specific styles and new widgets. Shared control behavior and fallback styles
+  remain in the engine. Catalog filtering controls what the agent sees.
+- Embed private data with `include_bytes!` or `include_str!` inside a feature gate, as in
+  the [badge message](../samples/widget-sets/src/main.rs). The packager copies the app's entire
+  `assets/` folder. It skips the registry and widget set directories.
+
+## Add a set
+
+Create a `riteui-<name>` library in `widgetset/<name>/`. Follow Ink's manifest for
+`[package.metadata.riteui]` with `widgetset` and `components` grouped by Cargo feature.
+Use `base` for items always available. Export `widget_set() -> WidgetSet`, install styles
+and register contracts under the `agent` feature. Keep the engine independent of the new crate.

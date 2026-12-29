@@ -270,6 +270,7 @@ def build_tpk(
     engine_override: str | None = None,
     target_dir: Path | None = None,
     extra_features: str | None = None,
+    no_default: bool = False,
     no_sign: bool = False,
     link_mode: str = "shared",
 ) -> tuple[Path, str]:
@@ -317,24 +318,25 @@ def build_tpk(
         'env.CC_SHELL_ESCAPED_FLAGS="1"',
     ]
     libs = ()
+    declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
+    gles = "gles" if "gles" in declared else "riteui/gles"
+    flags = shared.app_features(f"{gles},{extra_features}" if extra_features else gles, no_default)
     env = os.environ.copy()
     env.pop("RITEUI_SHARED_SDK", None)
     if link_mode != "static":
         cache = (target_dir or SDK_ROOT / "target/tizen").resolve() / "shared"
-        root, libs = shared.engine(engine_override, "tizen", rust_target, cache, configs=configs,
+        selected = shared.selected_features(manifest, rust_target, flags) if link_mode == "shared" else None
+        root, libs = shared.engine(engine_override, "tizen", rust_target, cache, configs=configs, selected=selected,
                                    links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
         check_engine_loader(libs[0], rootstrap, libdir)
         env["RITEUI_SHARED_SDK"] = str(root)
-    declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
-    gles = "gles" if "gles" in declared else "riteui/gles"
-    features = f"{gles},{extra_features}" if extra_features else gles
     cmd = [
         "cargo", "+stable", "rustc", "--bin", exec_name,
         "--manifest-path", str(manifest),
         "--release",
         "--target", rust_target,
         "--target-dir", str(cargo_target),
-        "--features", features,
+        *flags,
         *(arg for conf in configs for arg in ("--config", conf)),
         "--", *link, f"-Clink-arg=-Wl,--dynamic-linker,/{libdir}/{loader}", *shared.link_flags(link_mode),
     ]

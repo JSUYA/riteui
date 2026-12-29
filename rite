@@ -547,6 +547,7 @@ def main():
             p.add_argument("--engine")
             p.add_argument("--target-dir", type=Path)
             p.add_argument("--features")
+            p.add_argument("--no-default-features", action="store_true", help="disable the app's default Cargo features")
             p.add_argument("--no-sign", action="store_true")
             if act == "run":
                 p.add_argument("-s", "--serial")
@@ -671,7 +672,7 @@ def main():
             if any((args.sdk, args.arch, args.api, args.profile, args.sign, args.no_sign)):
                 raise ValueError("Tizen SDK, architecture, API, profile and signing options require -d tizen")
             from shared import build_linux
-            build_linux(args.directory, args.link, args.engine, args.target_dir, args.features)
+            build_linux(args.directory, args.link, args.engine, args.target_dir, args.features, args.no_default_features)
             return 0
         from tizen import build_tpk, run_tpk
         kwargs = dict(
@@ -684,6 +685,7 @@ def main():
             link_mode=args.link,
             target_dir=args.target_dir,
             extra_features=args.features,
+            no_default=args.no_default_features,
             no_sign=args.no_sign,
         )
         if args.command == "build":

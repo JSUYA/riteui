@@ -1,0 +1,52 @@
+[package]
+name = "riteui-default"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+description = "The standard RiteUI controls and optional renderers"
+
+[package.metadata.riteui]
+widgetset = "default"
+
+[package.metadata.riteui.components]
+base = ["Column", "Row", "Text", "Flex", "Grid", "ZStack"]
+button = ["Button"]
+icon-button = ["IconButton"]
+switch = ["Switch"]
+progress = ["ProgressIndicator"]
+input = ["TextField", "TextEditor"]
+collections = ["List", "Section", "ScrollView", "PageView", "NavigationStack"]
+dialogs = ["Dialog", "AlertDialog", "Toast"]
+image = ["Image", "AnimatedImage"]
+media = ["GlSurface", "AppWidget", "VideoPlayer", "WebView", "MediaSurface"]
+canvas = ["Canvas"]
+chart = ["Chart"]
+choices = ["Checkbox", "Radio", "RadioGroup"]
+markdown = ["Markdown"]
+lottie = ["Lottie"]
+
+[workspace]
+
+[features]
+default = ["full"]
+full = ["riteui/full", "button", "icon-button", "switch", "progress", "input", "collections",
+        "dialogs", "image", "media", "canvas", "chart", "choices", "markdown", "lottie"]
+agent = ["riteui/agent"]
+button = []
+icon-button = ["riteui/svg"]
+switch = []
+progress = []
+input = ["riteui/input-filter"]
+collections = []
+dialogs = []
+image = ["riteui/jpeg", "riteui/webp", "riteui/svg"]
+media = []
+canvas = ["riteui/canvas"]
+chart = ["riteui/chart"]
+choices = ["riteui/lottie"]
+markdown = ["riteui/lottie"]
+lottie = ["riteui/lottie"]
+
+[dependencies]
+riteui = { version = "0.1.0", path = "../../app", default-features = false, features = ["window", "accessibility"] }

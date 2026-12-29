@@ -7,7 +7,7 @@ import tomllib
 root = Path(__file__).resolve().parents[1]
 allowed = {".agents", ".claude", ".github", ".gitignore", "LICENSE", "Cargo.toml", "Cargo.lock",
            "README.md", "README.ko.md", "app", "brand", "rite", "rust-toolchain.toml",
-           "tools", "samples", "engine.lock.json", "docs"}
+           "tools", "samples", "widgetset", "engine.lock.json", "docs"}
 private = {"riteui-core", "riteui-runtime", "riteui-macros"}
 
 

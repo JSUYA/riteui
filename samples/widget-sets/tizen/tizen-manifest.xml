@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns="http://tizen.org/ns/packages" api-version="11.0" package="org.riteui.widgetsets" version="0.1.0">
     <profile name="tizen" />
-    <ui-application appid="org.riteui.widgetsets" exec="riteui-ink" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
+    <ui-application appid="org.riteui.widgetsets" exec="widget-sets" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>RiteUI widget sets</label>
         <icon>ic_launcher.png</icon>
     </ui-application>

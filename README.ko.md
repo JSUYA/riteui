@@ -145,10 +145,10 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 
 ### 위젯 세트
 
-아래 [지원 컴포넌트](#지원-컴포넌트)가 기본 Rust 위젯 세트입니다.
-[Ink 샘플](samples/widget-sets/README.ko.md)은 별도 Cargo 라이브러리로 세 가지 컨트롤의
-스타일을 바꾸고 배지를 추가합니다. 해당 공유 엔진으로 빌드한 뒤
-`./rite catalog --app "$app" --json`으로 앱의 A2UI 계약과 변경 내용을 조회할 수 있습니다.
+아래 [지원 컴포넌트](#지원-컴포넌트)는 기본 세트입니다.
+[Default와 Ink](widgetset/README.ko.md)는 독립 Cargo 프로젝트입니다.
+[비교 앱](samples/widget-sets/README.ko.md)은 두 세트 또는 한 세트만 빌드할 수 있습니다.
+`./rite catalog --app "$app" --json`으로 빌드한 앱의 A2UI 계약과 변경 내용을 조회합니다.
 
 ## 아키텍처
 

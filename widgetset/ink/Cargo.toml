@@ -1,0 +1,25 @@
+[package]
+name = "riteui-ink"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+description = "Jade controls and a mint status badge"
+
+[package.metadata.riteui]
+widgetset = "ink"
+components = { base = ["Column", "Row", "Text"], button = ["Button"], switch = ["Switch"], progress = ["ProgressIndicator"], badge = ["InkBadge"] }
+
+[workspace]
+
+[features]
+default = ["button", "switch", "progress", "badge"]
+agent = ["riteui/agent"]
+standard = ["riteui/full"]
+button = []
+switch = []
+progress = []
+badge = []
+
+[dependencies]
+riteui = { version = "0.1.0", path = "../../app", default-features = false, features = ["window", "accessibility"] }

@@ -34,6 +34,29 @@ class SharedSDK(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Incompatible"):
                 shared.validate(self.root, *args)
 
+    def test_widgetset_features_follow_cargo_resolution(self):
+        manifest = self.root / "Cargo.toml"
+        manifest.write_text('[dependencies]\nriteui = { path = "../app", default-features = false }')
+        graph = {"packages": [{"id": "sdk", "name": "riteui", "metadata": None},
+                              {"id": "set", "name": "demo", "metadata": {"riteui": {"widgetset": "demo"}}}],
+                 "resolve": {"nodes": [{"id": "sdk", "features": ["window", "gles", "agent", "svg"]}]}}
+        flags = shared.app_features("ink", True)
+        with patch("shared.subprocess.check_output", side_effect=lambda *a, **kw: json.dumps(graph)) as cargo:
+            self.assertIsNone(shared.selected_features(manifest, "target", flags))
+            graph["resolve"]["nodes"].append({"id": "set", "features": []})
+            self.assertEqual(shared.selected_features(manifest, "target", flags), {"accessibility", "agent", "svg"})
+            self.assertEqual(cargo.call_args.args[0][-3:], ["--no-default-features", "--features", "ink"])
+            graph["resolve"]["nodes"][0]["features"].append("full")
+            self.assertIsNone(shared.selected_features(manifest, "target", flags))
+
+    def test_reject_incompatible_reduced_export(self):
+        path = self.root / "shared.json"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), features=["agent", "accessibility"])))
+        with patch("shared.subprocess.check_output", return_value="test"):
+            for features in [None, {"agent", "chart"}]:
+                with self.assertRaisesRegex(ValueError, "lacks required"):
+                    shared.engine(self.root, "tizen", "x86_64", self.root, selected=features)
+
     def test_corrupt_runtime_and_extra_metadata_are_rejected(self):
         extra = self.root / "rust/deps/libstale.rlib"
         extra.touch()

@@ -37,7 +37,33 @@ def validate(root, platform, target, compiler, *, dev=False):
     return tuple(root / "lib" / name for name in names)
 
 
-def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy", dev=False):
+def app_features(features, no_default):
+    return (["--no-default-features"] if no_default else []) + (["--features", features] if features else [])
+
+
+def selected_features(manifest, target, flags):
+    """Ask Cargo for the unified SDK features. Existing apps keep their full engine."""
+    dep = tomllib.loads(manifest.read_text()).get("dependencies", {}).get("riteui")
+    if not isinstance(dep, dict) or dep.get("default-features", True):
+        return None
+    graph = json.loads(subprocess.check_output([
+        "cargo", "+stable", "metadata", "--format-version=1", "--filter-platform", target,
+        "--manifest-path", manifest, *flags], cwd=manifest.parent, text=True))
+    nodes = {node["id"]: node["features"] for node in graph["resolve"]["nodes"]}
+    packages = [pkg for pkg in graph["packages"] if pkg["id"] in nodes]
+    if not any((pkg["metadata"] or {}).get("riteui", {}).get("widgetset") for pkg in packages):
+        return None
+    sdk = [pkg for pkg in packages if pkg["name"] == "riteui"]
+    if len(sdk) != 1:
+        raise ValueError("Widget sets and the app must use the same RiteUI dependency")
+    features = set(nodes[sdk[0]["id"]])
+    if "full" in features:
+        return None
+    return (features - {"window", "gles", "default"}) | {"accessibility"}
+
+
+def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy", dev=False,
+           selected=None):
     source = Path(override or os.getenv("RITEUI_ENGINE_DIR") or ROOT.parent / "riteui-engine").resolve()
     if (source / "shared.json").is_file():
         root = source
@@ -51,11 +77,16 @@ def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="
                "--target-dir", cache, "--objcopy", objcopy]
         if dev:
             cmd.append("--dev")
+        if selected is not None:
+            cmd.append("--features=" + ",".join(sorted(selected)))
         cmd.extend("--config=" + value for value in configs)
         cmd.extend("--link=" + value for value in links)
         root = Path(subprocess.check_output(cmd, text=True).strip())
     compiler = subprocess.check_output(["rustc", "+stable", "-vV"], text=True)
     libs = validate(root, platform, target, compiler, dev=dev)
+    available = json.loads((root / "shared.json").read_text()).get("features")
+    if available is not None and (selected is None or not selected.issubset(available)):
+        raise ValueError("Shared engine lacks required features. Use the engine checkout or a matching export.")
     if dev:
         print(f"rite: shared dev SDK {root}", file=sys.stderr)
     else:
@@ -101,7 +132,7 @@ def linux_target():
     return target
 
 
-def build_linux(app, mode, override, target_dir, features):
+def build_linux(app, mode, override, target_dir, features, no_default=False):
     app = app.resolve()
     manifest = app / "Cargo.toml"
     name = tomllib.loads(manifest.read_text())["package"]["name"]
@@ -112,19 +143,19 @@ def build_linux(app, mode, override, target_dir, features):
     env = os.environ.copy()
     env.pop("RITEUI_SHARED_SDK", None)
     libs = ()
+    flags = app_features(features, no_default)
     if mode == "static":
         if override:
             raise ValueError("Static Linux builds use the pinned desktop SDK. Omit --engine.")
         toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
     else:
-        root, libs = engine(override, "linux", target, cache / "shared")
+        selected = selected_features(manifest, target, flags) if mode == "shared" else None
+        root, libs = engine(override, "linux", target, cache / "shared", selected=selected)
         env["RITEUI_SHARED_SDK"] = str(root)
         toolchain = "stable"
     cmd = ["cargo", "+" + toolchain, "rustc", "--release", "--bin", name,
            "--manifest-path", manifest, "--target", target, "--target-dir", cache]
-    if features:
-        cmd.extend(["--features", features])
-    subprocess.run([*cmd, "--", *link_flags(mode)], cwd=app, check=True, env=env)
+    subprocess.run([*cmd, *flags, "--", *link_flags(mode)], cwd=app, check=True, env=env)
     binary = cache / target / "release" / name
     check_binary(binary, mode, libs)
     dest = cache / "packages" / mode / name

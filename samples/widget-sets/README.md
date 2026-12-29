@@ -7,7 +7,7 @@
 | ![Reading goal with blue controls](default.png) | ![The same goal with a dark green button and a mint badge](ink.png) |
 
 The default set keeps the [existing Rust widgets](../../README.md#components).
-The [Ink library](src/lib.rs) styles buttons, switches and progress indicators and adds
+The [Ink library](../../widgetset/ink/src/lib.rs) styles buttons, switches and progress indicators and adds
 `InkBadge`. Both modes load [the same A2UI screen](src/reading.json). Ink updates
 [one badge](src/badge.json). The app reads the set name and agent component count from its catalog.
 
@@ -15,11 +15,11 @@ The [Ink library](src/lib.rs) styles buttons, switches and progress indicators a
 
 Check out `feat/widget-sets` in both repositories side by side. Run these commands from
 the SDK root using the [Linux shared engine prerequisites](../../docs/shared-engine.md).
-The r3 binary pinned by `./rite setup` predates this API.
+The r4 binary pinned by `./rite setup` predates this API.
 
 ```sh
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine
-app=target/linux/packages/shared/riteui-ink/bin/riteui-ink
+app=target/linux/packages/shared/widget-sets/bin/widget-sets
 ./rite catalog --app "$app" --json
 RITEUI_WIDGET_SET=ink ./rite catalog --app "$app" --json
 RITEUI_WIDGET_SET=ink ./rite catalog --app "$app" --schema > ink.json
@@ -37,18 +37,22 @@ The Tizen 11 x86_64 emulator build requires an SDK with Core Wayland.
 ./rite build -d tizen samples/widget-sets --arch x86_64 --engine ../riteui-engine --no-sign
 ```
 
-## Use the package
+## Build just one set
 
-From a sibling SDK sample, add `riteui-ink = { path = "../widget-sets" }` under Cargo dependencies.
-Use `App::new(Home).widget_set(riteui_ink::ink())` for a Rust screen.
-For agent screens, use the set from the catalog as in the [demo](src/main.rs).
+The comparison app includes both sets. Rebuild at the same path with just Ink using
 
-```rust
-let ui = AgentUi::with_catalog(riteui_ink::ink().catalog(), |_| ());
-let app = App::new(ui.surface("main")).widget_set(ui.catalog().widget_set());
+```sh
+./rite build -d linux samples/widget-sets --engine ../riteui-engine --no-default-features --features ink
+./rite catalog --app "$app" --json
+python3 samples/widget-sets/test_tools.py "$app" --single ink
 ```
 
-MCP `guide` lists the A2UI contracts available in this build and app. Rust-only widgets
-such as media hosts stay private. `styled` preserves the contract. `added` and `replaced`
-identify new and replacement entries. Pass `{"schema":true}` to include the schema.
-Delegated sessions need render permission.
+| Cargo feature | Active catalog | Contents |
+| --- | --- | --- |
+| `standard` | 20 standard entries | No Ink dependency |
+| `ink` | 7 entries | Three layout/text entries, three controls and the badge |
+| `ink-controls` | 6 entries | Omits the badge implementation and JSON |
+
+Pass the same value to the build's `--features` and the test's `--single`.
+The same build flags work on Tizen. An environment variable cannot enable a set omitted at build time.
+See [widget set packages and app integration](../../widgetset/README.md).
