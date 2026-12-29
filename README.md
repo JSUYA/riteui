@@ -169,18 +169,31 @@ fn view(&self, cx: &Context) -> impl View {
 
 ## Agentic UI
 
-With RiteUI, agents can **read UI state, act and verify the outcome** over MCP. During development, the same steps can become a regression test. In v3, a running app can delegate selected actions. For example, in the Homi demo an agent can click the lamp button in the assistant window, then check that `power-1` on the dashboard went from `checked: true` to `false`.
+RiteUI lets agents **read UI state, act and verify the outcome**. In the v3 Homi demo, an agent can turn off the lamp in the assistant window, then check that `power-1` on the dashboard went from `checked: true` to `false`.
 
-| Task | What the agent can do | Availability |
-| --- | --- | --- |
-| Build and revise a screen | Update components and data with A2UI messages without compiling Rust. Use field paths and hints to fix invalid properties. | Current SDK · `./rite mcp` |
-| Replay an interaction | Find IDs and accessible state with `tree`. Check preconditions and outcomes with `expect` in `act`. Reuse the same steps in the CLI and CI. | Current SDK · [counter example](docs/agent-contracts.md#a-reproducible-workflow) |
-| Verify what changed on screen | Test pointer hits, compare pixels with `snapshot` and `diff`, sample transitions with `timeline` and measure work with `profile`. | Current SDK · rendering mode |
-| Delegate selected actions in a running app | The host sets permissions and an expiry per connection. Homi allows lamp control and returns `confirmation_required` for a door lock request. | v3 preview · `--delegated` demos |
-| Suggest a change while the user edits | Show a temporary note with `lease`. Releasing the suggestion reveals the user's latest edit. | v3 preview · Homi |
-| Keep separate tasks open | Open app-defined windows with `present` and address them by ID. In Open Cinema, keep one video paused while playing another in a second picture-in-picture (PiP) window. | v3 preview · Open Cinema |
+### Default SDK (r2)
 
-**Availability** — `./rite setup` currently installs the [r2 engine](engine.lock.json). Delegation requires a separate Rust SDK with a matching v3 engine and component catalog. The agent client chooses the model and task. The app host handles authentication and user consent. Reserve the developer `--agent` interface for trusted local tools.
+| Technology | How it works in RiteUI |
+| --- | --- |
+| **[MCP](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) (Model Context Protocol)** | The agent connects to the app over standard input and output. It discovers tools and their argument schemas with `tools/list` and invokes them with `tools/call`. |
+| **[A2UI](https://a2ui.org/) (Agent-to-User Interface)** | The agent describes components and data in [JSON messages](app/agent-guide.md). The `render` tool in `./rite mcp` validates them and updates the screen without recompiling Rust. |
+| **[Agent Skills](.agents/skills/riteui/SKILL.md)** | A coding agent reads the project's `SKILL.md` for instructions on looking up RiteUI APIs, editing code and verifying behavior. |
+| **Accessibility Tree** | The agent reads element IDs and states with `tree`, acts with `act` and checks preconditions and outcomes with `expect`. CI can replay the [same scenario](docs/agent-contracts.md#a-reproducible-workflow). |
+| **[Hit Testing](docs/rite-cli.md#test-pointer-input)** | Replay mouse or touch events to check which element receives them. If another element covers the target, the step stops with `target_mismatch`. |
+| **[Visual Regression Testing](docs/rite-cli.md#compare-screenshots)** | In rendering mode, `snapshot` saves a baseline. Replay the same inputs with `diff` to find changed pixels. |
+| **[Frame Profiling](docs/rite-cli.md#profile-frames)** | `timeline` tracks element positions during transitions. `./rite profile --components` measures work per frame and per component. |
+
+### v3 preview
+
+| Technology | How it works in RiteUI |
+| --- | --- |
+| **Capability-based Delegation** | The host assigns a `CapabilitySet` and expiry to each connection. [`PolicyGate`](samples/ai-native/host.rs) checks the target and action to allow, deny or require user confirmation. |
+| **Component Contracts** | Marking a component with `#[contract(Overlay)]` makes the A2UI host reject requests to create it unless the connection has `ui.overlay` permission. |
+| **Lease** | The `lease` tool displays a suggestion for the duration set by `ttlMs`. Releasing it or letting it expire reveals the user's latest edit. |
+| **Picture-in-Picture (PiP)** | The agent requests a window with `present` and the `DisplayArbiter` decides placement. Open Cinema uses window IDs to keep one video paused while another plays. |
+| **Revocation** | When the user revokes access in Homi, `Revocation::revoke()` ends the grant. The assistant window closes and further actions return `delegation_revoked`. |
+
+**Availability** — `./rite setup` installs the [r2 engine](engine.lock.json). The `--delegated` demos require a separate Rust SDK with a matching v3 engine and component catalog. The agent client chooses the model and task. The app host handles authentication and user consent. Reserve the developer `--agent` interface for trusted local tools.
 
 [Compare agent modes](docs/agent-contracts.md#choosing-a-mode) · [Lamp control requests and results](docs/agent-contracts.md#verify-the-outcome-in-homi) · [Run and verify Homi and Open Cinema](samples/ai-native/README.md)
 
