@@ -17,7 +17,7 @@ from urllib.request import urlopen
 
 from assemble import ROOT, compatible, revision, sha, verify
 
-REPO = "JSUYA/riteui"
+REPO = "riteui/riteui"
 LOCK = ROOT / "engine.lock.json"
 
 

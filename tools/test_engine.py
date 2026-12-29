@@ -202,7 +202,7 @@ class Engine(unittest.TestCase):
         with patch("engine.urlopen", return_value=io.BytesIO(self.archive.read_bytes())) as request:
             install(self.root)
             request.assert_called_once_with(
-                f"https://github.com/JSUYA/riteui/releases/download/engine-v0.1.0-r1/{self.archive.name}",
+                f"https://github.com/riteui/riteui/releases/download/engine-v0.1.0-r1/{self.archive.name}",
                 timeout=90)
         other = self.root / "clone"
         shutil.copytree(self.root / "app", other / "app")

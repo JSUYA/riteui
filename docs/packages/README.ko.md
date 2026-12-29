@@ -2,7 +2,7 @@
 
 [English](README.md) · **한국어**
 
-이 문서는 macOS와 Linux용 독립 실행 SDK 패키지를 설명합니다. 공개 엔진과 MCP 파일을 설치하려면 [저장소 설치 안내](https://github.com/JSUYA/riteui/blob/main/README.ko.md#엔진-설치)를 따르세요.
+이 문서는 macOS와 Linux용 독립 실행 SDK 패키지를 설명합니다. 공개 엔진과 MCP 파일을 설치하려면 [저장소 설치 안내](https://github.com/riteui/riteui/blob/main/README.ko.md#엔진-설치)를 따르세요.
 두 패키지 모두 CLI, MCP 호스트, 스키마, 에이전트 스킬을 포함합니다.
 Python 3.11 이상과 SDL2가 필요합니다. macOS에서는 `brew install sdl2`, Ubuntu에서는
 `sudo apt install libsdl2-dev libfontconfig-dev`를 실행합니다.
@@ -46,7 +46,7 @@ cd my-app
 ## 기존 C API 사용 앱
 
 새 SDK 패키지에서 `session` 클라이언트와 C 헤더·공유 라이브러리를 제외했습니다.
-기존 바이너리가 C 함수에 의존하면 별도 폴더에 [SDK 991e091](https://github.com/JSUYA/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)을 체크아웃하고
+기존 바이너리가 C 함수에 의존하면 별도 폴더에 [SDK 991e091](https://github.com/riteui/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)을 체크아웃하고
 `./rite setup`으로 `engine-v0.1.0-r2`를 설치하세요. r1과 r2 모두 ABI 1을 표시하지만 `riteui_run_surface`는 r2에만 있습니다.
 r2에서 r3으로 업데이트하면 `./rite setup`은 C 파일을 포함한 기존 전체 설치본을 `.engine-backup-*`에 보존합니다.
 

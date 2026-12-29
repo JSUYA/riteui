@@ -3,7 +3,7 @@
 **English** · [한국어](README.ko.md)
 
 This guide covers standalone SDK bundles assembled for macOS and Linux.
-For the public engine and MCP downloads, follow the [repository setup instructions](https://github.com/JSUYA/riteui#engine-setup).
+For the public engine and MCP downloads, follow the [repository setup instructions](https://github.com/riteui/riteui#engine-setup).
 Both bundles include the CLI, MCP host, schema and agent skill. Install Python 3.11+
 and SDL2 (`brew install sdl2` on macOS, `sudo apt install libsdl2-dev libfontconfig-dev` on Ubuntu).
 
@@ -47,7 +47,7 @@ preview bundle, keep it within the approved group. The binary includes the softw
 ## Existing C API clients
 
 New SDK bundles omit the `session` client, C header and shared library.
-For binaries that call the C API, check out [SDK 991e091](https://github.com/JSUYA/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)
+For binaries that call the C API, check out [SDK 991e091](https://github.com/riteui/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)
 in a separate directory and run `./rite setup` to install `engine-v0.1.0-r2`.
 Both r1 and r2 report ABI 1, but only r2 provides `riteui_run_surface`.
 When upgrading from r2 to r3, `./rite setup` saves the full r2 installation, including the C files, in `.engine-backup-*`.

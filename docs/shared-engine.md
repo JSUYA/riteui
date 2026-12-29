@@ -72,7 +72,7 @@ On x86_64, the exporter also uses system zlib for PNG and SVG when both `libz.so
 are present and packs relative relocations when the target linker and loader support RELR.
 The CLI checks the target rootstrap for the required libraries and `GLIBC_ABI_DT_RELR` support
 even with a prebuilt export. If the check fails, rebuild against a rootstrap matching the device.
-See the [Tizen measurements and validation log (Korean)](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md).
+See the [Tizen measurements and validation log (Korean)](https://github.com/riteui/riteui-engine/blob/main/docs/shared-engine-size.ko.md).
 
 ## Hot reload on Linux
 

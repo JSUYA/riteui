@@ -72,7 +72,7 @@ x86_64에서는 `libz.so`와 `libz.so.1`이 함께 있으면 PNG·SVG 처리에 
 링커와 로더가 지원하면 RELR로 재배치 정보를 압축한다. 미리 빌드한 엔진을 사용할 때도 CLI가
 필요한 라이브러리와 `GLIBC_ABI_DT_RELR` 지원을 대상 rootstrap에서 확인한다.
 검사가 실패하면 배포 이미지에 맞는 rootstrap으로 엔진을 다시 빌드한다.
-[단계별 측정과 검증 기록](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md)을 참고한다.
+[단계별 측정과 검증 기록](https://github.com/riteui/riteui-engine/blob/main/docs/shared-engine-size.ko.md)을 참고한다.
 
 ## Linux에서 핫 리로드
 

@@ -8,7 +8,7 @@
 
 1. SDK에서 `git rev-parse HEAD`와 `./rite version --json` 결과를 기록합니다. 빌드 문제라면 SDK를 연결한 앱 디렉터리에서도 `./rite doctor --json`을 실행합니다.
 2. 운영체제, CPU 아키텍처, 실행 명령, 기대한 결과와 실제 출력을 적습니다. 입력 문제라면 재현에 필요한 최소 [시나리오](../docs/agent-contracts.ko.md)를 첨부합니다. 포인터 문제에는 창 크기와 화면 배율도 포함합니다.
-3. [공개 이슈](https://github.com/JSUYA/riteui/issues/new)를 열기 전에 화면 캡처, 로그, 경로에 담긴 개인 정보를 지웁니다.
+3. [공개 이슈](https://github.com/riteui/riteui/issues/new)를 열기 전에 화면 캡처, 로그, 경로에 담긴 개인 정보를 지웁니다.
 
 ## 변경 사항 제출
 

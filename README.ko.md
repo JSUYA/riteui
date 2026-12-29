@@ -6,8 +6,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
-    <img src="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="main 브랜치 빌드 및 테스트 상태">
+  <a href="https://github.com/riteui/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/riteui/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="main 브랜치 빌드 및 테스트 상태">
   </a>
 </p>
 
@@ -20,7 +20,7 @@ RiteUI는 데스크톱과 임베디드 앱을 위한 **Rust 선언형 UI 프레�
 ## 엔진 설치
 
 SDK를 복제한 뒤 `./rite setup`을 실행하면 [`engine.lock.json`](engine.lock.json)에 지정된 버전의 엔진을 `engine/`에 설치합니다.
-[JSUYA/riteui 릴리스](https://github.com/JSUYA/riteui/releases)에서 현재 플랫폼용 바이너리를 받아 SHA-256을 검증합니다.
+[riteui/riteui 릴리스](https://github.com/riteui/riteui/releases)에서 현재 플랫폼용 바이너리를 받아 SHA-256을 검증합니다.
 공개 릴리스는 GitHub 로그인 없이 내려받을 수 있습니다. 저장소에는 SDK, CLI, 예제 소스가 포함됩니다. UI 런타임, 렌더러, 매크로는 바이너리로 제공합니다.
 
 Git과 Python 3.11 이상을 준비합니다. Rust 앱을 개발하려면 rustup도 설치합니다. MCP 호스트만 실행할 때는 아래 MCP 단독 설치 안내를 참고하세요.
@@ -33,7 +33,7 @@ Git과 Python 3.11 이상을 준비합니다. Rust 앱을 개발하려면 rustup
 이미 SDK를 복제했다면 SDK 루트에서 `rustup` 명령부터 실행합니다.
 
 ```sh
-git clone https://github.com/JSUYA/riteui.git
+git clone https://github.com/riteui/riteui.git
 cd riteui
 rustup toolchain install 1.99.0 --profile minimal
 ./rite version --json
@@ -42,7 +42,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 설치 전에는 `installed`가 `null`이어도 정상입니다. 설치 후 `Verified` 뒤의 태그와 플랫폼이 `version`의 `pinned`, `target`과 일치하는지 확인합니다.
-Linux x86_64에는 [r3](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r3), Linux ARM64와 Apple Silicon에는 [r2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
+Linux x86_64에는 [r3](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r3), Linux ARM64와 Apple Silicon에는 [r2](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r2)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
 `doctor` 결과의 최상위 `"ok": true`는 모든 검사를 통과했다는 뜻입니다.
 
 <details>
@@ -53,7 +53,7 @@ Linux x86_64에는 [r3](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1
 | 작업 또는 증상 | 조치 |
 | --- | --- |
 | Rust 없이 MCP만 사용 | 새로 복제한 SDK에서 `./rite setup --only ai`로 MCP와 라이선스를 `.engine-ai/`에 설치한 뒤 `./rite doctor --json`으로 확인합니다. Rust 앱이 필요해지면 `./rite setup`을 실행합니다. |
-| 다운로드 실패 또는 404 | `./rite version`에 표시된 태그와 플랫폼용 파일을 [릴리스](https://github.com/JSUYA/riteui/releases)에서 확인합니다. 접근이 제한된 프리뷰에서 404가 발생하면 로그인된 GitHub CLI를 통해 다시 시도할 수 있습니다. |
+| 다운로드 실패 또는 404 | `./rite version`에 표시된 태그와 플랫폼용 파일을 [릴리스](https://github.com/riteui/riteui/releases)에서 확인합니다. 접근이 제한된 프리뷰에서 404가 발생하면 로그인된 GitHub CLI를 통해 다시 시도할 수 있습니다. |
 | `no verified build` | `target`을 `engine.lock.json`의 `packages` 목록과 비교하고 목록에 있는 환경에서 실행합니다. |
 | Rust 버전 또는 대상 불일치 | 앱 디렉터리에서 `./rite doctor --json`을 실행하고 앱의 `rust-toolchain.toml`, `RUSTUP_TOOLCHAIN`, `RUSTC`, `CARGO_BUILD_TARGET`을 확인합니다. 실행 대상과 같은 호스트 환경에서 빌드합니다. |
 | 진단 실패 | `./rite doctor --json`의 `detail`과 `fix`를 확인합니다. 엔진 다운로드 없이 설치 파일과 MCP 응답을 검사하며, 전체 설치에서는 빌드 도구도 검사합니다. |

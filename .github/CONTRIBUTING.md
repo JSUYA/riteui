@@ -8,7 +8,7 @@ The public repository contains the CLI, installer, Rust bindings, samples and te
 
 1. In the SDK checkout, record `git rev-parse HEAD` and `./rite version --json`. For a build problem, run `./rite doctor --json` in the linked app directory too.
 2. Include the OS, architecture, command, expected result and actual output. For interaction issues, attach the smallest [steps file](../docs/agent-contracts.md) that reproduces the problem. Include the window size and scale for pointer issues.
-3. Remove personal content from screenshots, logs and file paths before opening a [public issue](https://github.com/JSUYA/riteui/issues/new).
+3. Remove personal content from screenshots, logs and file paths before opening a [public issue](https://github.com/riteui/riteui/issues/new).
 
 ## Submit a change
 

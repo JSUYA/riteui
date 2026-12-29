@@ -6,8 +6,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
-    <img src="https://github.com/JSUYA/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="Build and test status on main">
+  <a href="https://github.com/riteui/riteui/actions/workflows/sdk.yml?query=branch%3Amain+event%3Apush">
+    <img src="https://github.com/riteui/riteui/actions/workflows/sdk.yml/badge.svg?branch=main&amp;event=push" alt="Build and test status on main">
   </a>
 </p>
 
@@ -21,7 +21,7 @@ RiteUI is a **declarative Rust UI framework for desktop and embedded apps**. Des
 
 After cloning the SDK, run `./rite setup` to install the prebuilt engine in `engine/`.
 It selects the release pinned in [`engine.lock.json`](engine.lock.json), downloads your platform's archive
-from [JSUYA/riteui Releases](https://github.com/JSUYA/riteui/releases) and verifies SHA-256 checksums.
+from [riteui/riteui Releases](https://github.com/riteui/riteui/releases) and verifies SHA-256 checksums.
 The public release can be downloaded without a GitHub account. The repository contains the SDK, CLI and examples. The UI runtime, renderer and macros ship as binaries.
 
 Install Git and Python 3.11+. Rust apps also need rustup. To run just the MCP host, follow the MCP-only instructions below.
@@ -34,7 +34,7 @@ Install Git and Python 3.11+. Rust apps also need rustup. To run just the MCP ho
 If you already have the SDK, start with `rustup` in the SDK root.
 
 ```sh
-git clone https://github.com/JSUYA/riteui.git
+git clone https://github.com/riteui/riteui.git
 cd riteui
 rustup toolchain install 1.99.0 --profile minimal
 ./rite version --json
@@ -43,7 +43,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 Before setup, `installed` can be `null`. Check that `setup` prints `Verified` followed by the `pinned` tag
-and `target` from `version`. Linux x86_64 installs [r3](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r3). Linux ARM64 and Apple Silicon install [r2](https://github.com/JSUYA/riteui/releases/tag/engine-v0.1.0-r2). Use `./rite api` to see the API for your host.
+and `target` from `version`. Linux x86_64 installs [r3](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r3). Linux ARM64 and Apple Silicon install [r2](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r2). Use `./rite api` to see the API for your host.
 The top-level `"ok": true` in the doctor report means all checks passed.
 
 <details>
@@ -54,7 +54,7 @@ Run these commands in the SDK root. If you skip setup, `./rite new`, a Cargo bui
 | Task or symptom | What to do |
 | --- | --- |
 | Use MCP without Rust | In a fresh clone, run `./rite setup --only ai` and `./rite doctor --json`. This installs MCP and notices in `.engine-ai/`. Run `./rite setup` later to build Rust apps. |
-| Download fails or returns 404 | Find the tag and target printed by `./rite version` in [Releases](https://github.com/JSUYA/riteui/releases). For an access-restricted preview, the installer can retry a 404 through an authenticated GitHub CLI. |
+| Download fails or returns 404 | Find the tag and target printed by `./rite version` in [Releases](https://github.com/riteui/riteui/releases). For an access-restricted preview, the installer can retry a 404 through an authenticated GitHub CLI. |
 | `no verified build` | Compare `target` with the keys under `packages` in `engine.lock.json`. Use a listed host. |
 | Rust or target mismatch | Run `./rite doctor --json` in the app directory. Check the app's `rust-toolchain.toml`, `RUSTUP_TOOLCHAIN`, `RUSTC` and `CARGO_BUILD_TARGET`. Build natively on the destination host. |
 | A check fails | Read `detail` and `fix` in `./rite doctor --json`. It checks installed files, MCP and build tools locally. |
