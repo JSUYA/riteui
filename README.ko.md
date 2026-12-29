@@ -92,6 +92,18 @@ cd ../rite-start
 
 사전 컴파일된 Rust API는 `engine/rust/rustc.txt`에 기록된 컴파일러와 호스트가 필요합니다. `./rite new`는 SDK의 [도구 모음 설정](rust-toolchain.toml)을 앱에 복사합니다. 기존 앱을 업그레이드할 때는 두 파일을 비교한 뒤 버전을 맞추세요. MCP 단독 실행에는 Rust 설치가 필요 없습니다.
 
+### 공유 엔진으로 앱 빌드
+
+Rust stable, `binutils`, `patchelf`를 준비하고 SDK 루트에서 실행합니다. `--engine`에는 엔진 소스 경로나 같은 대상용으로 빌드한 `shared SDK` 디렉터리를 지정하세요.
+
+```sh
+./rite build -d linux samples/iot-home --engine ../riteui-engine
+./target/linux/packages/shared/iot-home/bin/iot-home
+./rite build -d tizen samples/iot-home --arch x86_64 --engine ../riteui-engine
+```
+
+기본값 `--link shared`는 엔진을 앱에 동봉합니다. 여러 앱이 공유하려면 같은 SDK의 `lib/`를 플랫폼에 한 번 설치하고 각 앱을 `--link platform`으로 빌드하세요. 정적 빌드는 `--link static`을 사용합니다. [빌드 준비와 배포](docs/shared-engine.ko.md)
+
 ## 라이선스와 배포
 
 SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/licenses/RiteUI.txt`와 `engine/licenses/`의 의존성별 고지를 확인하세요. MCP 단독 설치 경로는 `.engine-ai/licenses/`입니다. 배포할 버전의 조건에 따라 필요한 고지를 포함하세요. 샘플 자산의 출처와 이용 조건은 [Homi](samples/iot-home/ASSETS.ko.md)와 [오픈 시네마](samples/open-cinema/ASSETS.ko.md)에 정리했습니다.
@@ -130,8 +142,6 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
 </table>
 
 ## 아키텍처
-
-[Linux와 Tizen 공유 엔진 빌드 및 배포](docs/shared-engine.ko.md)
 
 ![Rust 앱과 MCP 호스트는 앱 프레임워크를 사용합니다. 앱의 Harness와 렌더링 런타임은 Core의 뷰 트리를 공유합니다.](docs/images/architecture.ko.svg)
 

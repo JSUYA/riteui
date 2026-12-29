@@ -93,6 +93,18 @@ Save a file to reload. Press `q` or `Ctrl+C` to quit.
 
 The precompiled Rust API requires the exact compiler and host listed in `engine/rust/rustc.txt`. `./rite new` copies the SDK's [toolchain file](rust-toolchain.toml) into the app. When upgrading an existing app, compare the two files before updating its pin. The standalone MCP host needs no Rust installation.
 
+### Build apps with a shared engine
+
+Install Rust stable, `binutils` and `patchelf`, then run these commands from the SDK root. Point `--engine` at the engine source or a previously built `shared SDK` directory for the same target.
+
+```sh
+./rite build -d linux samples/iot-home --engine ../riteui-engine
+./target/linux/packages/shared/iot-home/bin/iot-home
+./rite build -d tizen samples/iot-home --arch x86_64 --engine ../riteui-engine
+```
+
+The default `--link shared` bundles the engine with each app. To share one copy, install the matching SDK's `lib/` on the platform once and build each app with `--link platform`. Use `--link static` for static builds. [Prerequisites and deployment](docs/shared-engine.md)
+
 ## Licensing and distribution
 
 The SDK source is licensed under [Apache-2.0](LICENSE). After setup, see `engine/licenses/RiteUI.txt` and the dependency notices in `engine/licenses/` (MCP only uses `.engine-ai/licenses/`). Check the terms for the version you ship and retain required notices. Sample assets have [Homi](samples/iot-home/ASSETS.md) and [Open Cinema](samples/open-cinema/ASSETS.md) attribution guides.
@@ -131,8 +143,6 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
 </table>
 
 ## Architecture
-
-[Build and deploy apps with a shared engine on Linux or Tizen](docs/shared-engine.md)
 
 ![Rust apps and the MCP host use the app framework. Its test harness and the rendering runtime share the Core view tree.](docs/images/architecture.svg)
 
