@@ -3,7 +3,7 @@ use riteui::{FlexDirection, FlexWrap};
 
 pub const COLORS: [u32; 6] = [0x6e51e7, 0x18a68a, 0xef8256, 0x518eef, 0xd468ae, 0xf0af42];
 
-fn tile(i: usize, w: i32, h: i32) -> Text {
+pub(super) fn tile(i: usize, w: i32, h: i32) -> Text {
     title(i + 1, 18)
         .width(w)
         .height(h)
@@ -74,13 +74,15 @@ pub fn grid(cx: &Context, log: EventLog) -> impl View {
         .height(178)
         .id("grid");
     for i in 0..n * 3 - 1 {
-        let cell = tile(i, 0, 0)
+        let cell = Button::new((i + 1).to_string())
             .width(Fill)
             .height(Fill)
+            .style(button_style(COLORS[i % 6], 12.))
+            .corner_radius(12)
+            .padding(0)
             .id(format!("cell-{i}"))
-            .focusable(true)
-            .accessible_role(Role::Button)
             .accessible_label(format!("셀 {}", i + 1))
+            .accessible_state(riteui::AccessibleState::Selected, picked.get() == i)
             .border(
                 3,
                 Color::hex(if picked.get() == i {
@@ -89,8 +91,6 @@ pub fn grid(cx: &Context, log: EventLog) -> impl View {
                     COLORS[i % 6]
                 }),
             )
-            .interaction_style(Interaction::Hovered, Style::new().opacity(0.82))
-            .interaction_style(Interaction::Pressed, Style::new().scale(0.94))
             .on_click(move || {
                 picked.set(i);
                 log.record("on_click", i + 1);
@@ -137,15 +137,16 @@ pub fn flex(cx: &Context, log: EventLog) -> impl View {
 pub fn stack(cx: &Context, log: EventLog) -> impl View {
     let front = cx.state(|| 2);
     let mut layers = ZStack::new().width(272).height(196).id("stack");
-    for i in 0..3 {
+    for (i, &color) in COLORS.iter().take(3).enumerate() {
         layers = layers.child(
-            tile(i, 148, 104)
+            Button::new((i + 1).to_string())
+                .width(148)
+                .height(104)
+                .style(button_style(color, 12.))
                 .at((i as i32 * 60, i as i32 * 44))
                 .z_index(if front.get() == i { 3 } else { 0 })
                 .id(format!("layer-{i}"))
-                .accessible_role(Role::Button)
                 .accessible_label(format!("레이어 {}", i + 1))
-                .focusable(true)
                 .on_click(move || {
                     front.set(i);
                     log.record("on_click", i + 1);
@@ -155,21 +156,6 @@ pub fn stack(cx: &Context, log: EventLog) -> impl View {
         );
     }
     layers
-}
-
-#[derive(PartialEq)]
-struct Badge;
-
-impl Component for Badge {
-    fn view(&self, _: &Context) -> impl View {
-        title("R", 28)
-            .color(Color::hex(WHITE))
-            .background(Color::hex(PRIMARY))
-            .text_align(TextAlign::Center)
-            .corner_radius(24)
-            .width(Fill)
-            .height(Fill)
-    }
 }
 
 pub fn place(cx: &Context, log: EventLog) -> impl View {
@@ -189,7 +175,17 @@ pub fn place(cx: &Context, log: EventLog) -> impl View {
                 background: Color::hex(WHITE),
                 corner_radius: 16,
                 child: Place {
-                    child: Badge,
+                    child: Text {
+                        text: "R",
+                        font_size: 28,
+                        color: Color::hex(WHITE),
+                        background: Color::hex(PRIMARY),
+                        text_align: TextAlign::Center,
+                        vertical_text_align: TextAlign::Center,
+                        corner_radius: 24,
+                        width: Fill,
+                        height: Fill,
+                    },
                     id: "badge",
                     at: rect
                 }

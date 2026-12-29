@@ -3,7 +3,7 @@ mod detail;
 mod gallery;
 
 use detail::EventLog;
-use riteui::{DialogContainerStyle, Role, prelude::*};
+use riteui::{DialogContainerStyle, prelude::*};
 use std::time::Duration;
 
 const SIZE: (u32, u32) = if cfg!(tizen) {
@@ -69,33 +69,46 @@ fn icon(name: &str, color: u32) -> Image {
     image_asset(&format!("icons/{name}"), 20, 20).tint(Color::hex(color))
 }
 
-fn action(id: impl ToString, name: &str, click: impl Fn() + 'static) -> Row {
-    Row::new()
-        .id(id.to_string())
-        .accessible_label(name)
-        .accessible_role(Role::Button)
-        .align(Align::Center)
-        .focusable(true)
-        .on_click(click)
-        .interaction_style(
-            Interaction::Hovered,
-            Style::new().background(Color::hex(LILAC)),
-        )
-        .interaction_style(
-            Interaction::Focused,
-            Style::new().border(2, Color::hex(PRIMARY)),
-        )
-        .interaction_style(Interaction::Pressed, Style::new().scale(0.96).opacity(0.72))
-        .corner_radius(10)
+fn button_style(background: u32, radius: f32) -> std::rc::Rc<riteui::ButtonStyle> {
+    riteui::ButtonStyle::default_preset()
+        .configure()
+        .corner_radius_policy(riteui::CornerRadiusPolicy::Absolute)
+        .corner_radius(radius)
+        .unwrap()
+        .background_color(Color::hex(background))
+        .build()
+        .unwrap()
 }
 
-fn tool(id: &str, glyph: &str, name: &str, active: bool, click: impl Fn() + 'static) -> Row {
-    action(id, name, click)
+fn action(
+    id: impl Into<String>,
+    text: &str,
+    background: u32,
+    click: impl Fn() + 'static,
+) -> Button {
+    Button::new(text)
+        .id(id)
+        .on_click(click)
+        .height(36)
+        .padding((0, 12))
+        .font_size(15)
+        .color(Color::hex(INK))
+        .style(button_style(background, 10.))
+}
+
+fn tool(id: &str, glyph: &str, name: &str, active: bool, click: impl Fn() + 'static) -> IconButton {
+    IconButton::new(asset(&format!("icons/{glyph}.svg")))
+        .id(id)
+        .accessible_label(name)
+        .on_click(click)
         .width(36)
         .height(36)
+        .icon_width(20)
+        .icon_height(20)
         .padding(8)
+        .corner_radius(10)
         .background(Color::hex(if active { LILAC } else { WHITE }))
-        .child(icon(glyph, if active { PRIMARY } else { MUTED }))
+        .icon_color(Color::hex(if active { PRIMARY } else { MUTED }))
 }
 
 fn button(id: &str, text: &str, click: impl Fn() + 'static) -> Button {
@@ -105,34 +118,11 @@ fn button(id: &str, text: &str, click: impl Fn() + 'static) -> Button {
         .font_size(15)
         .height(42)
         .padding((0, 18))
-        .corner_radius(12)
-        .background(Color::hex(PRIMARY))
-        .color(Color::hex(WHITE))
-        .interaction_style(
-            Interaction::Hovered,
-            Style::new().background(Color::hex(0x5032be)),
-        )
-        .interaction_style(Interaction::Pressed, Style::new().scale(0.96).opacity(0.72))
-        .interaction_style(
-            Interaction::Focused,
-            Style::new().border(2, Color::hex(0x211157)),
-        )
+        .style(button_style(PRIMARY, 12.))
 }
 
 fn app() -> App {
     demos::application()
-        .style(riteui::ButtonStyle::default_key(), |_| {
-            Some(
-                riteui::ButtonStyle::default_preset()
-                    .configure()
-                    .corner_radius_policy(riteui::CornerRadiusPolicy::Absolute)
-                    .corner_radius(12.)
-                    .unwrap()
-                    .background_color(Color::hex(PRIMARY))
-                    .build()
-                    .unwrap(),
-            )
-        })
         // Keep the dimming layer without blurring the full Retina surface on every frame.
         .style(DialogContainerStyle::default_key(), |_| {
             Some(

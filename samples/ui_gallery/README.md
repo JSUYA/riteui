@@ -2,9 +2,11 @@
 
 **English** · [한국어](README.ko.md)
 
-Try all [33 public components](../../app/llms.txt) and six additional examples covering layout, grid lists, input, and motion. Category browsing and the source view take inspiration from [Flutter Gallery](https://github.com/flutter-team-archive/gallery). All artwork and Lottie files ship with the sample.
+Browse all [33 public RiteUI widgets](../../app/llms.txt). The catalog renders 24 widgets directly in the cards. Open a card to interact with the widget, inspect its events, and read the Rust function that runs it. Navigation, dialogs, toasts, and the five media and platform widgets run only on their detail pages.
 
-![The gallery opens on the Tizen 11 emulator with categories on the left, six cards per row and the keyboard closed.](preview-tizen.png)
+The **API examples** section shows six ways to use RiteUI APIs, including `List::grid`, placement, input events, and motion. Category browsing and the source view take inspiration from [Flutter Gallery](https://github.com/flutter-team-archive/gallery). All artwork and Lottie files ship with the sample.
+
+![RiteUI Gallery with a category sidebar and live widget previews.](preview.png)
 
 ## Run the gallery
 
@@ -15,7 +17,7 @@ cd samples/ui_gallery
 ./rite dev
 ```
 
-The gallery fills the Tizen display. The screenshot above shows the Tizen 11 emulator at 1920×1080. **All** has focus at launch. Tap a text field to open the on-screen keyboard.
+The gallery fills the Tizen display. **All** has focus at launch. Tap a text field in a demo to open the on-screen keyboard. The [verification log](AGENT_LOG.md#tizen-11) preserves earlier Tizen 11 emulator captures.
 
 Saving a Rust file triggers a rebuild. Press `q` or `Ctrl+C` in the terminal to quit. The default desktop window is 1360×900 points, or 2720×1800 pixels on a 2× Retina display. Categories appear on the left in [wide windows](preview.png) and move to the top in [windows narrower than 1000 points](preview-compact.png). Use `./rite dev -- --fullscreen` for full screen.
 
@@ -71,7 +73,7 @@ Tizen builds use Tizen Core Wayland (`libtizen-core-wl`) and EGL/OpenGL ES 3 on 
 
 | TextField · Korean input | PageView · Second picture |
 | --- | --- |
-| [![Text and character count after typing with the Tizen Korean keyboard](preview-keyboard.png)](preview-keyboard.png) | [![Page number and scroll events after swiping to the second picture](preview-events.png)](preview-events.png) |
+| [![Korean text, the 5 / 24 count, and the on_change event](preview-text-field.png)](preview-text-field.png) | [![Page number and scroll events after swiping to the second picture](preview-events.png)](preview-events.png) |
 
 | Category | Examples | What to try |
 | --- | --- | --- |

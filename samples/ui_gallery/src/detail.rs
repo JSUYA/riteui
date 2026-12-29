@@ -59,12 +59,9 @@ impl Component for Detail {
             .align(Align::Center)
             .spacing(8)
             .child(
-                action("back", "목록으로", move || nav.back())
+                action("back", "목록으로", WHITE, move || nav.back())
                     .height(38)
-                    .padding((0, 8))
-                    .spacing(6)
-                    .child(icon("back", PRIMARY))
-                    .child(label("목록으로", 15, PRIMARY)),
+                    .color(Color::hex(PRIMARY)),
             )
             .child(Row::new().weight(1))
             .child(nav.bookmark(demo.name).id("save-current"))
@@ -97,20 +94,24 @@ impl Component for Detail {
                     .align(Align::Center)
                     .spacing(8)
                     .child(
-                        label(demo.label, 15, MUTED)
-                            .font_weight(FontWeight::SemiBold)
-                            .weight(1),
+                        label(
+                            match demo.preview {
+                                demos::Preview::Example(api) => format!("API 활용 예제 · {api}"),
+                                _ => format!("{} · riteui::{}", demo.label, demo.name),
+                            },
+                            15,
+                            MUTED,
+                        )
+                        .font_weight(FontWeight::SemiBold)
+                        .weight(1),
                     )
                     .child(
-                        action("reset", "예제 초기화", move || {
+                        action("reset", "초기화", PAPER, move || {
                             clear();
                             generation.update(|n| *n += 1);
                         })
-                        .padding((0, 10))
-                        .height(36)
-                        .spacing(6)
-                        .child(icon("reset", MUTED))
-                        .child(label("초기화", 14, MUTED)),
+                        .accessible_label("예제 초기화")
+                        .color(Color::hex(MUTED)),
                     ),
             )
             .child(
@@ -120,23 +121,21 @@ impl Component for Detail {
                     .width((width - pad * 2 - 38).clamp(270, max_width))
                     .child(Column::new().align(Align::Center).weight(1).child(preview)),
             );
-        let tab = |id: &str, icon_name: &str, caption: &str, code: bool| {
+        let tab = |id: &str, caption: &str, code: bool| {
             let active = source.get() == code;
             let color = if active { PRIMARY } else { MUTED };
-            action(id, caption, move || source.set(code))
-                .accessible_state(riteui::AccessibleState::Selected, active)
-                .padding((0, 12))
-                .spacing(7)
-                .height(40)
-                .background(Color::hex(if active { LILAC } else { WHITE }))
-                .child(icon(icon_name, color))
-                .child(label(caption, 15, color).font_weight(FontWeight::SemiBold))
+            action(id, caption, if active { LILAC } else { WHITE }, move || {
+                source.set(code)
+            })
+            .accessible_state(riteui::AccessibleState::Selected, active)
+            .height(40)
+            .color(Color::hex(color))
         };
         let tabs = Row::new()
             .align(Align::Center)
             .spacing(4)
-            .child(tab("events", "pulse", "이벤트", false))
-            .child(tab("source", "code", "소스 코드", true))
+            .child(tab("events", "이벤트", false))
+            .child(tab("source", "소스 코드", true))
             .child(Row::new().weight(1))
             .child((!source.get()).then(|| tool("clear", "clear", "이벤트 지우기", false, clear)));
         let mut body = Column::new()

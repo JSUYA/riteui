@@ -138,7 +138,7 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
     <td><a href="samples/open-cinema/"><img src="samples/open-cinema/preview.png" alt="Featured titles and catalog in Open Cinema" width="100%"></a></td>
   </tr>
   <tr>
-    <td>Try 39 examples and inspect the Rust code and event log.</td>
+    <td>Explore 33 RiteUI widgets and six API examples with Rust code and event logs.</td>
     <td>Control eight simulated devices and track power use.</td>
     <td>Browse titles and play clips with FFmpeg on desktop or MM Player on Tizen.</td>
   </tr>
@@ -278,7 +278,7 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 
 ## Components
 
-[UI Gallery](samples/ui_gallery/) covers 33 components and six more examples. Select a name for the Rust example or an API for its [property definitions](app/llms.txt).
+[UI Gallery](samples/ui_gallery/) shows 33 public RiteUI widgets and groups six API examples separately. Select a name for the Rust example or an API for its [property definitions](app/llms.txt).
 
 [Input and selection](#input-and-selection) · [Text](#text) · [Layout](#layout) · [Lists and navigation](#lists-and-navigation) · [Alerts and dialogs](#alerts-and-dialogs) · [Images and graphics](#images-and-graphics) · [Media and platform integration](#media-and-platform-integration) · [Input events and motion](#input-events-and-motion) · [Shared properties](app/llms.txt#L520-L575)
 
@@ -311,19 +311,19 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 | [Column](samples/ui_gallery/src/demos/layout.rs#L47-L63) | <img src="docs/images/components/column.png" width="240" alt="Three tiles of different widths in a column"> | [`Column { spacing: 6, children }`](app/llms.txt#L171-L176) |
 | [Wrapping layout](samples/ui_gallery/src/demos/layout.rs#L116-L135) | <img src="docs/images/components/flex.png" width="240" alt="Tiles wrapping after every fourth item"> | [`Flex { wrap: FlexWrap::Wrap, children }`](app/llms.txt#L192-L198) |
 | [Grid](samples/ui_gallery/src/demos/layout.rs#L65-L114) | <img src="docs/images/components/grid.png" width="240" alt="Grid with the first cell spanning two columns"> | [`Grid { columns, rows, children }`](app/llms.txt#L208-L215) |
-| [Stack](samples/ui_gallery/src/demos/layout.rs#L137-L158) | <img src="docs/images/components/z-stack.png" width="240" alt="Three overlapping tiles with tile 3 on top"> | [`ZStack { children }`](app/llms.txt#L567) |
-| [Positioning](samples/ui_gallery/src/demos/layout.rs#L175-L203) | <img src="docs/images/components/place.png" width="240" alt="R badge near the upper left of a white panel"> | [`Place { child: badge, at: (16, 16) }`](app/llms.txt#L15-L18) |
+| [Stack](samples/ui_gallery/src/demos/layout.rs#L137-L159) | <img src="docs/images/components/z-stack.png" width="240" alt="Three overlapping tiles with tile 3 on top"> | [`ZStack { children }`](app/llms.txt#L567) |
+| [Positioning](samples/ui_gallery/src/demos/layout.rs#L161-L199) | <img src="docs/images/components/place.png" width="240" alt="R badge near the upper left of a white panel"> | [`Place { child: Text { text: "R" }, at: rect }`](app/llms.txt#L15-L18) |
 
 ### Lists and navigation
 
 | Name | Preview | API |
 | --- | :---: | --- |
-| [Virtualized list](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="List scrolled to item 500 of 1,000"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
-| [Grid list](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="Numbered tiles in three columns"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
-| [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L506-L509) |
-| [Scroll view](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="Vertical scrollbar and the first four items"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
-| [Page viewer](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="PageView showing the second landscape and the 2 / 3 counter"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
-| [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
+| [Virtualized list](samples/ui_gallery/src/demos/lists.rs#L15-L47) | <img src="docs/images/components/list.png" width="240" alt="List scrolled to item 500 of 1,000"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
+| [Grid list](samples/ui_gallery/src/demos/lists.rs#L49-L88) | <img src="docs/images/components/grid-list.png" width="240" alt="Numbered tiles in three columns"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
+| [Sectioned list](samples/ui_gallery/src/demos/lists.rs#L90-L117) | <img src="docs/images/components/section.png" width="240" alt="Items grouped by Today and Yesterday"> | [`Section { key: "Today", items }`](app/llms.txt#L506-L509) |
+| [Scroll view](samples/ui_gallery/src/demos/lists.rs#L119-L149) | <img src="docs/images/components/scroll-view.png" width="240" alt="Vertical scrollbar and the first four items"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
+| [Page viewer](samples/ui_gallery/src/demos/lists.rs#L151-L197) | <img src="docs/images/components/page-view.png" width="240" alt="PageView showing the second landscape and the 2 / 3 counter"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [Navigation stack](samples/ui_gallery/src/demos/lists.rs#L199-L253) | <img src="docs/images/components/navigation-stack.png" width="240" alt="Second screen with back and forward controls"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
 
 ### Alerts and dialogs
 
@@ -359,6 +359,6 @@ Use `act` to interact with the app, then `tree` to inspect the same session. Set
 
 | Name | Preview | API |
 | --- | :---: | --- |
-| [Pointer and keyboard](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="Input area with a different background on hover"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
-| [Drag and drop](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="Draggable RiteUI tile and its drop target"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
-| [State animation](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="Shape partway through a change in size and color"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |
+| [Pointer and keyboard](samples/ui_gallery/src/demos/events.rs#L3-L78) | <img src="docs/images/components/pointer-events.png" width="240" alt="RiteUI button with an input event counter"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
+| [Drag and drop](samples/ui_gallery/src/demos/events.rs#L80-L121) | <img src="docs/images/components/drag-drop.png" width="240" alt="Draggable RiteUI tile and its drop target"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
+| [State animation](samples/ui_gallery/src/demos/events.rs#L123-L151) | <img src="docs/images/components/motion.png" width="240" alt="Shape partway through a change in size and color"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |

@@ -224,14 +224,19 @@ pub fn chart(cx: &Context, log: EventLog) -> impl View {
     {
         let active = mode.get() == i;
         choices = choices.child(
-            action(format!("chart-{i}"), name, move || {
-                mode.set(i);
-                log.record("on_click", name);
-            })
-            .height(36)
+            action(
+                format!("chart-{i}"),
+                name,
+                if active { LILAC } else { WHITE },
+                move || {
+                    mode.set(i);
+                    log.record("on_click", name);
+                },
+            )
             .padding((0, 9))
-            .background(Color::hex(if active { LILAC } else { WHITE }))
-            .child(label(name, 14, if active { PRIMARY } else { INK })),
+            .font_size(14)
+            .accessible_state(riteui::AccessibleState::Selected, active)
+            .color(Color::hex(if active { PRIMARY } else { INK })),
         );
     }
     Column::new()

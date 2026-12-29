@@ -4,56 +4,50 @@ pub fn pointer(cx: &Context, log: EventLog) -> impl View {
     let count = cx.state(|| 0);
     let small = cx.state(|| false);
     let visible = cx.state(|| true);
-    let pad = action("pad", "입력 영역", move || {
-        count.update(|n| *n += 1);
-        log.record("on_click", count.get());
-    })
-    .focus_on_touch(true)
-    .background(Color::hex(LILAC))
-    .width(Fill)
-    .height(if small.get() { 84 } else { 138 })
-    .interaction_style(
-        Interaction::Hovered,
-        Style::new().background(Color::hex(0xdad4ff)),
-    )
-    .on_press_change(move |v| log.record("on_press_change", v))
-    .on_focus_change(move |v| log.record("on_focus_change", v))
-    .on_hover_change(move |v| log.record("on_hover_change", v))
-    .on_long_press(move || log.record("on_long_press", "hold"))
-    .on_layout(move |r| log.record("on_layout", format!("{} × {}", r.width, r.height)))
-    .on_touch_event(move |e| {
-        log.record(
-            "on_touch_event",
-            format!("{:?} · {:?}", e.state, e.point.position),
-        );
-        false
-    })
-    .on_hover_event(move |e| {
-        log.record(
-            "on_hover_event",
-            format!("{:?} · {:?}", e.state, e.point.position),
-        );
-        false
-    })
-    .on_key(move |e| {
-        log.record("on_key", format!("{} · {:?}", e.name, e.state));
-        false
-    })
-    .on_wheel(move |e| {
-        log.record("on_wheel", format!("axis {} · {}", e.direction, e.delta));
-        true
-    })
-    .child(
-        title(format!("입력 영역  ·  {}", count.get()), 18)
-            .width(Fill)
-            .id("pointer-count")
-            .text_align(TextAlign::Center)
-            .color(Color::hex(PRIMARY)),
-    );
+    let pad = Button::new("입력 영역")
+        .id("pad")
+        .on_click(move || {
+            count.update(|n| *n += 1);
+            log.record("on_click", count.get());
+        })
+        .focus_on_touch(true)
+        .style(button_style(LILAC, 14.))
+        .color(Color::hex(PRIMARY))
+        .font_size(18)
+        .width(Fill)
+        .height(if small.get() { 84 } else { 138 })
+        .on_press_change(move |v| log.record("on_press_change", v))
+        .on_focus_change(move |v| log.record("on_focus_change", v))
+        .on_hover_change(move |v| log.record("on_hover_change", v))
+        .on_long_press(move || log.record("on_long_press", "hold"))
+        .on_layout(move |r| log.record("on_layout", format!("{} × {}", r.width, r.height)))
+        .on_touch_event(move |e| {
+            log.record(
+                "on_touch_event",
+                format!("{:?} · {:?}", e.state, e.point.position),
+            );
+            false
+        })
+        .on_hover_event(move |e| {
+            log.record(
+                "on_hover_event",
+                format!("{:?} · {:?}", e.state, e.point.position),
+            );
+            false
+        })
+        .on_key(move |e| {
+            log.record("on_key", format!("{} · {:?}", e.name, e.state));
+            false
+        })
+        .on_wheel(move |e| {
+            log.record("on_wheel", format!("axis {} · {}", e.direction, e.delta));
+            true
+        });
     Column::new()
         .width(Fill)
         .align(Align::Center)
-        .spacing(20)
+        .spacing(14)
+        .child(title(format!("입력 영역  ·  {}", count.get()), 18).id("pointer-count"))
         .child(pad.visible(visible.get()))
         .child(
             Row::new()

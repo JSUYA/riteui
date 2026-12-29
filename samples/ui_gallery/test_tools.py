@@ -38,6 +38,21 @@ class Gallery(unittest.TestCase):
                 steps = json.loads((HERE / filename).read_text())["steps"]
                 self.cli("check", "--compact", *flags, steps=steps)
 
+    def test_catalog_previews_open_the_demo(self):
+        # Hit the field and switch themselves at 1360 × 900, not the card captions.
+        field = {"x": 934, "y": 406}
+        switch = {"x": 342, "y": 487}
+        self.cli("check", "--render", "--compact", steps=[
+            {"press": "save-TextField"}, {"release": "save-TextField"}, {"wait": 200},
+            {"expect": {"id": "save-TextField", "name": "TextField 즐겨찾기 해제"}},
+            {"press": field}, {"release": field}, {"wait": 280},
+            {"expect": {"id": "demo-title", "name": "TextField"}},
+            {"click": "back"}, {"wait": 280}, {"click": "view-list"},
+            {"press": switch}, {"release": switch}, {"wait": 280},
+            {"expect": {"id": "demo-title", "name": "Switch"}},
+            {"expect": {"id": "status", "name": "켜짐"}},
+        ])
+
     def test_switch_thumb_moves_between_endpoints(self):
         track = self.cli("timeline", "--id", "toggle", "--frames", "0,40,90,180,350",
                          steps=[{"click": "open-Switch"}, {"wait": 260},

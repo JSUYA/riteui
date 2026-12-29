@@ -1,6 +1,6 @@
 use super::*;
 use demos::DEMOS;
-use riteui::Harness;
+use riteui::{Harness, Role};
 
 fn open(name: &str) -> Harness {
     let h = app().headless();
@@ -21,6 +21,7 @@ fn every_documented_component_has_an_example() {
         .split_once("## Commands")
         .unwrap()
         .0;
+    let mut documented = 0;
     for section in components.split("### ").skip(1) {
         let (heading, body) = section.split_once('\n').unwrap();
         let name = heading.split('<').next().unwrap();
@@ -31,7 +32,12 @@ fn every_documented_component_has_an_example() {
                 .iter()
                 .find(|d| d.name == name)
                 .unwrap_or_else(|| panic!("missing {name}"));
-            assert!(demo.source().contains(name));
+            documented += 1;
+            assert!(
+                !matches!(demo.preview, demos::Preview::Example(_)),
+                "{name}"
+            );
+            assert!(demo.source().contains(&format!("{name}::")), "{name}");
             std::slice::from_ref(demo)
         };
         for event in body
@@ -45,6 +51,36 @@ fn every_documented_component_has_an_example() {
                 "missing {name}.{event}"
             );
         }
+    }
+    assert_eq!(
+        DEMOS
+            .iter()
+            .filter(|d| !matches!(d.preview, demos::Preview::Example(_)))
+            .count(),
+        documented,
+    );
+}
+
+#[test]
+fn catalog_mounts_riteui_previews_without_taking_input() {
+    let h = app().headless();
+    for mode in ["view-grid", "view-list"] {
+        h.click(mode);
+        h.layout();
+        h.pump();
+        h.layout();
+        assert_eq!(h.field("preview-TextField").text(), "RiteUI");
+        assert!(h.chart("preview-Chart").frame().is_some());
+        assert_eq!(h.pages("preview-PageView").page_count(), 3);
+        assert_eq!(h.pages("preview-PageView").current_page(), 1);
+        assert_eq!(h.get("preview-Switch").accessible().role(), Role::Switch);
+        assert_eq!(
+            h.get("preview-Checkbox").accessible().role(),
+            Role::CheckBox
+        );
+        assert!(!h.outline().contains("preview-"));
+        assert!(!h.has("web") && !h.has("widget") && !h.has("video"));
+        assert_eq!(h.check(), []);
     }
 }
 
@@ -88,6 +124,7 @@ fn detail_drops_covered_cards_and_restores_catalog_scroll() {
         h.finish_transitions();
         h.layout();
         assert!(!h.has("open-Button"));
+        assert!(!h.has("preview-Switch"));
         h.click("toggle");
         assert_eq!(h.text("status"), "꺼짐");
         h.click("back");

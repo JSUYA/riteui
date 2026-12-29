@@ -1,5 +1,5 @@
 use super::*;
-use crate::demos::{DEMOS, Demo, GROUPS};
+use crate::demos::{DEMOS, Demo, GROUPS, Preview};
 use riteui::{ScrollDirection, linear_gradient};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -32,10 +32,11 @@ impl Nav {
         self.back();
     }
 
-    pub fn bookmark(self, name: &'static str) -> Row {
+    pub fn bookmark(self, name: &'static str) -> IconButton {
         let marked = self.saved.read().contains(&name);
         let text = format!("{name} 즐겨찾기 {}", if marked { "해제" } else { "추가" });
-        action(format!("save-{name}"), &text, move || {
+        let glyph = if marked { "saved" } else { "bookmark" };
+        tool(&format!("save-{name}"), glyph, &text, marked, move || {
             self.saved.update(|items| {
                 if marked {
                     items.retain(|s| *s != name);
@@ -44,42 +45,51 @@ impl Nav {
                 }
             })
         })
-        .width(36)
-        .height(36)
-        .padding(8)
         .accessible_state(riteui::AccessibleState::Selected, marked)
-        .child(if marked {
-            icon("saved", PRIMARY)
-        } else {
-            icon("bookmark", 0x8891a6)
-        })
     }
 
-    fn filter(self, group: &'static str, title: &str, glyph: &str, small: bool) -> Row {
+    fn filter(self, group: &'static str, title: &str, glyph: &str, small: bool) -> Element {
         let active = self.group.get() == group;
         let color = if active { PRIMARY } else { 0x48516a };
-        let mut row = action(format!("group-{group}"), title, move || self.show(group))
-            .background(Color::hex(if active { LILAC } else { PAPER }))
-            .accessible_state(riteui::AccessibleState::Selected, active)
-            .height(if small { 38 } else { 46 })
-            .spacing(12)
-            .padding((0, 14))
-            .child(icon(glyph, color));
-        let caption = label(title, 15, color).font_weight(if active {
-            FontWeight::Bold
-        } else {
-            FontWeight::Medium
-        });
+        let select = action(
+            format!("group-{group}"),
+            title,
+            if active { LILAC } else { PAPER },
+            move || self.show(group),
+        )
+        .color(Color::hex(color))
+        .accessible_state(riteui::AccessibleState::Selected, active);
         if small {
-            return row.child(caption);
+            return select.height(38).into_element();
         }
-        row = row.child(caption.weight(1));
         let n = match group {
             "all" => DEMOS.len(),
             "saved" => self.saved.read().len(),
             _ => DEMOS.iter().filter(|d| d.group == group).count(),
         };
-        row.child(label(n, 13, if active { PRIMARY } else { MUTED }))
+        ZStack::new()
+            .height(46)
+            .width(Fill)
+            .child(
+                select
+                    .width(Fill)
+                    .height(Fill)
+                    .text_align(Align::Start)
+                    .padding((0, 32, 0, 46)),
+            )
+            .child(
+                Row::new()
+                    .width(Fill)
+                    .height(Fill)
+                    .padding((0, 14))
+                    .align(Align::Center)
+                    .hit_test(false)
+                    .accessible_hidden(true)
+                    .child(icon(glyph, color))
+                    .child(Row::new().weight(1))
+                    .child(label(n, 13, if active { PRIMARY } else { MUTED })),
+            )
+            .into_element()
     }
 
     fn sidebar(self) -> Column {
@@ -101,6 +111,7 @@ impl Nav {
             .child(
                 ScrollView::new(
                     Column::new()
+                        .width(Fill)
                         .spacing(4)
                         .align(Align::Fill)
                         .child(self.filter("all", "전체 보기", "grid", false))
@@ -237,7 +248,7 @@ fn banner(width: i32) -> Row {
                 )
                 .child(
                     label(
-                        "컴포넌트를 직접 조작하고 코드와 이벤트를 확인하세요.",
+                        "RiteUI 위젯을 선택하고 동작과 소스 코드를 확인하세요.",
                         if compact { 14 } else { 16 },
                         0x514e75,
                     )
@@ -250,10 +261,25 @@ fn banner(width: i32) -> Row {
 
 fn card(nav: Nav, index: usize, row: bool) -> Element {
     let Demo {
-        name, label: ko, ..
+        name,
+        label: ko,
+        preview,
+        ..
     } = DEMOS[index];
+    let sample = match preview {
+        Preview::Inline(widget) => widget(),
+        Preview::Open(text) => Button::new(text)
+            .on_click(move || nav.open(index))
+            .into_element(),
+        Preview::Example(api) => label(api, 14, INK).font_family("monospace").into_element(),
+    };
     let preview = Row::new()
         .align(Align::Center)
+        // The card and its bookmark are the only input and focus targets.
+        .hit_test(false)
+        .descendant_focus(false)
+        .accessible_hidden(true)
+        .clip(true)
         .width(if row { px(108) } else { Fill })
         .height(if row { 66 } else { 116 })
         .corner_radius(if row { 12 } else { 14 })
@@ -268,9 +294,13 @@ fn card(nav: Nav, index: usize, row: bool) -> Element {
             _ => 0xe8ebff,
         }))
         .child(
-            image_asset(&format!("cards/{name}"), 184, 104)
-                .width(Fill)
-                .height(if row { 60 } else { 100 }),
+            Column::new().weight(1).align(Align::Center).child(
+                Column::new()
+                    .width(192)
+                    .align(Align::Center)
+                    .scale(if row { 0.56 } else { 1. })
+                    .child(sample),
+            ),
         );
     let caption = Column::new()
         .spacing(4)
@@ -282,27 +312,20 @@ fn card(nav: Nav, index: usize, row: bool) -> Element {
         .padding(if row { (0, 4) } else { (0, 2) })
         .child(caption.weight(1))
         .child(nav.bookmark(name));
-    let mut container = Column::new()
-        .align(Align::Fill)
-        .spacing(13)
-        .key(name)
-        .on_click(move || nav.open(index))
+    let open = Button::new("")
         .id(format!("open-{name}"))
-        .focusable(true)
-        .accessible_role(Role::Button)
         .accessible_label(format!("{name} {ko}"))
-        .background(Color::hex(WHITE))
+        .on_click(move || nav.open(index))
+        .style(button_style(WHITE, 20.))
         .border(1, Color::hex(LINE))
         .corner_radius(20)
-        .interaction_style(
-            Interaction::Hovered,
-            Style::new().border(2, Color::hex(0x9e8afb)),
-        )
-        .interaction_style(
-            Interaction::Focused,
-            Style::new().border(2, Color::hex(PRIMARY)),
-        )
-        .interaction_style(Interaction::Pressed, Style::new().scale(0.975).opacity(0.8));
+        .width(Fill)
+        .height(Fill);
+    let mut container = Column::new()
+        .width(Fill)
+        .height(Fill)
+        .align(Align::Fill)
+        .spacing(13);
     if row {
         container = container.padding(10).child(
             Row::new()
@@ -317,7 +340,13 @@ fn card(nav: Nav, index: usize, row: bool) -> Element {
             .child(preview)
             .child(info);
     }
-    container.into_element()
+    ZStack::new()
+        .key(name)
+        .width(Fill)
+        .height(Fill)
+        .child(open)
+        .child(container)
+        .into_element()
 }
 
 #[derive(PartialEq)]
@@ -339,28 +368,29 @@ impl Component for Browse {
         } else {
             ((inner + 18) / 246).clamp(1, 6) as usize
         };
-        let found: Vec<usize> = DEMOS
+        let (widgets, examples): (Vec<_>, Vec<_>) = DEMOS
             .iter()
             .enumerate()
             .filter(|(_, d)| {
                 group == "all" || d.group == group || (group == "saved" && saved.contains(&d.name))
             })
             .map(|(i, _)| i)
-            .collect();
+            .partition(|&i| !matches!(DEMOS[i].preview, Preview::Example(_)));
+        let count = widgets.len() + examples.len();
         let heading = if group == "saved" {
             "즐겨찾기"
         } else {
             GROUPS
                 .iter()
                 .find(|g| g.0 == group)
-                .map_or("전체 컴포넌트", |g| g.1)
+                .map_or("전체 보기", |g| g.1)
         };
         let header = Row::new()
             .align(Align::Center)
             .spacing(10)
             .child(title(heading, 23).id("heading"))
             .child(
-                label(found.len(), 16, PRIMARY)
+                label(count, 16, PRIMARY)
                     .font_weight(FontWeight::Bold)
                     .id("result-count")
                     .weight(1),
@@ -393,7 +423,7 @@ impl Component for Browse {
             .spacing(20)
             .child((group == "all").then(|| banner(inner)))
             .child(header);
-        if found.is_empty() {
+        if count == 0 {
             body = body.child(
                 Column::new()
                     .spacing(16)
@@ -408,19 +438,25 @@ impl Component for Browse {
         let height = if rows { 86 } else { 202 };
         // Keep the scroll position without measuring cards behind the detail page.
         let covered = nav.path.read().len() > 1;
-        for chunk in found.chunks(cols) {
-            if covered {
-                body = body.child(Row::new().height(height));
+        for (name, items) in [("RiteUI 위젯", widgets), ("API 활용 예제", examples)] {
+            if items.is_empty() {
                 continue;
             }
-            let mut row = Row::new().spacing(18).align(Align::Fill).height(height);
-            for &index in chunk {
-                row = row.child(card(nav, index, rows).weight(1));
-            }
-            for _ in chunk.len()..cols {
-                row = row.child(Column::new().weight(1));
-            }
-            body = body.child(row);
+            body = body.child(
+                label(format!("{name}  {}", items.len()), 15, MUTED)
+                    .font_weight(FontWeight::SemiBold),
+            );
+            let visible: &[usize] = if covered { &[] } else { &items };
+            let grid = Grid::new()
+                .width(Fill)
+                .columns(vec![Fill; cols])
+                .rows(vec![px(height); items.len().div_ceil(cols)])
+                .column_spacing(18)
+                .row_spacing(20)
+                .children(visible.iter().enumerate().map(|(i, &index)| {
+                    card(nav, index, rows).cell((i / cols) as u32, (i % cols) as u32)
+                }));
+            body = body.child(grid);
         }
         ScrollView::new(body)
             .width(Fill)

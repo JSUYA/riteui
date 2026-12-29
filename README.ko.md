@@ -137,7 +137,7 @@ SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/li
     <td><a href="samples/open-cinema/README.ko.md"><img src="samples/open-cinema/preview.png" alt="오픈 시네마의 추천 배너와 작품 목록" width="100%"></a></td>
   </tr>
   <tr>
-    <td>예제 39개 · Rust 코드 · 이벤트 기록</td>
+    <td>RiteUI 위젯 33종 · API 활용 예제 6개 · Rust 코드와 이벤트 기록</td>
     <td>가상 기기 8대 제어 · 전력 모니터링</td>
     <td>작품 탐색 · 데스크톱 FFmpeg · Tizen MM Player</td>
   </tr>
@@ -277,7 +277,7 @@ error[E0277]: `{integer}` cannot be a child here
 
 ## 지원 컴포넌트
 
-[UI Gallery](samples/ui_gallery/README.ko.md)의 컴포넌트 33종과 응용 예제 6개입니다. **이름**은 예제 코드, **API**는 [속성 정의](app/llms.txt)로 연결됩니다.
+[UI Gallery](samples/ui_gallery/README.ko.md)에서 RiteUI 공개 위젯 33종과 API 활용 예제 6개를 구분해 볼 수 있습니다. **이름**은 예제 코드, **API**는 [속성 정의](app/llms.txt)로 연결됩니다.
 
 [입력과 선택](#입력과-선택) · [텍스트](#텍스트) · [레이아웃](#레이아웃) · [목록과 탐색](#목록과-탐색) · [알림과 대화상자](#알림과-대화상자) · [이미지와 그래픽](#이미지와-그래픽) · [미디어와 플랫폼](#미디어와-플랫폼) · [입력 이벤트와 모션](#입력-이벤트와-모션) · [공통 속성](app/llms.txt#L520-L575)
 
@@ -310,19 +310,19 @@ error[E0277]: `{integer}` cannot be a child here
 | [세로 배치](samples/ui_gallery/src/demos/layout.rs#L47-L63) | <img src="docs/images/components/column.png" width="240" alt="너비가 다른 타일 세 개를 세로로 배치"> | [`Column { spacing: 6, children }`](app/llms.txt#L171-L176) |
 | [자동 줄바꿈](samples/ui_gallery/src/demos/layout.rs#L116-L135) | <img src="docs/images/components/flex.png" width="240" alt="한 줄에 네 개씩 줄바꿈한 타일"> | [`Flex { wrap: FlexWrap::Wrap, children }`](app/llms.txt#L192-L198) |
 | [그리드](samples/ui_gallery/src/demos/layout.rs#L65-L114) | <img src="docs/images/components/grid.png" width="240" alt="첫 칸이 두 열을 차지하는 격자"> | [`Grid { columns, rows, children }`](app/llms.txt#L208-L215) |
-| [겹쳐 놓기](samples/ui_gallery/src/demos/layout.rs#L137-L158) | <img src="docs/images/components/z-stack.png" width="240" alt="세 타일이 겹쳐 있고 3번이 맨 앞에 있는 화면"> | [`ZStack { children }`](app/llms.txt#L567) |
-| [컴포넌트 배치](samples/ui_gallery/src/demos/layout.rs#L175-L203) | <img src="docs/images/components/place.png" width="240" alt="흰 영역의 왼쪽 위에 놓은 R 배지"> | [`Place { child: badge, at: (16, 16) }`](app/llms.txt#L15-L18) |
+| [겹쳐 놓기](samples/ui_gallery/src/demos/layout.rs#L137-L159) | <img src="docs/images/components/z-stack.png" width="240" alt="세 타일이 겹쳐 있고 3번이 맨 앞에 있는 화면"> | [`ZStack { children }`](app/llms.txt#L567) |
+| [컴포넌트 배치](samples/ui_gallery/src/demos/layout.rs#L161-L199) | <img src="docs/images/components/place.png" width="240" alt="흰 영역의 왼쪽 위에 놓은 R 배지"> | [`Place { child: Text { text: "R" }, at: rect }`](app/llms.txt#L15-L18) |
 
 ### 목록과 탐색
 
 | 이름 | 이미지 | API |
 | --- | :---: | --- |
-| [가상 목록](samples/ui_gallery/src/demos/lists.rs#L24-L56) | <img src="docs/images/components/list.png" width="240" alt="1,000개 항목 중 500번으로 이동한 목록"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
-| [격자 목록](samples/ui_gallery/src/demos/lists.rs#L58-L99) | <img src="docs/images/components/grid-list.png" width="240" alt="번호가 있는 타일을 세 열로 배치한 목록"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
-| [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L101-L128) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L506-L509) |
-| [스크롤 영역](samples/ui_gallery/src/demos/lists.rs#L130-L160) | <img src="docs/images/components/scroll-view.png" width="240" alt="세로 스크롤 막대와 처음 네 항목"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
-| [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L162-L208) | <img src="docs/images/components/page-view.png" width="240" alt="두 번째 풍경과 2 / 3 표시가 보이는 페이지 뷰어"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
-| [화면 전환](samples/ui_gallery/src/demos/lists.rs#L210-L264) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
+| [가상 목록](samples/ui_gallery/src/demos/lists.rs#L15-L47) | <img src="docs/images/components/list.png" width="240" alt="1,000개 항목 중 500번으로 이동한 목록"> | [`List { items, key, row }`](app/llms.txt#L242-L266) |
+| [격자 목록](samples/ui_gallery/src/demos/lists.rs#L49-L88) | <img src="docs/images/components/grid-list.png" width="240" alt="번호가 있는 타일을 세 열로 배치한 목록"> | [`List { items, columns: 3, spacing: 8, key, row }`](app/llms.txt#L242-L266) |
+| [섹션 목록](samples/ui_gallery/src/demos/lists.rs#L90-L117) | <img src="docs/images/components/section.png" width="240" alt="오늘과 어제로 나눈 목록"> | [`Section { key: "오늘", items }`](app/llms.txt#L506-L509) |
+| [스크롤 영역](samples/ui_gallery/src/demos/lists.rs#L119-L149) | <img src="docs/images/components/scroll-view.png" width="240" alt="세로 스크롤 막대와 처음 네 항목"> | [`ScrollView { child: content }`](app/llms.txt#L348-L368) |
+| [페이지 뷰어](samples/ui_gallery/src/demos/lists.rs#L151-L197) | <img src="docs/images/components/page-view.png" width="240" alt="두 번째 풍경과 2 / 3 표시가 보이는 페이지 뷰어"> | [`PageView { page, children }`](app/llms.txt#L299-L320) |
+| [화면 전환](samples/ui_gallery/src/demos/lists.rs#L199-L253) | <img src="docs/images/components/navigation-stack.png" width="240" alt="이전 화면과 다음 화면으로 이동할 수 있는 두 번째 화면"> | [`NavigationStack { path, page }`](app/llms.txt#L496-L504) |
 
 ### 알림과 대화상자
 
@@ -358,6 +358,6 @@ error[E0277]: `{integer}` cannot be a child here
 
 | 이름 | 이미지 | API |
 | --- | :---: | --- |
-| [포인터와 키보드](samples/ui_gallery/src/demos/events.rs#L3-L84) | <img src="docs/images/components/pointer-events.png" width="240" alt="포인터를 올려 배경색이 바뀐 입력 영역"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
-| [드래그 앤 드롭](samples/ui_gallery/src/demos/events.rs#L86-L127) | <img src="docs/images/components/drag-drop.png" width="240" alt="끌어 놓을 RiteUI 타일과 대상 영역"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
-| [상태 애니메이션](samples/ui_gallery/src/demos/events.rs#L129-L157) | <img src="docs/images/components/motion.png" width="240" alt="크기와 색이 바뀌는 도중의 도형"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |
+| [포인터와 키보드](samples/ui_gallery/src/demos/events.rs#L3-L78) | <img src="docs/images/components/pointer-events.png" width="240" alt="클릭 횟수와 입력 이벤트를 확인하는 RiteUI 버튼"> | [`on_hover_event, on_touch_event, on_key, on_wheel`](app/llms.txt#L551-L555) |
+| [드래그 앤 드롭](samples/ui_gallery/src/demos/events.rs#L80-L121) | <img src="docs/images/components/drag-drop.png" width="240" alt="끌어 놓을 RiteUI 타일과 대상 영역"> | [`draggable, on_drop`](app/llms.txt#L560-L561) |
+| [상태 애니메이션](samples/ui_gallery/src/demos/events.rs#L123-L151) | <img src="docs/images/components/motion.png" width="240" alt="크기와 색이 바뀌는 도중의 도형"> | [`animate: Motion { seconds: 0.48 }`](app/llms.txt#L741-L748) |

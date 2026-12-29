@@ -2,9 +2,11 @@
 
 [English](README.md) · **한국어**
 
-RiteUI의 [공개 컴포넌트 33종](../../app/llms.txt)과 배치, 격자 목록, 입력, 모션 예제 6개를 직접 조작할 수 있습니다. [Flutter Gallery](https://github.com/flutter-team-archive/gallery)의 카테고리 탐색과 예제별 코드 보기를 참고했습니다. 그림과 Lottie 파일은 이 샘플에 포함되어 있습니다.
+RiteUI의 [공개 위젯 33종](../../app/llms.txt)을 한곳에서 살펴볼 수 있습니다. 이 중 24종은 카드에 실제 위젯을 표시합니다. 카드를 열면 위젯을 조작하고 이벤트와 실행 중인 Rust 함수의 소스 코드를 확인할 수 있습니다. 화면 전환, 대화상자 두 종류, 토스트, 미디어와 플랫폼 위젯 5종은 상세 화면에서만 실행합니다.
 
-![Tizen 11 에뮬레이터에서 키보드 없이 열린 갤러리 첫 화면. 왼쪽에 카테고리, 오른쪽에 한 줄당 예제 카드 6개가 보입니다.](preview-tizen.png)
+**API 활용 예제**에는 `List::grid`, 배치, 입력 이벤트, 모션 등 6개 예제를 따로 모았습니다. 카테고리 탐색과 예제별 코드 보기는 [Flutter Gallery](https://github.com/flutter-team-archive/gallery)를 참고했습니다. 그림과 Lottie 파일은 이 샘플에 포함되어 있습니다.
+
+![왼쪽 카테고리와 카드에 표시된 RiteUI 위젯 미리보기](preview.png)
 
 ## 실행
 
@@ -15,7 +17,7 @@ cd samples/ui_gallery
 ./rite dev
 ```
 
-Tizen에서는 에뮬레이터의 전체 화면으로 실행합니다. 위 화면은 Tizen 11 에뮬레이터에서 1920×1080으로 캡처했습니다. 처음에는 **전체 보기**에 포커스가 있고, 입력란을 누르면 화면 키보드가 열립니다.
+Tizen에서는 전체 화면으로 실행합니다. 처음에는 **전체 보기**에 포커스가 있고, 상세 화면의 입력란을 누르면 화면 키보드가 열립니다. 이전 버전의 Tizen 11 에뮬레이터 화면은 [검증 기록](AGENT_LOG.ko.md#tizen-11)에서 볼 수 있습니다.
 
 Rust 파일을 저장하면 다시 빌드합니다. 실행한 터미널에서 `q` 또는 `Ctrl+C`로 종료합니다. 데스크톱 기본 창은 1360×900포인트입니다. 2배율 Retina 화면에서는 같은 창을 2720×1800픽셀로 렌더링합니다. [넓은 창](preview.png)에서는 왼쪽에 카테고리가 표시되고, [폭이 1000포인트 미만인 창](preview-compact.png)에서는 위쪽으로 이동합니다. 전체 화면은 `./rite dev -- --fullscreen`으로 엽니다.
 
@@ -71,7 +73,7 @@ Tizen 11 이상에서 Tizen Core Wayland(`libtizen-core-wl`)와 EGL/OpenGL ES 3�
 
 | TextField · 한글 입력 | PageView · 두 번째 그림 |
 | --- | --- |
-| [![Tizen 한글 키보드로 입력한 문구와 글자 수](preview-keyboard.png)](preview-keyboard.png) | [![두 번째 그림으로 넘긴 뒤의 페이지 번호와 스크롤 이벤트](preview-events.png)](preview-events.png) |
+| [![한글 입력 문구와 5 / 24 표시, on_change 이벤트](preview-text-field.png)](preview-text-field.png) | [![두 번째 그림으로 넘긴 뒤의 페이지 번호와 스크롤 이벤트](preview-events.png)](preview-events.png) |
 
 | 분류 | 예제 | 확인할 동작 |
 | --- | --- | --- |

@@ -177,13 +177,11 @@ fn triggers(items: &[(&'static str, &str)], send: impl Fn(&'static str) + 'stati
     for &(key, name) in items {
         let send = send.clone();
         pad = pad.child(
-            action(format!("send-{key}"), name, move || send(key))
-                .height(36)
+            action(format!("send-{key}"), name, WHITE, move || send(key))
                 .margin(3)
                 .padding((0, 11))
                 .border(1, Color::hex(LINE))
-                .background(Color::hex(WHITE))
-                .child(label(name, 14, INK)),
+                .font_size(14),
         );
     }
     pad

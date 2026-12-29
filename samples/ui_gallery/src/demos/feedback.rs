@@ -29,7 +29,7 @@ pub fn dialog(cx: &Context, log: EventLog) -> impl View {
                     open.set(false);
                     log.record("on_click", name);
                 })
-                .background(Color::hex(rgb)),
+                .style(button_style(rgb, 12.)),
             );
         }
         view = view.child(

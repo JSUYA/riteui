@@ -1,24 +1,15 @@
 use super::*;
 use riteui::{ScrollBarVisibility, Section};
 
-fn item(n: usize, log: EventLog) -> Row {
+fn item(n: usize, log: EventLog) -> Button {
     let caption = format!("항목 {:04}", n + 1);
-    action(format!("item-{n}"), &caption, move || {
+    action(format!("item-{n}"), &caption, WHITE, move || {
         log.record("on_click", n + 1)
     })
     .height(46)
     .padding((0, 14))
-    .spacing(14)
+    .text_align(Align::Start)
     .width(Fill)
-    .child(
-        Row::new()
-            .width(12)
-            .height(12)
-            .corner_radius(6)
-            .background(Color::hex(layout::COLORS[n % 6])),
-    )
-    .child(label(caption, 16, INK).weight(1))
-    .child(icon("right", MUTED))
 }
 
 pub fn list(cx: &Context, log: EventLog) -> impl View {
@@ -65,18 +56,16 @@ pub fn tiles(cx: &Context, log: EventLog) -> impl View {
         |n| *n,
         move |&n| {
             let name = format!("{:02}", n + 1);
-            action(format!("tile-{n}"), &name, move || {
-                log.record("on_click", n + 1)
-            })
-            .background(Color::hex(layout::COLORS[n % 6]))
-            .height(58)
-            .interaction_style(Interaction::Hovered, Style::new().opacity(0.84))
-            .child(
-                title(name, 17)
-                    .color(Color::hex(WHITE))
-                    .text_align(TextAlign::Center)
-                    .width(Fill),
+            action(
+                format!("tile-{n}"),
+                &name,
+                layout::COLORS[n % 6],
+                move || log.record("on_click", n + 1),
             )
+            .height(58)
+            .font_size(17)
+            .color(Color::hex(WHITE))
+            .width(Fill)
         },
     )
     .width(Fill)

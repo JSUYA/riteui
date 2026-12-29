@@ -100,3 +100,7 @@ All timing columns report p95 work in milliseconds. Entry starts when the card i
 - We compared two images from the local widget provider and tested recovery from errors and interrupted creation through the widget and its separate controls. Installed Tizen widgets were outside the test.
 - For `MediaSurface` and `VideoPlayer`, captures 180 ms apart matched after pausing. They use local RGBA frames and a Lottie preview respectively. The `GlSurface` test verified the render callback. The tests covered neither external video decoders nor GPU shaders.
 - Thirteen Rust gallery tests passed on each of macOS and Ubuntu, along with ten macOS CLI integration tests and 243 runtime image tests. Ubuntu screen comparisons also passed for three switch cases, two image cases, two Lottie cases, and two chart and canvas cases.
+
+## Tizen 11
+
+These 1920×1080 emulator captures show the gallery before the cards began rendering live widgets. The [catalog](preview-tizen.png) opened with the keyboard closed. Focusing the text field opened the [Korean keyboard](preview-keyboard.png).
