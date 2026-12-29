@@ -67,6 +67,14 @@ sdb install "$out"/*.tpk
 
 데스크톱 [디코더](src/media.rs)는 FFmpeg가 읽을 수 있는 프로토콜을 `file`로 제한합니다. [플레이어](src/player.rs)는 최대 두 프레임을 대기시키고 24fps를 기준으로 RGBA 영상을 `MediaSurface`에 전달합니다. 탐색하거나 재생 화면을 닫으면 기존 디코더를 회수합니다.
 
+## 화면 속 화면 (Picture-in-Picture, PiP)
+
+오픈 시네마는 `App::presentations`와 `present` 도구(`role: "pip"`)로 독립적인 PiP 재생 창을 최대 두 개까지 열 수 있으며, `DisplayArbiter`(`LocalDisplay`)가 앱 작업 영역에 맞게 크기와 위치를 조정합니다.
+
+- 각 PiP 창은 고유 `window` ID로 제어되므로 한 영상을 멈추거나 탐색하는 동안 다른 영상을 독립적으로 재생할 수 있으며, 기본 창의 재생을 종료해도 PiP 재생이 유지됩니다.
+- 세 번째 PiP 창을 요청하면 `presentation_limit`이 반환되고, 두 창이 열린 상태에서 ID 없이 닫기를 요청하면 `window_required`가 반환됩니다.
+- PiP는 프레젠테이션·위임 API를 포함한 별도 Rust SDK가 필요하며, 빌드와 `--pip-only` 검증 절차는 [위임형 MCP 데모 안내](../ai-native/README.ko.md)를 참고하세요.
+
 ## 에이전트로 검증
 
 ```sh

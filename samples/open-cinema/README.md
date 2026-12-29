@@ -69,6 +69,14 @@ See the [catalog](src/catalog.rs) and [media credits and licenses](ASSETS.md) fo
 
 The desktop [decoder](src/media.rs) limits FFmpeg to the `file` protocol. The [player](src/player.rs) queues up to two frames and sends RGBA data to `MediaSurface` at a target of 24 fps. Seeking or leaving the player shuts down the current decoder.
 
+## Picture-in-Picture (PiP)
+
+Open Cinema can open up to two independent PiP playback windows through `App::presentations` and the `present` tool (`role: "pip"`), with `DisplayArbiter` (`LocalDisplay`) adjusting placement and size to fit the app's work area.
+
+- Each PiP window receives its own `window` ID, so one video can stay paused or seek independently while another plays, and PiP playback continues even after closing the main player.
+- Requesting a third PiP window returns `presentation_limit`, and closing without a `window` ID while two are open returns `window_required`.
+- PiP requires the separate Rust SDK with presentation and delegation APIs; see the [delegated MCP demo guide](../ai-native/README.md) for build steps and `--pip-only` verification.
+
 ## Test with an agent
 
 ```sh

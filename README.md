@@ -179,7 +179,6 @@ RiteUI lets agents **build screens, perform actions the app allows and verify th
 | **Component Contracts** | Marking a component with `#[contract(Overlay)]` makes the A2UI host reject requests to create it unless the connection has `ui.overlay` permission. |
 | **Accessibility Tree** | The agent reads element IDs and states with `tree`, acts with `act` and checks preconditions and outcomes with `expect`. CI can replay the [same scenario](docs/agent-contracts.md#a-reproducible-workflow). |
 | **Lease** | The `lease` tool displays a suggestion for the duration set by `ttlMs`. Releasing it or letting it expire reveals the user's latest edit. |
-| **Picture-in-Picture (PiP)** | The agent requests a window with `present` and the `DisplayArbiter` decides placement. Open Cinema uses window IDs to keep one video paused while another plays. |
 | **Revocation** | When the user revokes access in Homi, `Revocation::revoke()` ends the grant. The assistant window closes and further actions return `delegation_revoked`. |
 | **[Hit Testing](docs/rite-cli.md#test-pointer-input)** | Replay mouse or touch events to check which element receives them. If another element covers the target, the step stops with `target_mismatch`. |
 | **[Visual Regression Testing](docs/rite-cli.md#compare-screenshots)** | In rendering mode, `snapshot` saves a baseline. Replay the same inputs with `diff` to find changed pixels. |
