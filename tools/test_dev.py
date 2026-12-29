@@ -6,6 +6,7 @@
 """
 import importlib.util, json, os, select, signal, subprocess, tempfile, termios, time, unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 DEV = [HERE.parent / "rite", "dev"]
@@ -249,6 +250,31 @@ class Reload(unittest.TestCase):
     def test_in_a_window(self):
         os.environ["SDL_VIDEODRIVER"] = "dummy"
         self.check_edits("--window")
+
+    def test_type_edit_during_build(self):
+        root = self.package()
+        calls = Path(os.environ["CARGO_TARGET_DIR"]) / "riteui-dev" / "calls"
+        calls.mkdir(parents=True, exist_ok=True)
+        command = ["cargo", "rustc", "--manifest-path", str(root / "Cargo.toml"), "--bin", "notes"]
+        program = dev.Program(command, calls, None)
+        self.addCleanup(program.work.cleanup)
+        session = dev.Session(program, [], True)
+        self.addCleanup(session.close)
+
+        # Save the matching edit and ask for a reload between compiling the library and the app.
+        shadow = program.shadow
+
+        def save_main():
+            (root / "src/main.rs").write_text(MAIN.replace("Note { text }", "Note { text, day: 1 }"))
+            (session.dir / "ask").write_text("1")
+            return shadow()
+
+        (root / "src/lib.rs").write_text(LIB.replace("pub text: String,", "pub text: String, pub day: u32,"))
+        with patch.object(program, "shadow", save_main):
+            session.step()
+        session.step()
+        self.assertEqual((session.dir / "2").read_text().splitlines()[0], "reset 1")
+        self.assertEqual(session.count, 2)
 
     def test_terminal_quit(self):
         root = self.package()

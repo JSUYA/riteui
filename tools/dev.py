@@ -317,7 +317,7 @@ class Program:
         return at, f"{self.out / 'source'}={written}"
 
     def build(self):
-        """Compiles the application. Returns its library and whether a type changed."""
+        """Compiles the application and records the files read by the compiler."""
         externs, read = {}, set()
         for path, crate in self.libraries:
             made = self.out / path.name
@@ -333,18 +333,17 @@ class Program:
             str(root), "--crate-type", "dylib", "-C", "prefer-dynamic", "--extern", f"riteui_dev={self.shared}",
             f"--remap-path-prefix={remap}", f"--emit=link={library}"])
         self.version = version
-        read = {self.app.cwd / self.app.root if self.out.resolve() in f.parents else f for f in read}
-        self.read = read
-        return library, self.compare(read)
+        self.read = {self.app.cwd / self.app.root if self.out.resolve() in f.parents else f for f in read}
+        return library
 
     def uses(self, crate, externs):
         used = [("--extern", f"{name}={externs.get(Path(path), path)}" if path else name)
                 for name, path in crate.externs.items()]
         return [a for pair in used for a in pair] + ["-L", f"dependency={self.out}"]
 
-    def compare(self, read):
+    def compare(self):
         crates, changed = [self.app, *(c for _, c in self.libraries)], False
-        for file in read:
+        for file in self.read:
             name = next(filter(None, (c.named(file) for c in crates)), None)
             if file.suffix != ".rs" or not name:
                 continue
@@ -357,7 +356,7 @@ class Program:
                 changed |= self.types.setdefault((name, *key), now) != now
         if changed:
             self.types = {}
-            for file in read:
+            for file in self.read:
                 name = next(filter(None, (c.named(file) for c in crates)), None)
                 if file.suffix == ".rs" and name:
                     self.types.update({(name, *k): v for k, v in types(file.read_text()).items()})
@@ -397,7 +396,8 @@ class Session:
         self.dir = program.out / "answers"
         self.dir.mkdir()
         self.count, self.answered, self.error = 0, 0, None
-        library, _ = program.build()
+        library = program.build()
+        program.compare()
         self.own, self.start = program.watched()
         self.tell("swap", f"{library}\n", 0)
         env = {**os.environ, "RITEUI_DEV": str(self.dir),
@@ -442,12 +442,18 @@ class Session:
             self.own = own
             began = time.time()
             try:
-                library, changed = self.program.build()
+                library = self.program.build()
+                error = None
             except Failed as e:
-                self.error = str(e)
-                print(self.error, file=sys.stderr)
-                return self.tell("error", self.error, asked)
-            self.error = None
+                error = str(e)
+            # Another save during compilation needs a fresh build against the last applied types.
+            if self.program.watched() != (own, start):
+                return
+            self.error = error
+            if error is not None:
+                print(error, file=sys.stderr)
+                return self.tell("error", error, asked)
+            changed = self.program.compare()
             self.tell("reset" if changed else "swap", f"{library}\n{self.program.moved()}", asked)
             say(f"new code after {time.time() - began:.1f} s" + (", with new state" if changed else ""))
         elif asked > self.answered:
