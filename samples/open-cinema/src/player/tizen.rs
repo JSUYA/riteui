@@ -59,48 +59,184 @@ unsafe extern "C" {
     fn media_format_unref(format: Handle) -> c_int;
     fn media_packet_get_buffer_size(packet: Handle, size: *mut u64) -> c_int;
     fn media_packet_get_buffer_data_ptr(packet: Handle, data: *mut Handle) -> c_int;
+    fn media_packet_get_tbm_surface(packet: Handle, surface: *mut Handle) -> c_int;
     fn media_packet_destroy(packet: Handle) -> c_int;
+}
+
+const TBM_SURF_PLANE_MAX: usize = 4;
+const TBM_SURF_OPTION_READ: c_int = 1;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct TbmSurfacePlane {
+    ptr: *mut u8,
+    size: u32,
+    offset: u32,
+    stride: u32,
+    reserved1: Handle,
+    reserved2: Handle,
+    reserved3: Handle,
+}
+
+#[repr(C)]
+struct TbmSurfaceInfo {
+    width: u32,
+    height: u32,
+    format: u32,
+    bpp: u32,
+    size: u32,
+    num_planes: u32,
+    planes: [TbmSurfacePlane; TBM_SURF_PLANE_MAX],
+    reserved4: Handle,
+    reserved5: Handle,
+    reserved6: Handle,
+}
+
+#[link(name = "tbm")]
+unsafe extern "C" {
+    fn tbm_surface_map(surface: Handle, opt: c_int, info: *mut TbmSurfaceInfo) -> c_int;
+    fn tbm_surface_unmap(surface: Handle) -> c_int;
+}
+
+const Y_LUT: [i32; 256] = {
+    let mut table = [0; 256];
+    let mut i = 0;
+    while i < 256 {
+        let y = if i > 16 { (i as i32 - 16) * 298 } else { 0 };
+        table[i] = y + 128;
+        i += 1;
+    }
+    table
+};
+
+fn convert_i420_planes(
+    y_plane: &[u8],
+    y_stride: usize,
+    u_plane: &[u8],
+    u_stride: usize,
+    v_plane: &[u8],
+    v_stride: usize,
+    w: usize,
+    h: usize,
+    dst: &mut [u8],
+) -> bool {
+    let uv_w = w / 2;
+    let uv_h = h / 2;
+    if w == 0
+        || h == 0
+        || y_stride < w
+        || u_stride < uv_w
+        || v_stride < uv_w
+        || y_plane.len() < (h - 1) * y_stride + w
+        || u_plane.len() < (uv_h - 1) * u_stride + uv_w
+        || v_plane.len() < (uv_h - 1) * v_stride + uv_w
+        || dst.len() < w * h * 4
+    {
+        return false;
+    }
+    for uv_row in 0..uv_h {
+        let row0 = uv_row * 2;
+        let y0 = &y_plane[row0 * y_stride..row0 * y_stride + w];
+        let y1 = &y_plane[(row0 + 1) * y_stride..(row0 + 1) * y_stride + w];
+        let u_row = &u_plane[uv_row * u_stride..uv_row * u_stride + uv_w];
+        let v_row = &v_plane[uv_row * v_stride..uv_row * v_stride + uv_w];
+        let (out0, out1) = dst[row0 * w * 4..(row0 + 2) * w * 4].split_at_mut(w * 4);
+        for uv_col in 0..uv_w {
+            let u = i32::from(u_row[uv_col]) - 128;
+            let v = i32::from(v_row[uv_col]) - 128;
+            let cr_r = 409 * v;
+            let cb_cr_g = -100 * u - 208 * v;
+            let cb_b = 516 * u;
+            let c0 = uv_col * 2;
+            for (y_row, out_row) in [(y0, &mut *out0), (y1, &mut *out1)] {
+                for dx in 0..2 {
+                    let y = Y_LUT[usize::from(y_row[c0 + dx])];
+                    let off = (c0 + dx) * 4;
+                    out_row[off] = ((y + cr_r) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 1] = ((y + cb_cr_g) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 2] = ((y + cb_b) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 3] = 255;
+                }
+            }
+        }
+    }
+    true
+}
+
+fn convert_nv12_planes(
+    y_plane: &[u8],
+    y_stride: usize,
+    uv_plane: &[u8],
+    uv_stride: usize,
+    w: usize,
+    h: usize,
+    dst: &mut [u8],
+) -> bool {
+    let uv_w = w / 2;
+    let uv_h = h / 2;
+    if w == 0
+        || h == 0
+        || y_stride < w
+        || uv_stride < w
+        || y_plane.len() < (h - 1) * y_stride + w
+        || uv_plane.len() < (uv_h - 1) * uv_stride + w
+        || dst.len() < w * h * 4
+    {
+        return false;
+    }
+    for uv_row in 0..uv_h {
+        let row0 = uv_row * 2;
+        let y0 = &y_plane[row0 * y_stride..row0 * y_stride + w];
+        let y1 = &y_plane[(row0 + 1) * y_stride..(row0 + 1) * y_stride + w];
+        let uv_row_data = &uv_plane[uv_row * uv_stride..uv_row * uv_stride + w];
+        let (out0, out1) = dst[row0 * w * 4..(row0 + 2) * w * 4].split_at_mut(w * 4);
+        for uv_col in 0..uv_w {
+            let c0 = uv_col * 2;
+            let u = i32::from(uv_row_data[c0]) - 128;
+            let v = i32::from(uv_row_data[c0 + 1]) - 128;
+            let cr_r = 409 * v;
+            let cb_cr_g = -100 * u - 208 * v;
+            let cb_b = 516 * u;
+            for (y_row, out_row) in [(y0, &mut *out0), (y1, &mut *out1)] {
+                for dx in 0..2 {
+                    let y = Y_LUT[usize::from(y_row[c0 + dx])];
+                    let off = (c0 + dx) * 4;
+                    out_row[off] = ((y + cr_r) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 1] = ((y + cb_cr_g) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 2] = ((y + cb_b) >> 8).clamp(0, 255) as u8;
+                    out_row[off + 3] = 255;
+                }
+            }
+        }
+    }
+    true
 }
 
 fn convert_yuv_to_rgba(fourcc: u32, src: &[u8], w: usize, h: usize, dst: &mut [u8]) -> bool {
     let y_len = w * h;
     let uv_w = w / 2;
     let uv_h = h / 2;
-    let i420 = fourcc == u32::from_le_bytes(*b"IYUV");
-    let nv12 = fourcc == u32::from_le_bytes(*b"NV12");
-    if (!i420 && !nv12) || src.len() < y_len + y_len / 2 || dst.len() < y_len * 4 {
+    if src.len() < y_len + y_len / 2 {
         return false;
     }
-    let y_plane = &src[..y_len];
-    let uv_plane = &src[y_len..];
-    let u_len = uv_w * uv_h;
-    for row in 0..h {
-        let y_row = &y_plane[row * w..(row + 1) * w];
-        let dst_row = &mut dst[row * w * 4..(row + 1) * w * 4];
-        let uv_row = row / 2;
-        for col in 0..w {
-            let y = i32::from(y_row[col]) - 16;
-            let (u_byte, v_byte) = if i420 {
-                let idx = uv_row * uv_w + col / 2;
-                (uv_plane[idx], uv_plane[u_len + idx])
-            } else {
-                let idx = uv_row * w + (col & !1);
-                (uv_plane[idx], uv_plane[idx + 1])
-            };
-            let u = i32::from(u_byte) - 128;
-            let v = i32::from(v_byte) - 128;
-            let c = 298 * y;
-            let r = ((c + 409 * v + 128) >> 8).clamp(0, 255) as u8;
-            let g = ((c - 100 * u - 208 * v + 128) >> 8).clamp(0, 255) as u8;
-            let b = ((c + 516 * u + 128) >> 8).clamp(0, 255) as u8;
-            let out = col * 4;
-            dst_row[out] = r;
-            dst_row[out + 1] = g;
-            dst_row[out + 2] = b;
-            dst_row[out + 3] = 255;
-        }
+    if fourcc == u32::from_le_bytes(*b"IYUV") {
+        let u_len = uv_w * uv_h;
+        convert_i420_planes(
+            &src[..y_len],
+            w,
+            &src[y_len..y_len + u_len],
+            uv_w,
+            &src[y_len + u_len..y_len + 2 * u_len],
+            uv_w,
+            w,
+            h,
+            dst,
+        )
+    } else if fourcc == u32::from_le_bytes(*b"NV12") {
+        convert_nv12_planes(&src[..y_len], w, &src[y_len..], w, w, h, dst)
+    } else {
+        false
     }
-    true
 }
 
 const DISPLAY_NONE: i32 = 4;
@@ -124,25 +260,82 @@ extern "C" fn decoded(packet: Handle, token: Handle) {
 }
 
 unsafe fn pixels(packet: Handle) -> Option<Vec<u8>> {
-    let (mut fmt, mut data) = (ptr::null_mut(), ptr::null_mut());
+    let (mut fmt, mut data, mut tbm) = (ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
     let (mut mime, mut w, mut h, mut avg, mut max, mut size) = (0, 0, 0, 0, 0, 0);
-    // SAFETY: out parameters are writable. Only accept tightly packed frames from our four clips.
+    // SAFETY: out parameters are writable. Handle both padded TBM hardware surfaces (e.g. RPi5 vc4)
+    // and tightly packed CPU packets (e.g. emulator).
     unsafe {
         if media_packet_get_format(packet, &mut fmt) != 0 || fmt.is_null() {
             return None;
         }
         let rc = media_format_get_video_info(fmt, &mut mime, &mut w, &mut h, &mut avg, &mut max);
         media_format_unref(fmt);
-        if rc != 0 || media_packet_get_buffer_size(packet, &mut size) != 0 {
+        if rc != 0 {
+            return None;
+        }
+        let (input, top) = yuv::format_and_top(mime, w, h)?;
+        let (uw, uh) = (w as usize, h as usize);
+        let mut rgba = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
+
+        if media_packet_get_tbm_surface(packet, &mut tbm) == 0 && !tbm.is_null() {
+            let mut info: TbmSurfaceInfo = std::mem::zeroed();
+            if tbm_surface_map(tbm, TBM_SURF_OPTION_READ, &mut info) == 0 {
+                let ok = if input == u32::from_le_bytes(*b"IYUV") && info.num_planes >= 3 {
+                    let (p0, p1, p2) = (info.planes[0], info.planes[1], info.planes[2]);
+                    if !p0.ptr.is_null() && !p1.ptr.is_null() && !p2.ptr.is_null() {
+                        let y = std::slice::from_raw_parts(p0.ptr, p0.size as usize);
+                        let u = std::slice::from_raw_parts(p1.ptr, p1.size as usize);
+                        let v = std::slice::from_raw_parts(p2.ptr, p2.size as usize);
+                        convert_i420_planes(
+                            y,
+                            p0.stride as usize,
+                            u,
+                            p1.stride as usize,
+                            v,
+                            p2.stride as usize,
+                            uw,
+                            uh,
+                            &mut rgba[top..],
+                        )
+                    } else {
+                        false
+                    }
+                } else if input == u32::from_le_bytes(*b"NV12") && info.num_planes >= 2 {
+                    let (p0, p1) = (info.planes[0], info.planes[1]);
+                    if !p0.ptr.is_null() && !p1.ptr.is_null() {
+                        let y = std::slice::from_raw_parts(p0.ptr, p0.size as usize);
+                        let uv = std::slice::from_raw_parts(p1.ptr, p1.size as usize);
+                        convert_nv12_planes(
+                            y,
+                            p0.stride as usize,
+                            uv,
+                            p1.stride as usize,
+                            uw,
+                            uh,
+                            &mut rgba[top..],
+                        )
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                tbm_surface_unmap(tbm);
+                if ok {
+                    return Some(rgba);
+                }
+            }
+        }
+
+        if media_packet_get_buffer_size(packet, &mut size) != 0 {
             return None;
         }
         let (input, top) = yuv::layout(mime, w, h, size)?;
         if media_packet_get_buffer_data_ptr(packet, &mut data) != 0 || data.is_null() {
             return None;
         }
-        let mut rgba = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
         let src = std::slice::from_raw_parts(data.cast::<u8>(), size as usize);
-        let ok = convert_yuv_to_rgba(input, src, w as usize, h as usize, &mut rgba[top..]);
+        let ok = convert_yuv_to_rgba(input, src, uw, uh, &mut rgba[top..]);
         ok.then_some(rgba)
     }
 }

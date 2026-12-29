@@ -1,9 +1,8 @@
 pub(super) const WIDTH: i32 = 960;
 pub(super) const HEIGHT: i32 = 540;
 
-// shortcut: only packed 960-wide previews, use per-plane strides for padded hardware frames.
-pub(super) fn layout(mime: i32, w: i32, h: i32, size: u64) -> Option<(u32, usize)> {
-    if w != WIDTH || !(2..=HEIGHT).contains(&h) || h % 2 != 0 || size != (w * h * 3 / 2) as u64 {
+pub(super) fn format_and_top(mime: i32, w: i32, h: i32) -> Option<(u32, usize)> {
+    if w != WIDTH || !(2..=HEIGHT).contains(&h) || h % 2 != 0 {
         return None;
     }
     let fourcc = match mime {
@@ -13,6 +12,14 @@ pub(super) fn layout(mime: i32, w: i32, h: i32, size: u64) -> Option<(u32, usize
     };
     let top = (HEIGHT - h) / 2 * w * 4;
     Some((u32::from_le_bytes(fourcc), top as usize))
+}
+
+pub(super) fn layout(mime: i32, w: i32, h: i32, size: u64) -> Option<(u32, usize)> {
+    let result = format_and_top(mime, w, h)?;
+    if size != (w * h * 3 / 2) as u64 {
+        return None;
+    }
+    Some(result)
 }
 
 #[test]
