@@ -10,6 +10,22 @@
 | 개발과 CI | [`./rite`](../rite) | 프로젝트 생성, API 조회, 저장한 시나리오 실행, JSON 판정 |
 | 대화 중 화면 조작 | `./rite mcp` | 세션 동안 A2UI 화면 상태를 유지합니다. CLI도 같은 MCP 도구로 검사합니다. |
 
+## 앱의 에이전트 카탈로그 조회
+
+`./rite api guide`와 `./rite api schema`는 설치된 SDK의 기본 명세를 보여 줍니다.
+위젯 세트를 지원하는 엔진으로 빌드한 앱은 다음 명령으로 조회합니다. 신뢰하는 실행 파일을
+지정하세요. CLI가 창 없이 새 프로세스를 실행하고 앱의 `AgentUi`에 MCP `guide`를 요청합니다.
+
+```sh
+./rite catalog --app "$app" --json
+./rite catalog --app "$app" --schema > active-catalog.json
+```
+
+`results[0]`에는 선택한 `widgetSet`, A2UI에서 사용할 수 있는 `components`와 이름별 변경 내용
+`changes`가 있습니다. 값은 스타일 변경(`styled`), 추가(`added`), 교체(`replaced`)입니다.
+두 옵션을 함께 사용하면 `results[0].schema`에서 전체 스키마도 확인할 수 있습니다.
+앱이 조회를 지원하지 않으면 오류를 반환합니다. 위임된 MCP 연결에는 렌더링 권한이 필요합니다.
+
 ## 새 앱에서 시작하기
 
 macOS 또는 Linux에서 Python 3.11 이상과 [Rust 및 SDL 빌드 환경](../README.ko.md#빠른-실행)을 준비합니다.

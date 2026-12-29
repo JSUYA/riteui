@@ -10,6 +10,22 @@ Developers and agents can run the same checks against the same screen.
 | Develop and test in CI | [`./rite`](../rite) | Create projects, look up APIs, replay scenarios, and return JSON results. |
 | Interact with a running screen | `./rite mcp` | Keep A2UI state across requests in a session. The CLI uses the same MCP tools. |
 
+## Query an app's agent catalog
+
+`./rite api guide` and `./rite api schema` describe the installed SDK. For a trusted app built
+with widget set support, use the app's own catalog. The command starts a fresh headless process
+and calls MCP `guide` on its `AgentUi`.
+
+```sh
+./rite catalog --app "$app" --json
+./rite catalog --app "$app" --schema > active-catalog.json
+```
+
+`results[0]` reports the selected `widgetSet`, the accepted A2UI `components` and a `changes`
+map keyed by component name. Values are `styled`, `added` or `replaced`. With both flags,
+`results[0].schema` contains the full schema. The CLI reports an error if the app does not
+support discovery. Delegated MCP callers need render permission.
+
 ## Start a new app
 
 On macOS or Linux, install Python 3.11 or later and [set up Rust and SDL](../README.md#quick-start). On macOS the CLI finds SDL2 in the default Homebrew locations after `brew install sdl2`. For a custom installation, add the directory containing `libSDL2.dylib` to `LIBRARY_PATH`. Run these commands from the RiteUI checkout.

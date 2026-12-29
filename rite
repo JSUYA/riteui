@@ -366,6 +366,13 @@ def session(process, messages, steps, builtin, results, args):
     request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                            "clientInfo": {"name": "rite", "version": "1"}})
     request("notifications/initialized", {})
+    if args.command == "catalog":
+        if not tool("guide", **({"schema": True} if args.schema else {})):
+            return False
+        guide = results[-1]
+        if "widgetSet" not in guide or (args.schema and "schema" not in guide):
+            raise ValueError("the app needs an engine with widget set discovery")
+        return True
     if messages is not None and not tool("render", messages=messages):
         return False
     if args.command == "timeline":
@@ -548,6 +555,7 @@ def main():
     mcp.add_argument("--size", metavar="WIDTHxHEIGHT")
     mcp.add_argument("--render", action="store_true", help="include rendered tools in the built-in MCP server")
     for name, help_text in [("check", "check layout and replay steps in a fresh app"),
+                            ("catalog", "query the running app's widget set and agent components"),
                             ("tree", "read a page of the accessibility tree"),
                             ("inspect", "read one node with bounds, states and source"),
                             ("timeline", "sample motion at specific millisecond offsets"),
@@ -557,12 +565,16 @@ def main():
                             ("diff", "compare against --baseline DIR and save PNGs to --output DIR"),
                             ("capabilities", "query execution mode and MCP tools")]:
         run = commands.add_parser(name, help=help_text, allow_abbrev=False)
-        run.add_argument("--messages", metavar="FILE", help="A2UI JSONL or - for stdin, uses the built-in host unless --app is given")
-        run.add_argument("--steps", metavar="FILE", help='MCP act arguments {"steps":[...]} or - for stdin')
         run.add_argument("--app", type=Path, help="trusted executable supporting --headless (default: cargo run --features agent)")
-        run.add_argument("--size", metavar="WIDTHxHEIGHT", help="rendered window or built-in surface size")
         run.add_argument("--json", action="store_true", help="one JSON report on stdout")
         run.add_argument("--release", action="store_true", help="build the release profile")
+        if name == "catalog":
+            run.set_defaults(compact=True, messages=None, steps=None, size=None, render=False, window=False)
+            run.add_argument("--schema", action="store_true", help="request the active JSON Schema")
+            continue
+        run.add_argument("--messages", metavar="FILE", help="A2UI JSONL or - for stdin, uses the built-in host unless --app is given")
+        run.add_argument("--steps", metavar="FILE", help='MCP act arguments {"steps":[...]} or - for stdin')
+        run.add_argument("--size", metavar="WIDTHxHEIGHT", help="rendered window or built-in surface size")
         run.add_argument("--render", action="store_true", help="run the SDL renderer without showing a window (requires --agent)")
         run.add_argument("--window", action="store_true", help="run the visible window instead of offscreen")
         if name == "check":
@@ -708,7 +720,10 @@ def main():
             print(json.dumps(report, ensure_ascii=False))
         else:
             for result in results:
-                print(f"{result['tool']}: {result['text'].rstrip()}")
+                if args.command == "catalog" and "schema" in result:
+                    print(json.dumps(result["schema"], ensure_ascii=False, indent=2))
+                else:
+                    print(f"{result['tool']}: {result['text'].rstrip()}")
             if "error" in report:
                 print(f"rite: {report['error']}", file=sys.stderr)
                 if report.get("fix") and report["fix"] not in report["error"]:
