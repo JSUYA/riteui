@@ -179,13 +179,18 @@ impl Nav {
         self.detail.set(None);
     }
 
-    fn back(self) {
+    fn back(self) -> bool {
         if self.playing.get().is_some() {
             self.playing.set(None);
+            true
         } else if self.detail.get().is_some() {
             self.detail.set(None);
-        } else {
+            true
+        } else if self.tab.get() != Tab::Home {
             self.select(Tab::Home);
+            true
+        } else {
+            false
         }
     }
 
@@ -298,12 +303,9 @@ impl Component for Root {
             background: Color::hex(BASE),
             on_layout: move |r| viewport.set((r.width, r.height)),
             on_key: move |key| {
-                let back =
-                    key.state == KeyState::Down && matches!(key.name.as_str(), "Escape" | "Back");
-                if back {
-                    nav.back();
-                }
-                back
+                key.state == KeyState::Down
+                    && matches!(key.name.as_str(), "Escape" | "Back" | "XF86Back")
+                    && nav.back()
             },
             child: ZStack {
                 at: ((width - w) / 2., (height - h) / 2., w, h),
@@ -883,7 +885,9 @@ impl Component for Detail {
             height: H,
             children: [
                 backdrop(film.slug, 690).at((0, 0, W, 690)),
-                round("back", "뒤로", "back", 52, move || nav.back())
+                round("back", "뒤로", "back", 52, move || {
+                    nav.back();
+                })
                     .at((MARGIN, 42, 52, 52))
                     .background(shade(0.6))
                     .autofocus(),

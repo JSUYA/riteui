@@ -3,5 +3,7 @@
     <profile name="tizen" />
     <ui-application appid="org.riteui.opencinema" exec="open-cinema" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>RiteUI Open Cinema</label>
+        <icon>ic_launcher.png</icon>
     </ui-application>
+    <feature name="http://tizen.org/feature/screen.size.all" />
 </manifest>

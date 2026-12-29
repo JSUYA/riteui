@@ -3,5 +3,7 @@
     <profile name="tizen" />
     <ui-application appid="org.riteui.iothome" exec="iot-home" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>RiteUI Homi</label>
+        <icon>ic_launcher.png</icon>
     </ui-application>
+    <feature name="http://tizen.org/feature/screen.size.all" />
 </manifest>

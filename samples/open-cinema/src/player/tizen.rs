@@ -62,18 +62,45 @@ unsafe extern "C" {
     fn media_packet_destroy(packet: Handle) -> c_int;
 }
 
-#[link(name = "SDL2")]
-unsafe extern "C" {
-    fn SDL_ConvertPixels(
-        w: c_int,
-        h: c_int,
-        format: u32,
-        src: Handle,
-        pitch: c_int,
-        output: u32,
-        dst: Handle,
-        stride: c_int,
-    ) -> c_int;
+fn convert_yuv_to_rgba(fourcc: u32, src: &[u8], w: usize, h: usize, dst: &mut [u8]) -> bool {
+    let y_len = w * h;
+    let uv_w = w / 2;
+    let uv_h = h / 2;
+    let i420 = fourcc == u32::from_le_bytes(*b"IYUV");
+    let nv12 = fourcc == u32::from_le_bytes(*b"NV12");
+    if (!i420 && !nv12) || src.len() < y_len + y_len / 2 || dst.len() < y_len * 4 {
+        return false;
+    }
+    let y_plane = &src[..y_len];
+    let uv_plane = &src[y_len..];
+    let u_len = uv_w * uv_h;
+    for row in 0..h {
+        let y_row = &y_plane[row * w..(row + 1) * w];
+        let dst_row = &mut dst[row * w * 4..(row + 1) * w * 4];
+        let uv_row = row / 2;
+        for col in 0..w {
+            let y = i32::from(y_row[col]) - 16;
+            let (u_byte, v_byte) = if i420 {
+                let idx = uv_row * uv_w + col / 2;
+                (uv_plane[idx], uv_plane[u_len + idx])
+            } else {
+                let idx = uv_row * w + (col & !1);
+                (uv_plane[idx], uv_plane[idx + 1])
+            };
+            let u = i32::from(u_byte) - 128;
+            let v = i32::from(v_byte) - 128;
+            let c = 298 * y;
+            let r = ((c + 409 * v + 128) >> 8).clamp(0, 255) as u8;
+            let g = ((c - 100 * u - 208 * v + 128) >> 8).clamp(0, 255) as u8;
+            let b = ((c + 516 * u + 128) >> 8).clamp(0, 255) as u8;
+            let out = col * 4;
+            dst_row[out] = r;
+            dst_row[out + 1] = g;
+            dst_row[out + 2] = b;
+            dst_row[out + 3] = 255;
+        }
+    }
+    true
 }
 
 const DISPLAY_NONE: i32 = 4;
@@ -114,18 +141,9 @@ unsafe fn pixels(packet: Handle) -> Option<Vec<u8>> {
             return None;
         }
         let mut rgba = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
-        const SDL_ABGR8888: u32 = 0x16762004; // RGBA bytes on little-endian Tizen.
-        let rc = SDL_ConvertPixels(
-            w,
-            h,
-            input,
-            data,
-            w,
-            SDL_ABGR8888,
-            rgba[top..].as_mut_ptr().cast(),
-            w * 4,
-        );
-        (rc == 0).then_some(rgba)
+        let src = std::slice::from_raw_parts(data.cast::<u8>(), size as usize);
+        let ok = convert_yuv_to_rgba(input, src, w as usize, h as usize, &mut rgba[top..]);
+        ok.then_some(rgba)
     }
 }
 

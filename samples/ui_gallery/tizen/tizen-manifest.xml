@@ -3,5 +3,7 @@
     <profile name="tizen" />
     <ui-application appid="org.riteui.gallery" exec="ui_gallery" type="capp" multiple="false" taskmanage="true" nodisplay="false" launch_mode="single">
         <label>RiteUI Gallery</label>
+        <icon>ic_launcher.png</icon>
     </ui-application>
+    <feature name="http://tizen.org/feature/screen.size.all" />
 </manifest>

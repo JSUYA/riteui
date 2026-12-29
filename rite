@@ -91,7 +91,18 @@ def link(directory):
             path.symlink_to(os.path.relpath(source, path.parent))
 
 
-def new(directory):
+def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64"):
+    if device and device != "tizen":
+        raise ValueError(f"unsupported device template {device!r}, expected 'tizen'")
+    existing_app = (directory / "Cargo.toml").is_file()
+    if existing_app:
+        if device != "tizen":
+            raise ValueError(f"{directory} already exists; pass -d tizen to add a Tizen template")
+        sys.path.insert(0, str(ROOT / "tools"))
+        from tizen import scaffold
+        tizen_dir = scaffold(directory.resolve(), profile=profile, api_version=api_version, arch=arch)
+        print(f"Added Tizen template at {tizen_dir}. Build with ./rite build -d tizen.")
+        return
     if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]*", directory.name):
         raise ValueError("use an app name starting with a letter, e.g. my-app")
     if directory.name in {"build", "deps", "examples", "incremental"}:
@@ -131,8 +142,15 @@ riteui = {{ path = {json.dumps(os.path.relpath(APP, directory), ensure_ascii=Fal
 """)
     (directory / ".gitignore").write_text("/target/\n")
     link(directory)
-    print(f"Created {directory}. From there run ./rite dev to open the app "
-          "or ./rite check --steps steps.json to test without a window.")
+    if device == "tizen":
+        sys.path.insert(0, str(ROOT / "tools"))
+        from tizen import scaffold
+        scaffold(directory, profile=profile, api_version=api_version, arch=arch)
+        print(f"Created {directory} with Tizen template ({directory / 'tizen'}). "
+              "Run ./rite dev for desktop or ./rite build -d tizen to package a TPK.")
+    else:
+        print(f"Created {directory}. From there run ./rite dev to open the app "
+              "or ./rite check --steps steps.json to test without a window.")
 
 
 def validate_size(size, rendered):
@@ -501,7 +519,28 @@ def main():
             commands.add_parser(name, help=help_text).add_argument("--json", action="store_true")
         commands.add_parser("cache", help="remove cached downloads without touching installed engines").add_argument("action", choices=["clean"])
     if RUST_SDK:
-        commands.add_parser("new", help="create a Rust app with a tested counter and skills").add_argument("directory", type=Path)
+        new_cmd = commands.add_parser("new", help="create a Rust app with a tested counter and skills")
+        new_cmd.add_argument("directory", type=Path)
+        new_cmd.add_argument("-d", "--device", choices=["tizen"], help="also scaffold platform template (e.g. -d tizen)")
+        new_cmd.add_argument("--profile", default="tizen", help="Tizen profile name (default: tizen)")
+        new_cmd.add_argument("--api", default="11.0", help="Tizen API version (default: 11.0)")
+        new_cmd.add_argument("--arch", default="arm64", help="default Tizen arch (arm64, arm, x86_64)")
+        for act, desc in [("build", "build a platform package (use -d tizen)"),
+                          ("run", "build, install and launch on a target device (use -d tizen)")]:
+            p = commands.add_parser(act, help=desc)
+            p.add_argument("-d", "--device", required=True, choices=["tizen"], help="target platform")
+            p.add_argument("directory", nargs="?", default=Path("."), type=Path)
+            p.add_argument("--arch", choices=["arm64", "aarch64", "arm", "armv7", "x86_64"])
+            p.add_argument("--api")
+            p.add_argument("--profile")
+            p.add_argument("--sign")
+            p.add_argument("--sdk")
+            p.add_argument("--engine")
+            p.add_argument("--target-dir", type=Path)
+            p.add_argument("--features")
+            p.add_argument("--no-sign", action="store_true")
+            if act == "run":
+                p.add_argument("-s", "--serial")
     commands.add_parser("link", help="link this CLI and the RiteUI skill into a project").add_argument("directory", type=Path)
     mcp = commands.add_parser("mcp", help="serve the main A2UI surface over stdio")
     mcp.add_argument("--size", metavar="WIDTHxHEIGHT")
@@ -600,9 +639,33 @@ def main():
         from engine import clean_cache
         print("Removed archives:", clean_cache())
     elif args.command == "new":
-        if MANAGED:
+        if MANAGED and not (args.directory / "Cargo.toml").is_file():
             setup(quick=True)
-        new(args.directory.absolute())
+        new(
+            args.directory.absolute(),
+            device=args.device,
+            profile=args.profile,
+            api_version=args.api,
+            arch=args.arch,
+        )
+    elif args.command in ("build", "run"):
+        sys.path.insert(0, str(ROOT / "tools"))
+        from tizen import build_tpk, run_tpk
+        kwargs = dict(
+            arch=args.arch,
+            api=args.api,
+            profile=args.profile,
+            sign=args.sign,
+            sdk_override=args.sdk,
+            engine_override=args.engine,
+            target_dir=args.target_dir,
+            extra_features=args.features,
+            no_sign=args.no_sign,
+        )
+        if args.command == "build":
+            build_tpk(args.directory, **kwargs)
+        else:
+            run_tpk(args.directory, serial=args.serial, **kwargs)
     elif args.command == "link":
         link(args.directory.resolve())
     elif args.command == "mcp":
