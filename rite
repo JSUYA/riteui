@@ -603,8 +603,11 @@ def main():
                 run.add_argument("--limit", type=int, help="nodes per page (default 40, maximum 200)")
                 run.add_argument("--offset", type=int)
     if RUST_SDK:
-        commands.add_parser("dev", help="open the app with hot reload", usage="%(prog)s [CARGO OPTIONS] [-- APP ARGS]",
-                            description="Run in your app, or select a target with -p PACKAGE --example EXAMPLE.",
+        commands.add_parser("dev", help="open the app with hot reload",
+                            usage="%(prog)s [--link shared] [--engine PATH] [CARGO OPTIONS] [-- APP ARGS]",
+                            description="Run in your app, or select a target with -p PACKAGE --example EXAMPLE. "
+                                        "On Linux, --link shared bundles a hot reload engine. "
+                                        "--engine accepts an engine checkout or a --dev export and implies --link shared.",
                             epilog="Press q or Ctrl+C in the terminal to quit.")
         commands.add_parser("package", help="infer SDK features from Rust sources")
     command, *options = sys.argv[1:] or [""]

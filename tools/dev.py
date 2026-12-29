@@ -9,13 +9,13 @@ The state of the components stays, unless the definition of a type changes. An e
 compiler is shown and the application goes on. After a change of Cargo.toml, of a build script or
 of RiteUI itself the application starts again.
 
-Cargo builds everything once and this script notes how it calls the compiler. RiteUI and the other
-packages become one shared library. After an edit only the application is compiled, as a second
-library that the running program loads. app/src/reload.rs is the part inside the program.
+Cargo builds everything once and this script notes how it calls the compiler. Fixed dependencies
+stay loaded. With --link shared the engine and Rust runtime are bundled separately. After an edit
+only the application is compiled, as a library that the running program loads.
 
 Only macOS and Linux, and only for development: nothing of this is in a normal build.
 """
-import difflib, itertools, json, os, re, select, shutil, signal, subprocess, sys, tempfile, termios, time, tty
+import argparse, difflib, itertools, json, os, re, select, shutil, signal, subprocess, sys, tempfile, termios, time, tty
 from pathlib import Path
 
 RESTART = 75
@@ -216,12 +216,16 @@ def types(source):
 class Program:
     """The application as Cargo built it, and its newer versions."""
 
-    def __init__(self, options, notes):
+    def __init__(self, command, notes, bundle):
         self.notes = notes
         mark = f'riteui_dev="{time.time_ns()}"'
         env = {**os.environ, "RUSTC_WORKSPACE_WRAPPER": os.path.abspath(__file__), "RITEUI_DEV_NOTES": str(notes),
                "RITEUI_DEV_KNOWN": "\n".join(os.environ)}
-        call = ["cargo", "rustc", *options, "--features", "riteui/reload", "--", "--cfg", mark]
+        env.pop("RITEUI_SHARED_SDK", None)
+        call = [*command, "--features", "riteui/reload", "--", "--cfg", mark]
+        if bundle:
+            env["RITEUI_SHARED_SDK"] = str(bundle[0])
+            call.append("-Cprefer-dynamic")
         if subprocess.run(call, env=env, stdout=sys.stderr).returncode:
             raise Failed("")
         self.app = next(c for c in map(Crate, notes.glob("*.json")) if mark in c.args)
@@ -240,7 +244,7 @@ class Program:
         self.fixed = {c.folder for c in map(Crate, notes.glob("*.json"))
                       if c.name in FRAMEWORK or c.kind == "proc-macro"}
         self.lines, self.types = {}, {}
-        self.share()
+        self.share(bundle)
 
     def collect(self, crate):
         """The libraries of this workspace that the application uses, those it needs first."""
@@ -257,26 +261,37 @@ class Program:
                 self.collect(library)
                 self.libraries.append((path, library))
 
-    def share(self):
-        """RiteUI and every package that does not change, in one library with one copy of each."""
+    def share(self, bundle):
+        """Keep one copy of each dependency across application reloads."""
         app = self.app
         paths = [a for flag, value in zip(app.args, app.args[1:]) if flag == "-L" for a in (flag, value)]
         paths += [a for path in self.others for a in ("-L", f"dependency={path.parent}")]
-        common = [app.rustc, "--edition=2024", "-C", "prefer-dynamic", *paths]
+        flags = ["-Cprefer-dynamic"]
+        bindir = libdir = self.out
+        if bundle:
+            from shared import bundle_runtime, link_flags
+            bindir = self.out / "bin"
+            bindir.mkdir()
+            libdir = bundle_runtime(self.out, bundle[1])
+            flags = link_flags("shared")
+        common = [app.rustc, "--edition=2024", *flags, *paths]
         both = dict(cwd=app.cwd, env=app.env, stdout=sys.stderr, check=True)
         source = self.out / "shared.rs"
         names = [f"other{i}" for i in range(len(self.others))]
         source.write_text("".join(f"pub extern crate {n};\n" for n in names))
-        self.shared = self.out / f"libriteui_dev{SUFFIX}"
+        self.shared = libdir / f"libriteui_dev{SUFFIX}"
         externs = [a for n, path in zip(names, self.others) for a in ("--extern", f"{n}={path}")]
         subprocess.run([*common, "--crate-name", "riteui_dev", "--crate-type", "dylib", str(source), *externs,
                         "-o", str(self.shared)], **both)
         source = self.out / "host.rs"
         source.write_text(HOST)
-        self.host = self.out / self.app.name
+        self.host = bindir / self.app.name
         riteui = next(path for path, name in self.others.items() if name == "riteui")
         subprocess.run([*common, "--crate-name", "riteui_dev_host", str(source), "--extern", f"riteui={riteui}",
                         "--extern", f"riteui_dev={self.shared}", "-o", str(self.host)], **both)
+        if bundle:
+            self.search = str(libdir)
+            return
         found = subprocess.run([app.rustc, "--print", "target-libdir"], cwd=app.cwd, env=app.env,
                                stdout=subprocess.PIPE, text=True, check=True)
         self.search = found.stdout.strip()
@@ -466,25 +481,35 @@ def main(arguments):
     signal.signal(signal.SIGTERM, stop)
     at = arguments.index("--") if "--" in arguments else len(arguments)
     options, arguments = arguments[:at], arguments[at + 1:]
-    about = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version=1"], stdout=subprocess.PIPE, check=True)
+    parser = argparse.ArgumentParser(prog="rite dev", add_help=False, allow_abbrev=False)
+    parser.add_argument("--link", choices=["shared"])
+    parser.add_argument("--engine")
+    args, options = parser.parse_known_args(options)
+    cargo = ["cargo", "+stable"] if args.link or args.engine else ["cargo"]
+    about = subprocess.run([*cargo, "metadata", "--no-deps", "--format-version=1"], stdout=subprocess.PIPE, check=True)
+    bundle = None
+    if args.link or args.engine:
+        from shared import ROOT, engine, linux_target
+        bundle = engine(args.engine, "linux", linux_target(), ROOT / "target/linux/shared", dev=True)
+    command = [*cargo, "rustc", *options]
     notes = Path(json.loads(about.stdout)["target_directory"], "riteui-dev", "calls")
     notes.mkdir(parents=True, exist_ok=True)
     keys = sys.stdin.isatty() and "--headless" not in arguments
     if not keys:
-        return run(options, arguments, notes, keys)
+        return run(command, arguments, notes, keys, bundle)
     before = termios.tcgetattr(sys.stdin)
     try:
         tty.setcbreak(sys.stdin, termios.TCSANOW)
-        return run(options, arguments, notes, keys)
+        return run(command, arguments, notes, keys, bundle)
     finally:
         termios.tcsetattr(sys.stdin, termios.TCSADRAIN, before)
 
 
-def run(options, arguments, notes, keys):
+def run(command, arguments, notes, keys, bundle):
     program = None
     while True:
         try:
-            program = Program(options, notes)
+            program = Program(command, notes, bundle)
         except Failed:
             if not program:
                 return 1
@@ -516,5 +541,5 @@ if __name__ == "__main__":
         sys.exit(main(sys.argv[1:]))
     except subprocess.CalledProcessError as error:
         sys.exit(error.returncode)
-    except OSError as error:
+    except (OSError, ValueError, KeyError) as error:
         sys.exit(f"dev: {error}")

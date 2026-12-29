@@ -104,6 +104,8 @@ Rust stable, `binutils`, `patchelf`를 준비하고 SDK 루트에서 실행합�
 
 기본값 `--link shared`는 엔진을 앱에 동봉합니다. 여러 앱이 공유하려면 같은 SDK의 `lib/`를 플랫폼에 한 번 설치하고 각 앱을 `--link platform`으로 빌드하세요. 정적 빌드는 `--link static`을 사용합니다. [빌드 준비와 배포](docs/shared-engine.ko.md)
 
+Linux 앱 디렉터리에서 `./rite dev --link shared`를 실행하면 핫 리로드용 공유 엔진을 동봉합니다. 엔진 소스가 SDK 옆에 없다면 `--engine`으로 소스나 개발용 SDK 경로를 지정하세요.
+
 ## 라이선스와 배포
 
 SDK 소스에는 [Apache-2.0](LICENSE)을 적용합니다. 설치 후 `engine/licenses/RiteUI.txt`와 `engine/licenses/`의 의존성별 고지를 확인하세요. MCP 단독 설치 경로는 `.engine-ai/licenses/`입니다. 배포할 버전의 조건에 따라 필요한 고지를 포함하세요. 샘플 자산의 출처와 이용 조건은 [Homi](samples/iot-home/ASSETS.ko.md)와 [오픈 시네마](samples/open-cinema/ASSETS.ko.md)에 정리했습니다.

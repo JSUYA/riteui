@@ -47,7 +47,17 @@ python3 tools/check_shared_apps.py target/linux/packages "$RITEUI_ENGINE_DIR"
 ```
 
 Deploy the Linux package under `target/linux/packages/<mode>/<app>/` including `bin/assets/` if present.
-Use `--target-dir` to override the output root. Ordinary `cargo build` and `./rite dev` are unchanged.
+Use `--target-dir` to override the output root.
+
+## Hot reload on Linux
+
+Run `./rite dev --link shared` in the app directory. It looks for engine sources in the same order as `build`.
+The first run builds a development export and copies the engine and Rust standard library into the session's `lib/`.
+Reuse the printed `shared dev SDK` directory with `./rite dev --engine /path/to/dev-sdk`.
+Saving app code leaves the engine loaded.
+
+Plain `./rite dev` still uses the pinned desktop SDK. Only development exports enable hot reload.
+The CLI rejects production exports for hot reload and development exports for `./rite build`.
 
 ## Platform integration and upgrades
 

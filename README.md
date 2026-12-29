@@ -105,6 +105,8 @@ Install Rust stable, `binutils` and `patchelf`, then run these commands from the
 
 The default `--link shared` bundles the engine with each app. To share one copy, install the matching SDK's `lib/` on the platform once and build each app with `--link platform`. Use `--link static` for static builds. [Prerequisites and deployment](docs/shared-engine.md)
 
+On Linux, run `./rite dev --link shared` in the app directory to bundle a shared engine with hot reload. If the engine checkout is outside the SDK's parent directory, pass its path or a development export to `--engine`.
+
 ## Licensing and distribution
 
 The SDK source is licensed under [Apache-2.0](LICENSE). After setup, see `engine/licenses/RiteUI.txt` and the dependency notices in `engine/licenses/` (MCP only uses `.engine-ai/licenses/`). Check the terms for the version you ship and retain required notices. Sample assets have [Homi](samples/iot-home/ASSETS.md) and [Open Cinema](samples/open-cinema/ASSETS.md) attribution guides.

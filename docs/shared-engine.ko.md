@@ -47,7 +47,16 @@ python3 tools/check_shared_apps.py target/linux/packages "$RITEUI_ENGINE_DIR"
 ```
 
 Linux 패키지는 `target/linux/packages/<mode>/<app>/`에 생성된다. `--target-dir`로 출력 루트를 바꿀 수 있다.
-샘플의 `bin/assets/`도 함께 배포한다. `cargo build`와 `./rite dev`의 동작은 그대로다.
+샘플의 `bin/assets/`도 함께 배포한다.
+
+## Linux에서 핫 리로드
+
+앱 디렉터리에서 `./rite dev --link shared`를 실행한다. 엔진 소스 검색 순서는 `build`와 같다.
+처음에는 개발용 공유 SDK를 만들고 세션별 `lib/`에 엔진과 Rust 표준 라이브러리를 복사한다.
+이후에는 `./rite dev --engine /path/to/dev-sdk`로 출력된 `shared dev SDK` 디렉터리를 재사용할 수 있다.
+앱 코드 저장 시 엔진은 다시 빌드하지 않는다.
+
+일반 `./rite dev`는 기존 데스크톱 SDK를 사용한다. 개발용 공유 SDK에는 핫 리로드 기능이 있어 배포용 `./rite build`와 서로 바꿔 쓸 수 없다.
 
 ## 플랫폼 통합과 업데이트
 

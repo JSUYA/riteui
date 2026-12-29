@@ -2,11 +2,15 @@
 """Edits an application while tools/dev.py runs it, and asks it over MCP what the user sees.
 
     python3 tools/test_dev.py            # needs no screen
+    RITEUI_TEST_DEV_ENGINE=/path/to/linux-dev-sdk python3 tools/test_dev.py
 """
 import importlib.util, json, os, select, signal, subprocess, tempfile, termios, time, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+DEV = [HERE.parent / "rite", "dev"]
+if engine := os.environ.get("RITEUI_TEST_DEV_ENGINE"):
+    DEV.extend(["--link", "shared", "--engine", Path(engine).resolve()])
 spec = importlib.util.spec_from_file_location("dev", HERE / "dev.py")
 dev = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dev)
@@ -105,7 +109,7 @@ class Running:
 
     def __init__(self, directory, *arguments):
         self.dir = directory
-        call = [HERE.parent / "rite", "dev", "--bin", "notes", "--", *arguments]
+        call = [*DEV, "--bin", "notes", "--", *arguments]
         self.process = subprocess.Popen(call, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                                         start_new_session=True)
 
@@ -257,12 +261,19 @@ class Reload(unittest.TestCase):
         original = termios.tcgetattr(terminal)[3] & flags
         for key in ("q", "double Ctrl+C"):
             with self.subTest(key), tempfile.TemporaryFile(mode="w+") as log:
-                dev = subprocess.Popen([HERE.parent / "rite", "dev", "--bin", "notes", "--", "--window"],
+                dev = subprocess.Popen([*DEV, "--bin", "notes", "--", "--window"],
                                        cwd=root, env={**os.environ, "SDL_VIDEODRIVER": "dummy"},
                                        stdin=terminal, stdout=subprocess.PIPE, stderr=log, start_new_session=True)
                 try:
                     self.assertTrue(select.select([dev.stdout], [], [], 120)[0])
                     child = int(dev.stdout.readline())
+                    if engine:
+                        proc = Path(f"/proc/{child}")
+                        libs = (proc / "exe").resolve().parent.parent / "lib"
+                        maps = (proc / "maps").read_text()
+                        for pattern in ("libriteui-*.so", "libstd-*.so"):
+                            runtime, = libs.glob(pattern)
+                            self.assertIn(str(runtime), maps)
                     if key == "q":
                         os.write(master, b"q")
                     else:

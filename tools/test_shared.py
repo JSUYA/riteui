@@ -42,6 +42,18 @@ class SharedSDK(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checksum"):
             shared.validate(self.root, "tizen", "x86_64", "test")
 
+    def test_reload_and_production_exports_cannot_be_interchanged(self):
+        path = self.root / "shared.json"
+        info = dict(json.loads(path.read_text()), platform="linux")
+        path.write_text(json.dumps(info))
+        with self.assertRaisesRegex(ValueError, "--dev"):
+            shared.validate(self.root, "linux", "x86_64", "test", dev=True)
+        info["format"] = "dev-v1"
+        path.write_text(json.dumps(info))
+        self.assertEqual(shared.validate(self.root, "linux", "x86_64", "test", dev=True), self.libs)
+        with self.assertRaisesRegex(ValueError, "production"):
+            shared.validate(self.root, "linux", "x86_64", "test")
+
     @patch("shared.subprocess.check_output")
     def test_no_local_fallback_for_platform_and_no_build_paths(self, readelf):
         deps = "".join(f"(NEEDED) Shared library: [{name}]\n" for name in self.names)

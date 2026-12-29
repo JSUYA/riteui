@@ -13,9 +13,12 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def validate(root, platform, target, compiler):
+def validate(root, platform, target, compiler, *, dev=False):
     info = json.loads((root / "shared.json").read_text())
-    if (info["format"], info["platform"], info["target"], info["compiler"]) != (1, platform, target, compiler):
+    if info["format"] != ("dev-v1" if dev else 1):
+        expected = "a Linux --dev export for hot reload" if dev else "a production export without --dev"
+        raise ValueError(f"Incompatible engine in {root}: use {expected} or an engine checkout")
+    if (info["platform"], info["target"], info["compiler"]) != (platform, target, compiler):
         raise ValueError(f"Incompatible engine in {root}: expected {platform} {target} and matching rustc +stable")
     names = info["engine"], info["std"]
     if not (re.fullmatch(r"libriteui-[0-9a-f]{32}\.so", names[0])
@@ -34,7 +37,7 @@ def validate(root, platform, target, compiler):
     return tuple(root / "lib" / name for name in names)
 
 
-def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy"):
+def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy", dev=False):
     source = Path(override or os.getenv("RITEUI_ENGINE_DIR") or ROOT.parent / "riteui-engine").resolve()
     if (source / "shared.json").is_file():
         root = source
@@ -46,12 +49,17 @@ def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="
             raise ValueError("Use --engine with a shared SDK export or updated riteui-engine checkout")
         cmd = [sys.executable, tool, "--platform", platform, "--target", target,
                "--target-dir", cache, "--objcopy", objcopy]
+        if dev:
+            cmd.append("--dev")
         cmd.extend("--config=" + value for value in configs)
         cmd.extend("--link=" + value for value in links)
         root = Path(subprocess.check_output(cmd, text=True).strip())
     compiler = subprocess.check_output(["rustc", "+stable", "-vV"], text=True)
-    libs = validate(root, platform, target, compiler)
-    print(f"rite: shared SDK {root}\nrite: platform libraries {root / 'lib'}", flush=True)
+    libs = validate(root, platform, target, compiler, dev=dev)
+    if dev:
+        print(f"rite: shared dev SDK {root}", file=sys.stderr)
+    else:
+        print(f"rite: shared SDK {root}\nrite: platform libraries {root / 'lib'}", flush=True)
     return root, libs
 
 
@@ -78,15 +86,28 @@ def check_binary(binary, mode, libs):
     return needed
 
 
+def bundle_runtime(package, libs):
+    folder = package / "lib"
+    folder.mkdir()
+    for lib in libs:
+        shutil.copy2(lib, folder)
+    return folder
+
+
+def linux_target():
+    target = subprocess.check_output(["rustc", "+stable", "-vV"], text=True).split("host: ")[1].splitlines()[0]
+    if not target.endswith("-linux-gnu"):
+        raise ValueError("Linux packages require a native glibc Linux host")
+    return target
+
+
 def build_linux(app, mode, override, target_dir, features):
     app = app.resolve()
     manifest = app / "Cargo.toml"
     name = tomllib.loads(manifest.read_text())["package"]["name"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
         raise ValueError("Invalid application name")
-    target = subprocess.check_output(["rustc", "+stable", "-vV"], text=True).split("host: ")[1].splitlines()[0]
-    if not target.endswith("-linux-gnu"):
-        raise ValueError("Linux packages require a native glibc Linux host")
+    target = linux_target()
     cache = (target_dir or ROOT / "target/linux").resolve()
     env = os.environ.copy()
     env.pop("RITEUI_SHARED_SDK", None)
@@ -113,9 +134,7 @@ def build_linux(app, mode, override, target_dir, features):
         (package / "bin").mkdir(parents=True)
         shutil.copy2(binary, package / "bin")
         if mode == "shared":
-            (package / "lib").mkdir()
-            for lib in libs:
-                shutil.copy2(lib, package / "lib")
+            bundle_runtime(package, libs)
         if (app / "assets").is_dir():
             shutil.copytree(app / "assets", package / "bin/assets")
         if dest.exists():
