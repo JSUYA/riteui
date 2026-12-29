@@ -63,8 +63,15 @@ python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --
 `unpacked_with_platform`은 리소스·매니페스트 등 압축 해제한 파일까지 포함한다. 실제 파일시스템 할당량과 다를 수 있다.
 앱별 `tpk`는 다운로드 파일 크기다. 실행 중 PSS는 별도로 측정한다.
 
-Tizen 공유 엔진 빌드 시 대상 rootstrap에 `libturbojpeg.so.0`이 있으면 OS의 JPEG 디코더를 연결한다.
-이 경우 배포 기기에도 같은 SONAME이 필요하다. 해당 파일이 없는 이미지에는 그 이미지에 맞는 rootstrap으로 다시 빌드한다.
+Tizen 11 x86_64에서 Homi·UI Gallery·Open Cinema를 측정했다. 배포용 엔진은 27.92 MiB,
+Rust 표준 라이브러리를 포함하면 29.04 MiB다. 세 실행 파일과 런타임의 합은 플랫폼 공용 방식에서
+35.44 MiB, 각 앱에 동봉하면 93.53 MiB였다. 앱 리소스와 압축률은 이 계산에서 제외했다.
+
+Tizen 공유 엔진은 대상 rootstrap이 제공하는 `libturbojpeg.so.0`을 JPEG 축소에 사용한다.
+x86_64에서는 `libz.so`와 `libz.so.1`이 함께 있으면 PNG·SVG 처리에 OS의 zlib를 사용하고,
+링커와 로더가 지원하면 RELR로 재배치 정보를 압축한다. 미리 빌드한 엔진을 사용할 때도 CLI가
+필요한 라이브러리와 `GLIBC_ABI_DT_RELR` 지원을 대상 rootstrap에서 확인한다.
+검사가 실패하면 배포 이미지에 맞는 rootstrap으로 엔진을 다시 빌드한다.
 [단계별 측정과 검증 기록](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md)을 참고한다.
 
 ## Linux에서 핫 리로드

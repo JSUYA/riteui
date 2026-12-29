@@ -63,8 +63,15 @@ python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --
 or one pair per app for `shared`. `unpacked_with_platform` also includes resources, manifests and other extracted files.
 Filesystem allocation can differ. The per-app `tpk` is the download size. Measure process PSS separately.
 
-A Tizen shared engine links the OS JPEG decoder when the target rootstrap supplies `libturbojpeg.so.0`.
-That SONAME must then be present on the device. For images without it, rebuild against the matching rootstrap.
+On Tizen 11 x86_64 the engine measured 27.92 MiB, or 29.04 MiB with the Rust standard library.
+The Homi, UI Gallery and Open Cinema executables plus the runtime occupied 35.44 MiB with a platform
+copy and 93.53 MiB with bundled copies. These figures exclude app resources and package compression.
+
+The shared engine uses the OS JPEG decoder when the rootstrap supplies `libturbojpeg.so.0`.
+On x86_64, the exporter also uses system zlib for PNG and SVG when both `libz.so` and `libz.so.1`
+are present and packs relative relocations when the target linker and loader support RELR.
+The CLI checks the target rootstrap for the required libraries and `GLIBC_ABI_DT_RELR` support
+even with a prebuilt export. If the check fails, rebuild against a rootstrap matching the device.
 See the [Tizen measurements and validation log (Korean)](https://github.com/JSUYA/riteui-engine/blob/main/docs/shared-engine-size.ko.md).
 
 ## Hot reload on Linux
