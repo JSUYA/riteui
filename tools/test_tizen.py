@@ -71,7 +71,8 @@ class PackagingTests(unittest.TestCase):
             app = Path(directory)
             (app / "src").mkdir()
             (app / "Cargo.toml").write_text(
-                '[package]\nname="demo"\nversion="1.0.0"\n[dependencies]\nriteui = { path = "../app" }\n')
+                '[package]\nname="demo"\nversion="1.0.0"\n[dependencies]\nriteui = { path = "../app" }\n'
+                'riteui-ink = { path = "../widget-sets" }\n')
             (app / "assets").mkdir()
             (app / "assets/example.txt").write_text("resource")
             scaffold(app, arch="x86_64")
@@ -95,6 +96,10 @@ class PackagingTests(unittest.TestCase):
                     paths[mode] = path
                     self.assertEqual("-Cprefer-dynamic" in run.call_args.args[0], mode != "static")
                     self.assertEqual("RITEUI_SHARED_SDK" in run.call_args.kwargs["env"], mode != "static")
+                    if mode != "static":
+                        cmd = run.call_args.args[0]
+                        self.assertEqual(Path(cmd[cmd.index("--manifest-path") + 1]), app / "Cargo.toml")
+                        self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles")
                 self.assertEqual(loader.call_count, 2)
             self.assertEqual(len(set(paths.values())), 3)
             for mode, path in paths.items():

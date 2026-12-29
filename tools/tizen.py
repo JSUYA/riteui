@@ -233,6 +233,32 @@ def find_gcc(sdk: Path, triple: str) -> Path:
     raise ValueError(f"No Tizen GCC cross-compiler found for {triple} under {sdk / 'tools'}")
 
 
+def static_manifest(app_dir: Path, build_root: Path, engine_app: Path) -> Path:
+    """Only source builds need to replace the SDK bindings with the engine crate."""
+    stage = build_root / "stage"
+    stage.mkdir(parents=True, exist_ok=True)
+    for item in ("src", "assets"):
+        src_item = app_dir / item
+        dst_item = stage / item
+        if dst_item.is_symlink() or dst_item.exists():
+            if dst_item.is_symlink():
+                dst_item.unlink()
+            else:
+                shutil.rmtree(dst_item)
+        if src_item.exists():
+            dst_item.symlink_to(src_item)
+
+    toml_text = (app_dir / "Cargo.toml").read_text(encoding="utf-8")
+    toml_text = re.sub(r'riteui\s*=\s*\{\s*path\s*=\s*"[^"]+"', f'riteui = {{ path = {json.dumps(str(engine_app))}', toml_text)
+    manifest = stage / "Cargo.toml"
+    manifest.write_text(toml_text, encoding="utf-8")
+    stage_lock = stage / "Cargo.lock"
+    engine_lock = engine_app.parent / "Cargo.lock"
+    if not stage_lock.exists() and engine_lock.is_file():
+        shutil.copyfile(engine_lock, stage_lock)
+    return manifest
+
+
 def build_tpk(
     app_dir: Path,
     *,
@@ -265,40 +291,14 @@ def build_tpk(
 
     sdk = find_tizen_sdk(sdk_override)
     rootstrap = find_rootstrap(sdk, api_ver, device_kind)
-    engine_app = find_engine_app(engine_override) if link_mode == "static" else SDK_ROOT / "app"
     gcc = find_gcc(sdk, gcc_triple)
 
     build_root = tizen_dir / "build"
-    stage = build_root / ("stage" if link_mode == "static" else "shared-stage")
-    stage.mkdir(parents=True, exist_ok=True)
-    for item in ("src", "assets"):
-        src_item = app_dir / item
-        dst_item = stage / item
-        if dst_item.is_symlink() or dst_item.exists():
-            if dst_item.is_symlink():
-                dst_item.unlink()
-            else:
-                shutil.rmtree(dst_item)
-        if src_item.exists():
-            dst_item.symlink_to(src_item)
-
-    toml_text = (app_dir / "Cargo.toml").read_text(encoding="utf-8")
-    toml_text = re.sub(r'riteui\s*=\s*\{\s*path\s*=\s*"[^"]+"', f'riteui = {{ path = {json.dumps(str(engine_app))}', toml_text)
-    if "gles =" not in toml_text:
-        if "[features]" in toml_text:
-            toml_text = toml_text.replace("[features]", '[features]\ngles = ["riteui/gles"]', 1)
-        else:
-            toml_text += '\n[features]\ngles = ["riteui/gles"]\n'
-    (stage / "Cargo.toml").write_text(toml_text, encoding="utf-8")
-
-    stage_lock = stage / "Cargo.lock"
-    engine_lock = engine_app.parent / "Cargo.lock"
-    if link_mode != "static":
-        # Staged shared builds consume the application's normal SDK bindings and lock.
-        if (app_dir / "Cargo.lock").is_file():
-            shutil.copyfile(app_dir / "Cargo.lock", stage_lock)
-    elif not stage_lock.exists() and engine_lock.is_file():
-        shutil.copyfile(engine_lock, stage_lock)
+    build_root.mkdir(parents=True, exist_ok=True)
+    # Keep relative Cargo dependencies (including widget sets) anchored at the app.
+    manifest = app_dir / "Cargo.toml"
+    if link_mode == "static":
+        manifest = static_manifest(app_dir, build_root, find_engine_app(engine_override))
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
     # Cross-link only the final ELFs. Build scripts can share the emulator target triple.
@@ -325,10 +325,12 @@ def build_tpk(
                                    links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
         check_engine_loader(libs[0], rootstrap, libdir)
         env["RITEUI_SHARED_SDK"] = str(root)
-    features = "gles" if not extra_features else f"gles,{extra_features}"
+    declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
+    gles = "gles" if "gles" in declared else "riteui/gles"
+    features = f"{gles},{extra_features}" if extra_features else gles
     cmd = [
         "cargo", "+stable", "rustc", "--bin", exec_name,
-        "--manifest-path", str(stage / "Cargo.toml"),
+        "--manifest-path", str(manifest),
         "--release",
         "--target", rust_target,
         "--target-dir", str(cargo_target),
