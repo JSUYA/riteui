@@ -10,6 +10,25 @@
 | 개발과 CI | [`./rite`](../rite) | 프로젝트 생성, API 조회, 저장한 시나리오 실행, JSON 판정 |
 | 대화 중 화면 조작 | `./rite mcp` | 세션 동안 A2UI 화면 상태를 유지합니다. CLI도 같은 MCP 도구로 검사합니다. |
 
+## 위젯 세트 선택
+
+소스 체크아웃에서 `widgetset/*/Cargo.toml`의 메타데이터를 읽습니다. 설치나 네트워크 접근 없이
+아래 명령으로 [로컬 세트](../widgetset/README.ko.md)를 검색할 수 있습니다.
+
+```sh
+./rite widgets list --json
+./rite widgets search InkBadge
+./rite new reader --widget-set ink
+./rite build -d linux reader --features agent --engine ../riteui-engine
+./rite catalog --app target/linux/packages/shared/reader/bin/reader --json
+```
+
+기존 앱은 `./rite widgets add ink --app my-app --components button,badge --agent`로
+선택한 기능만 의존성에 추가합니다. `--components`는 `list`의 기능 키를 받습니다.
+생략하면 해당 패키지의 기본 기능을 사용합니다. `base`는 항상 포함됩니다.
+소스 코드는 직접 [세트 등록 예제](../widgetset/README.ko.md#기존-앱에-포함)에 따라 연결합니다.
+기존 앱이 `riteui/full`을 활성화한 경우 공유 엔진에는 전체 기능이 유지됩니다.
+
 ## 앱의 에이전트 카탈로그 조회
 
 `./rite api guide`와 `./rite api schema`는 설치된 SDK의 기본 명세를 보여 줍니다.

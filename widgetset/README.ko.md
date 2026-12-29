@@ -11,6 +11,8 @@
 앱과 같은 `riteui/app`을 사용합니다. 이 브랜치의 공유 엔진이 필요합니다. 고정 배포본 r4와
 정적 빌드는 지원하지 않습니다. [비교 앱](../samples/widget-sets/README.ko.md)에서 두 화면을 확인할 수 있습니다.
 
+[`./rite widgets list`와 `./rite new reader --widget-set ink`](../docs/rite-cli.ko.md#위젯-세트-선택)로 시작하세요.
+
 ## 기존 앱에 포함
 
 SDK 내부 `samples/my-app`을 기준으로 한 예입니다. 경로는 앱의 Cargo.toml 기준으로 조정합니다.
@@ -26,6 +28,8 @@ Rust 화면에서는 `App::new(Home).widget_set(riteui_ink::widget_set())`을 �
 같은 세트로 카탈로그와 앱을 구성합니다.
 
 ```rust
+use riteui::{agent::AgentUi, prelude::*};
+
 let set = riteui_ink::widget_set();
 let ui = AgentUi::with_catalog(set.catalog(), |_| ());
 let app = App::new(ui.surface("main")).widget_set(set);

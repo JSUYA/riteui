@@ -10,6 +10,25 @@ Developers and agents can run the same checks against the same screen.
 | Develop and test in CI | [`./rite`](../rite) | Create projects, look up APIs, replay scenarios, and return JSON results. |
 | Interact with a running screen | `./rite mcp` | Keep A2UI state across requests in a session. The CLI uses the same MCP tools. |
 
+## Select a widget set
+
+In a source checkout, search [local sets](../widgetset/) offline. Discovery reads
+`widgetset/*/Cargo.toml` without building or installing anything.
+
+```sh
+./rite widgets list --json
+./rite widgets search InkBadge
+./rite new reader --widget-set ink
+./rite build -d linux reader --features agent --engine ../riteui-engine
+./rite catalog --app target/linux/packages/shared/reader/bin/reader --json
+```
+
+For an existing app, `./rite widgets add ink --app my-app --components button,badge --agent`
+adds the local dependency. Pass feature keys from `list` or omit `--components` for the
+crate defaults. The `base` group is always included. The command leaves source code
+untouched. [Apply the set](../widgetset/#use-in-an-existing-app) in your app.
+An existing dependency enabling `riteui/full` retains the complete shared engine.
+
 ## Query an app's agent catalog
 
 `./rite api guide` and `./rite api schema` describe the installed SDK. For a trusted app built

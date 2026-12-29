@@ -11,6 +11,8 @@ These independent Cargo projects both use the app's `riteui/app` bindings. Each 
 `publish = false`. Use the shared engine on this branch. The pinned r4 release and
 static builds are unsupported. The [comparison app](../samples/widget-sets/) demonstrates both sets.
 
+Start with [`./rite widgets list` and `./rite new reader --widget-set ink`](../docs/rite-cli.md#select-a-widget-set).
+
 ## Use in an existing app
 
 For an app in `samples/my-app`, use the following paths relative to the app's Cargo.toml.
@@ -25,6 +27,8 @@ Use `App::new(Home).widget_set(riteui_ink::widget_set())` for Rust screens. Omit
 both dependencies for a Rust-only app. Agent screens use the same set for the catalog and the app.
 
 ```rust
+use riteui::{agent::AgentUi, prelude::*};
+
 let set = riteui_ink::widget_set();
 let ui = AgentUi::with_catalog(set.catalog(), |_| ());
 let app = App::new(ui.surface("main")).widget_set(set);

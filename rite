@@ -91,7 +91,7 @@ def link(directory):
             path.symlink_to(os.path.relpath(source, path.parent))
 
 
-def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64"):
+def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64", widget_set=None):
     if device and device != "tizen":
         raise ValueError(f"unsupported device template {device!r}, expected 'tizen'")
     if device == "tizen":
@@ -100,6 +100,8 @@ def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64
         validate_api(api_version)
     existing_app = (directory / "Cargo.toml").is_file()
     if existing_app:
+        if widget_set:
+            raise ValueError("Use rite widgets add to add a dependency to an existing app")
         if device != "tizen":
             raise ValueError(f"{directory} already exists; pass -d tizen to add a Tizen template")
         tizen_dir = scaffold(directory.resolve(), profile=profile, api_version=api_version, arch=arch)
@@ -111,6 +113,16 @@ def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64
         raise ValueError(f"Cargo reserves {directory.name!r} for build output, choose another app name")
     directory.mkdir(parents=True)
     directory = directory.resolve()
+    sdk = json.dumps(os.path.relpath(APP, directory), ensure_ascii=False)
+    dependencies = f"riteui = {{ path = {sdk} }}"
+    agent = ["riteui/agent"]
+    counter = (APP / "examples/counter.rs").read_text()
+    if widget_set:
+        path = json.dumps(os.path.relpath(ROOT / widget_set["path"], directory), ensure_ascii=False)
+        dependencies = (f'riteui = {{ path = {sdk}, default-features = false }}\n'
+                        f'widgets = {{ package = "{widget_set["package"]}", path = {path} }}')
+        agent.append("widgets/agent")
+        counter = counter.split("fn main()", 1)[0] + (ROOT / "tools/widgetset_main.rs").read_text()
     shutil.copyfile(ROOT / "rust-toolchain.toml", directory / "rust-toolchain.toml")
     (directory / "Cargo.toml").write_text(f"""[package]
 name = "{directory.name}"
@@ -125,13 +137,13 @@ strip = "symbols"
 package."*".strip = "none"
 
 [features]
-agent = ["riteui/agent"]
+agent = {json.dumps(agent)}
 
 [dependencies]
-riteui = {{ path = {json.dumps(os.path.relpath(APP, directory), ensure_ascii=False)} }}
+{dependencies}
 """)
     (directory / "src").mkdir()
-    shutil.copyfile(APP / "examples/counter.rs", directory / "src/main.rs")
+    (directory / "src/main.rs").write_text(counter)
     (directory / "assets").mkdir()
     shutil.copyfile(APP / "assets/icon.png", directory / "assets/icon.png")
     (directory / "steps.json").write_text("""{
@@ -148,9 +160,11 @@ riteui = {{ path = {json.dumps(os.path.relpath(APP, directory), ensure_ascii=Fal
         scaffold(directory, profile=profile, api_version=api_version, arch=arch)
         print(f"Created {directory} with Tizen template ({directory / 'tizen'}). "
               "Run ./rite dev for desktop or ./rite build -d tizen to package a TPK.")
-    else:
+    elif not widget_set:
         print(f"Created {directory}. From there run ./rite dev to open the app "
               "or ./rite check --steps steps.json to test without a window.")
+    if widget_set:
+        print(f"Created {directory} with {widget_set['name']}. From there run ./rite build -d linux --features agent")
 
 
 def validate_size(size, rendered):
@@ -532,6 +546,20 @@ def main():
         new_cmd.add_argument("--profile", default="tizen", help="Tizen profile name (default: tizen)")
         new_cmd.add_argument("--api", default="11.0", help="Tizen API version (default: 11.0)")
         new_cmd.add_argument("--arch", default="arm64", help="default Tizen arch (arm64, arm, x86_64)")
+        if MANAGED:
+            new_cmd.add_argument("--widget-set", help="use a local widget set with the shared engine")
+            widgets = commands.add_parser("widgets", help="discover local widget sets and add Cargo dependencies")
+            actions = widgets.add_subparsers(dest="action", required=True)
+            for action in ("list", "search"):
+                sub = actions.add_parser(action)
+                if action == "search":
+                    sub.add_argument("query")
+                sub.add_argument("--json", action="store_true")
+            add = actions.add_parser("add")
+            add.add_argument("name")
+            add.add_argument("--app", type=Path, default=Path("."))
+            add.add_argument("--components", help="comma-separated feature names from rite widgets list")
+            add.add_argument("--agent", action="store_true", help="include Agent Catalog support")
         for act, desc in [("build", "build a Linux or Tizen package"),
                           ("run", "build, install and launch on a target device (use -d tizen)")]:
             p = commands.add_parser(act, help=desc)
@@ -656,8 +684,17 @@ def main():
         sys.path.insert(0, str(ROOT / "tools"))
         from engine import clean_cache
         print("Removed archives:", clean_cache())
+    elif args.command == "widgets":
+        sys.path.insert(0, str(ROOT / "tools"))
+        from widgets import command as widgets_command
+        widgets_command(args)
     elif args.command == "new":
-        if MANAGED and not (args.directory / "Cargo.toml").is_file():
+        widget_set = None
+        if getattr(args, "widget_set", None) is not None:
+            sys.path.insert(0, str(ROOT / "tools"))
+            from widgets import lookup
+            widget_set = lookup(args.widget_set)
+        elif MANAGED and not (args.directory / "Cargo.toml").is_file():
             setup(quick=True)
         new(
             args.directory.absolute(),
@@ -665,6 +702,7 @@ def main():
             profile=args.profile,
             api_version=args.api,
             arch=args.arch,
+            widget_set=widget_set,
         )
     elif args.command in ("build", "run"):
         sys.path.insert(0, str(ROOT / "tools"))

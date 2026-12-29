@@ -6,6 +6,7 @@ if [ "$1" != runtime ]; then
     python3 tools/package.py --check
     python3 tools/test_engine.py
     python3 tools/test_shared.py
+    python3 tools/test_widgets.py
     python3 -m unittest discover -s tools -p test_tizen.py
     python3 tools/test_release.py
     python3 tools/test_archives.py Archives.test_unlisted_files_and_mismatched_catalogs_are_rejected
