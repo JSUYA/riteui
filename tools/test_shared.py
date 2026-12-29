@@ -5,7 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
+from check_shared_apps import measure_tpks
 import shared
 
 
@@ -41,6 +43,27 @@ class SharedSDK(unittest.TestCase):
         self.libs[0].write_bytes(b"bad")
         with self.assertRaisesRegex(ValueError, "checksum"):
             shared.validate(self.root, "tizen", "x86_64", "test")
+
+    @patch("check_shared_apps.check_binary")
+    def test_count_runtime_once_per_platform_and_once_per_bundled_app(self, check):
+        size = sum(lib.stat().st_size for lib in self.libs)
+        for mode, copies in [("platform", 1), ("shared", 2)]:
+            for name in ("first", "second"):
+                with ZipFile(self.root / f"{name}.tpk", "w") as archive:
+                    archive.writestr(f"bin/{name}", b"ELF")
+                    archive.writestr("res/data", b"asset")
+                    if mode == "shared":
+                        for lib in self.libs:
+                            archive.write(lib, "lib/" + lib.name)
+            report = measure_tpks(self.root, mode, self.libs)
+            self.assertEqual(report["executables_and_runtime"], 6 + copies * size)
+            self.assertEqual(report["unpacked_with_platform"], 16 + copies * size)
+        self.assertEqual(check.call_count, 4)
+        with self.assertRaisesRegex(ValueError, "Unexpected runtime"):
+            measure_tpks(self.root, "platform", self.libs)
+        self.libs[0].write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "Wrong bundled"):
+            measure_tpks(self.root, "shared", self.libs)
 
     def test_reload_and_production_exports_cannot_be_interchanged(self):
         path = self.root / "shared.json"
