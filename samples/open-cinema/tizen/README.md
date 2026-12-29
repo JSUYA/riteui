@@ -20,8 +20,8 @@ Common target overrides:
 
 ```sh
 ./rite build -d tizen --arch arm64 --api 11.0 --sign platform
-./rite build -d tizen --arch arm --api 10.0 --profile common
-./rite build -d tizen --arch x86_64 --api 10.0
+./rite build -d tizen --arch arm --api 11.0 --profile common
+./rite build -d tizen --arch x86_64 --api 11.0
 ./rite run -d tizen -s <device-serial>
 ```
 

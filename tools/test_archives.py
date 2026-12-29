@@ -67,7 +67,8 @@ class Archives(unittest.TestCase):
                         run("./rite", "screenshot", "--messages", "-", "--output", "hello.png", input=msg)
                         self.assertTrue((dest / "hello.png").is_file())
                     else:
-                        run("./rite", "new", "demo")
+                        run("./rite", "new", "demo", "-d", "tizen")
+                        self.assertIn('api-version="11.0"', (dest / "demo/tizen/tizen-manifest.xml").read_text())
                         dest = dest / "demo"
                         run("./rite", "check", "--steps", "steps.json", "--json")
 

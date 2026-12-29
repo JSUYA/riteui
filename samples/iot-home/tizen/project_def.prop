@@ -2,5 +2,5 @@
 APPNAME = iot-home
 PACKAGE = org.riteui.iothome
 PROFILE = tizen
-API_VERSION = 10.0
+API_VERSION = 11.0
 ARCH = arm64

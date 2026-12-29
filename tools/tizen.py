@@ -59,6 +59,11 @@ def read_props(path: Path) -> dict[str, str]:
     return props
 
 
+def validate_api(api: str) -> None:
+    if not re.fullmatch(r"[0-9]+\.[0-9]+", api) or int(api.split(".")[0]) < 11:
+        raise ValueError(f"Tizen Core Wayland requires Tizen API 11.0 or newer, got {api!r}")
+
+
 def scaffold(
     app_dir: Path,
     *,
@@ -71,6 +76,7 @@ def scaffold(
 ) -> Path:
     """Create `<app_dir>/tizen/` template following the flutter-tizen layout."""
     app_dir = app_dir.resolve()
+    validate_api(api_version)
     app_name, version = read_cargo_package(app_dir)
     pkg_id = package_id or f"org.riteui.{sanitize_pkg_segment(app_name)}"
     app_label = label or app_name.replace("-", " ").replace("_", " ").title()
@@ -193,12 +199,12 @@ def parse_manifest(manifest_path: Path) -> tuple[str, str, str]:
 
 
 def find_rootstrap(sdk: Path, api: str, device_kind: str) -> Path:
-    versions = [api] + [v for v in ("11.0", "10.0", "9.0", "8.0") if v != api]
-    for ver in versions:
-        cand = sdk / f"platforms/tizen-{ver}/tizen/rootstraps/tizen-{ver}-{device_kind}.core"
-        if cand.is_dir():
-            return cand
-    raise ValueError(f"No Tizen {device_kind} rootstrap found under {sdk / 'platforms'}")
+    validate_api(api)
+    root = sdk / f"platforms/tizen-{api}/tizen/rootstraps/tizen-{api}-{device_kind}.core"
+    lib = root / "usr" / ("lib" if device_kind == "device" else "lib64")
+    if not all((lib / name).is_file() for name in ("libtizen-core.so.0", "libtizen-core-wl.so.0")):
+        raise ValueError(f"Tizen {api} {device_kind} rootstrap with Tizen Core Wayland required at {root}")
+    return root
 
 
 def find_gcc(sdk: Path, triple: str) -> Path:
@@ -239,8 +245,8 @@ def build_tpk(
     api_ver = api or props.get("API_VERSION") or manifest_api
 
     sdk = find_tizen_sdk(sdk_override)
-    engine_app = find_engine_app(engine_override)
     rootstrap = find_rootstrap(sdk, api_ver, device_kind)
+    engine_app = find_engine_app(engine_override)
     gcc = find_gcc(sdk, gcc_triple)
 
     build_root = tizen_dir / "build"
@@ -272,41 +278,42 @@ def build_tpk(
         shutil.copyfile(engine_lock, stage_lock)
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
-    flags = [
-        "--cfg=tizen",
+    # Only link the app with the SDK. Build scripts can share the emulator target triple.
+    link = [
+        f"-Clinker={gcc}",
         f"-Clink-arg=--sysroot={rootstrap}",
         f"-Clink-arg=-Wl,--dynamic-linker,/{libdir}/{loader}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/usr/{libdir}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/{libdir}",
     ]
-    cflags_key = f"CFLAGS_{rust_target.replace('-', '_')}"
+    cc_target = rust_target.replace("-", "_")
     cflags = shlex.quote(f"--sysroot={rootstrap}")
     features = "gles" if not extra_features else f"gles,{extra_features}"
     cmd = [
-        "cargo", "+stable", "build",
+        "cargo", "+stable", "rustc", "--bin", exec_name,
         "--manifest-path", str(stage / "Cargo.toml"),
         "--release",
         "--target", rust_target,
         "--target-dir", str(cargo_target),
         "--features", features,
-        "--config", f"target.{rust_target}.linker={json.dumps(str(gcc))}",
-        "--config", f"target.{rust_target}.rustflags={json.dumps(flags)}",
-        "--config", f"env.{cflags_key}={json.dumps(cflags)}",
+        "--config", f'target.{rust_target}.rustflags=["--cfg=tizen"]',
+        "--config", f"env.CC_{cc_target}={json.dumps(str(gcc))}",
+        "--config", f"env.CFLAGS_{cc_target}={json.dumps(cflags)}",
         "--config", 'env.CC_SHELL_ESCAPED_FLAGS="1"',
+        "--", *link,
     ]
-    print(f"rite(tizen): building {exec_name} for {rust_target} (Tizen {api_ver}, native non-SDL)...", flush=True)
+    print(f"rite(tizen): building {exec_name} for {rust_target} (Tizen {api_ver}, Tizen Core Wayland)...", flush=True)
     subprocess.run(cmd, check=True)
 
     binary = cargo_target / rust_target / "release" / exec_name
     if not binary.is_file():
         raise FileNotFoundError(f"Expected built binary at {binary}")
 
-    # Verify zero libSDL2 dependency in the produced Tizen ELF binary.
     readelf = shutil.which("readelf")
     if readelf:
         dyn = subprocess.check_output([readelf, "-d", str(binary)], text=True)
-        if "libSDL2" in dyn:
-            raise RuntimeError(f"Built Tizen binary unexpectedly links libSDL2: {binary}")
+        if re.search(r"NEEDED.*\[lib(?:SDL2|ecore)", dyn):
+            raise RuntimeError(f"Unexpected legacy window backend dependency in {binary}")
 
     unsigned = build_root / f"{pkg_id}-{arch_key}-unsigned.tpk"
     signed = build_root / f"{pkg_id}-{arch_key}.tpk"
@@ -315,8 +322,11 @@ def build_tpk(
             p.unlink()
 
     manifest_text = manifest_path.read_text(encoding="utf-8")
-    if api:
-        manifest_text = re.sub(r'api-version="[^"]*"', f'api-version="{api_ver}"', manifest_text, count=1)
+    if api_ver != manifest_api:
+        manifest_text, count = re.subn(r"""api-version\s*=\s*["'][^"']*["']""",
+                                       f'api-version="{api_ver}"', manifest_text, count=1)
+        if not count:
+            raise ValueError(f"Missing api-version in {manifest_path}")
     if profile:
         manifest_text = re.sub(r'<profile\s+name="[^"]*"\s*/>', f'<profile name="{profile}" />', manifest_text, count=1)
 

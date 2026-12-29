@@ -40,7 +40,7 @@ Tizen packaging files live in [`tizen/`](tizen/):
 
 Prerequisites on Linux x86-64:
 
-- Tizen SDK (set `TIZEN_SDK` if not installed under `~/tizen-studio` or `~/.tizen-extension-platform/server/sdktools/data`) and an active certificate signing profile
+- Tizen 11+ SDK with a matching Tizen Core Wayland rootstrap (set `TIZEN_SDK` if not installed under `~/tizen-studio` or `~/.tizen-extension-platform/server/sdktools/data`) and an active certificate signing profile
 - Rust cross-compilation target for your device (`rustup target add aarch64-unknown-linux-gnu` for 64-bit ARM, `armv7-unknown-linux-gnueabi` for 32-bit ARM, or `x86_64-unknown-linux-gnu` for the emulator)
 - RiteUI engine source checkout next to this repository (or set `RITEUI_ENGINE_DIR`)
 
@@ -55,8 +55,8 @@ Run from `samples/iot-home`:
 
 # Target specific architectures, API versions, profiles, or devices
 ./rite build -d tizen --arch arm64 --api 11.0 --sign platform
-./rite build -d tizen --arch arm --api 10.0 --profile common
-./rite build -d tizen --arch x86_64 --api 10.0
+./rite build -d tizen --arch arm --api 11.0 --profile common
+./rite build -d tizen --arch x86_64 --api 11.0
 ./rite run -d tizen -s <device-serial>
 ```
 
@@ -67,7 +67,7 @@ sdb install tizen/build/org.riteui.iothome-arm64.tpk
 sdb shell app_launcher -s org.riteui.iothome
 ```
 
-Tizen builds use the native non-SDL backend (`libtizen-core-wl` on Tizen 11+, `libecore_wl2` on Tizen 10, direct EGL/GLES2) and register `XF86Back` / `Escape` so the system taskbar Back button pops `NavigationStack` pages or exits cleanly from the home screen.
+Tizen builds use Tizen Core Wayland (`libtizen-core-wl`) and EGL/OpenGL ES 3 on Tizen 11+ and register `XF86Back` / `Escape` so the system taskbar Back button pops `NavigationStack` pages or exits cleanly from the home screen.
 
 ## Try it
 

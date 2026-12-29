@@ -94,12 +94,14 @@ def link(directory):
 def new(directory, device=None, profile="tizen", api_version="11.0", arch="arm64"):
     if device and device != "tizen":
         raise ValueError(f"unsupported device template {device!r}, expected 'tizen'")
+    if device == "tizen":
+        sys.path.insert(0, str(ROOT / "tools"))
+        from tizen import scaffold, validate_api
+        validate_api(api_version)
     existing_app = (directory / "Cargo.toml").is_file()
     if existing_app:
         if device != "tizen":
             raise ValueError(f"{directory} already exists; pass -d tizen to add a Tizen template")
-        sys.path.insert(0, str(ROOT / "tools"))
-        from tizen import scaffold
         tizen_dir = scaffold(directory.resolve(), profile=profile, api_version=api_version, arch=arch)
         print(f"Added Tizen template at {tizen_dir}. Build with ./rite build -d tizen.")
         return
@@ -143,8 +145,6 @@ riteui = {{ path = {json.dumps(os.path.relpath(APP, directory), ensure_ascii=Fal
     (directory / ".gitignore").write_text("/target/\n")
     link(directory)
     if device == "tizen":
-        sys.path.insert(0, str(ROOT / "tools"))
-        from tizen import scaffold
         scaffold(directory, profile=profile, api_version=api_version, arch=arch)
         print(f"Created {directory} with Tizen template ({directory / 'tizen'}). "
               "Run ./rite dev for desktop or ./rite build -d tizen to package a TPK.")

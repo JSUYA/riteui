@@ -2,5 +2,5 @@
 APPNAME = ui_gallery
 PACKAGE = org.riteui.gallery
 PROFILE = tizen
-API_VERSION = 10.0
+API_VERSION = 11.0
 ARCH = arm64

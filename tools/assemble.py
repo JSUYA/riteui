@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMON = ("rite", "LICENSE", ".agents/skills/riteui/SKILL.md",
           ".agents/skills/riteui/agents/openai.yaml", ".claude/skills/riteui")
 API = ("agent-catalog.json", "agent-guide.md", "llms.txt")
-RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tools/package.py",
+RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tools/package.py", "tools/tizen.py",
         "app/Cargo.toml", "app/build.rs", "app/assets/icon.png",
         "app/examples/counter.rs", "app/examples/agent.rs", "app/examples/surface.rs", "brand/icons/round-512.png")
 KINDS = ("ai", "rust")

@@ -38,7 +38,7 @@ Tizen 패키징에 필요한 파일은 [`tizen/`](tizen/) 아래에 있습니다
 
 Linux x86-64 사전 준비:
 
-- Tizen SDK(`~/tizen-studio` 또는 `~/.tizen-extension-platform/server/sdktools/data` 외 경로에 설치한 경우 `TIZEN_SDK` 설정) 및 서명 프로필
+- Tizen Core Wayland 루트스트랩이 포함된 Tizen 11 이상 SDK(`~/tizen-studio` 또는 `~/.tizen-extension-platform/server/sdktools/data` 외 경로에 설치한 경우 `TIZEN_SDK` 설정) 및 서명 프로필
 - 대상 아키텍처용 Rust 타깃(`rustup target add aarch64-unknown-linux-gnu`, 32비트 ARM은 `armv7-unknown-linux-gnueabi`, 에뮬레이터는 `x86_64-unknown-linux-gnu`)
 - 형제 경로의 RiteUI 엔진 소스 체크아웃(또는 `RITEUI_ENGINE_DIR` 설정)
 
@@ -53,8 +53,8 @@ Linux x86-64 사전 준비:
 
 # 아키텍처, API 버전, 프로필, 서명, 기기 시리얼 지정 예시
 ./rite build -d tizen --arch arm64 --api 11.0 --sign platform
-./rite build -d tizen --arch arm --api 10.0 --profile common
-./rite build -d tizen --arch x86_64 --api 10.0
+./rite build -d tizen --arch arm --api 11.0 --profile common
+./rite build -d tizen --arch x86_64 --api 11.0
 ./rite run -d tizen -s <device-serial>
 ```
 
@@ -65,7 +65,7 @@ sdb install tizen/build/org.riteui.opencinema-arm64.tpk
 sdb shell app_launcher -s org.riteui.opencinema
 ```
 
-Tizen 빌드는 `libSDL2`를 사용하지 않는 네이티브 백엔드(Tizen 11+ `libtizen-core-wl`, Tizen 10 `libecore_wl2`, 직접 EGL/GLES2)로 동작하며, 시스템 태스크바 Back(`XF86Back`) 또는 `Escape` 키를 누르면 재생 종료 → 상세 화면 닫기 → 홈 탭 복귀 순으로 이동하고 홈 화면에서 앱을 정상 종료합니다.
+Tizen 11 이상에서 Tizen Core Wayland(`libtizen-core-wl`)와 EGL/OpenGL ES 3을 사용합니다. 시스템 태스크바 Back(`XF86Back`) 또는 `Escape` 키를 누르면 재생 종료 → 상세 화면 닫기 → 홈 탭 복귀 순으로 이동하고 홈 화면에서 앱을 정상 종료합니다.
 
 ## 직접 해 보기
 

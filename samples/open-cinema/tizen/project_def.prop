@@ -2,5 +2,5 @@
 APPNAME = open-cinema
 PACKAGE = org.riteui.opencinema
 PROFILE = tizen
-API_VERSION = 10.0
+API_VERSION = 11.0
 ARCH = arm64
