@@ -2,7 +2,7 @@
 
 [English](README.md) · **한국어**
 
-이 데모는 엔진 r3가 필요합니다. Linux x86_64의 SDK 루트에서 아래 명령을 실행합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상, `ps`, [FFmpeg](../open-cinema/README.ko.md)를 PATH에 준비합니다. Ubuntu 24.04에서는 배포판의 `ffmpeg` 패키지로 검증했습니다. 앱이 이미지와 영상을 읽는 샘플 디렉터리는 빌드 후에도 유지합니다.
+SDK 루트에서 아래 명령을 실행해 지정된 엔진을 설치하고 데모를 빌드합니다. Rust 1.99.0과 SDL2를 설치하고 Python 3.11 이상, `ps`, [FFmpeg](../open-cinema/README.ko.md)를 PATH에 준비합니다. Ubuntu 24.04에서는 배포판의 `ffmpeg` 패키지로 검증했습니다. 앱이 이미지와 영상을 읽는 샘플 디렉터리는 빌드 후에도 유지합니다.
 
 ```sh
 ./rite setup

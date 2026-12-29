@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md)
 
-These demos require engine r3. Run the commands below from the SDK root on Linux x86_64. Install Rust 1.99.0 and SDL2, with Python 3.11+, `ps` and [FFmpeg](../open-cinema/README.md) on PATH. On Ubuntu 24.04 we tested the distribution’s `ffmpeg` package. Keep the sample directories after building so the apps can load images and videos.
+Run the commands below from the SDK root with the pinned engine. Install Rust 1.99.0 and SDL2, with Python 3.11+, `ps` and [FFmpeg](../open-cinema/README.md) on PATH. On Ubuntu 24.04 we tested the distribution’s `ffmpeg` package. Keep the sample directories after building so the apps can load images and videos.
 
 ```sh
 ./rite setup

@@ -42,7 +42,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 설치 전에는 `installed`가 `null`이어도 정상입니다. 설치 후 `Verified` 뒤의 태그와 플랫폼이 `version`의 `pinned`, `target`과 일치하는지 확인합니다.
-Linux x86_64에는 [r3](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r3), Linux ARM64와 Apple Silicon에는 [r2](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r2)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
+Apple Silicon, Linux ARM64, Linux x86_64 모두 [r4](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r4)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
 `doctor` 결과의 최상위 `"ok": true`는 모든 검사를 통과했다는 뜻입니다.
 
 <details>
@@ -199,7 +199,7 @@ RiteUI에서 에이전트는 **화면을 구성하고, 앱이 허용한 동작�
 
 앱 호스트는 호출자 인증과 사용자 승인을 담당하고, 에이전트 클라이언트는 모델과 작업을 선택합니다. 개발용 `--agent`는 신뢰하는 로컬 도구에만 허용하세요.
 
-권한 위임과 회수, 컴포넌트별 권한 검사, `lease`와 `present`에는 [엔진 r3](engine.lock.json)가 필요합니다. Linux x86_64에서 `./rite setup`을 실행한 뒤 앱에서 `App::delegated_agent`로 위임을 활성화합니다. 연결마다 허용된 작업은 `capabilities`와 `tools/list`에서 확인합니다.
+[현재 엔진](engine.lock.json)은 세 플랫폼 모두에서 권한 위임과 회수, 컴포넌트별 권한 검사, `lease`와 `present`를 지원합니다. `./rite setup`을 실행한 뒤 앱에서 `App::delegated_agent`로 위임을 활성화합니다. 연결마다 허용된 작업은 `capabilities`와 `tools/list`에서 확인합니다.
 
 [실행 모드 비교](docs/agent-contracts.ko.md#실행-모드-선택) · [조명 제어 요청과 응답](docs/agent-contracts.ko.md#homi에서-결과까지-확인하기) · [Homi와 오픈 시네마 실행 및 검증](samples/ai-native/README.ko.md)
 

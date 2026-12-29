@@ -43,7 +43,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 Before setup, `installed` can be `null`. Check that `setup` prints `Verified` followed by the `pinned` tag
-and `target` from `version`. Linux x86_64 installs [r3](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r3). Linux ARM64 and Apple Silicon install [r2](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r2). Use `./rite api` to see the API for your host.
+and `target` from `version`. Apple Silicon, Linux ARM64 and Linux x86_64 all install [r4](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r4). Use `./rite api` to see the API for your host.
 The top-level `"ok": true` in the doctor report means all checks passed.
 
 <details>
@@ -200,7 +200,7 @@ RiteUI lets agents **build screens, perform actions the app allows and verify th
 
 The app host handles authentication and user consent. The agent client chooses the model and task. Reserve the developer `--agent` interface for trusted local tools.
 
-Delegation, revocation, component permission checks, `lease` and `present` require [engine r3](engine.lock.json). On Linux x86_64, run `./rite setup` and enable delegation in your app with `App::delegated_agent`. Check `capabilities` and `tools/list` for the actions available to each connection.
+The [pinned engine](engine.lock.json) supports delegation, revocation, component permission checks, `lease` and `present` on all three hosts. Run `./rite setup` and enable delegation in your app with `App::delegated_agent`. Check `capabilities` and `tools/list` for the actions available to each connection.
 
 [Compare agent modes](docs/agent-contracts.md#choosing-a-mode) · [Lamp control requests and results](docs/agent-contracts.md#verify-the-outcome-in-homi) · [Run and verify Homi and Open Cinema](samples/ai-native/README.md)
 

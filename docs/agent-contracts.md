@@ -88,7 +88,7 @@ cargo test --locked -p riteui --features agent --test agent
 
 ## Delegating actions in a running app
 
-On Linux x86_64, install engine r3 with `./rite setup` and look up the interfaces with `./rite api PolicyGate Lease PiP Contract`. Use `App::delegated_agent` in the app to set the caller’s permissions and expiry.
+Install the pinned engine with `./rite setup` and look up the interfaces with `./rite api PolicyGate Lease PiP Contract`. Use `App::delegated_agent` in the app to set the caller’s permissions and expiry.
 
 ### Verify the outcome in Homi
 

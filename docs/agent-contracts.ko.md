@@ -88,7 +88,7 @@ cargo test --locked -p riteui --features agent --test agent
 
 ## 실행 중인 앱에 권한 위임하기
 
-Linux x86_64에서 `./rite setup`으로 엔진 r3를 설치한 뒤 `./rite api PolicyGate Lease PiP Contract`로 API를 조회합니다. 앱에서 `App::delegated_agent`로 호출자의 권한과 만료 조건을 설정합니다.
+`./rite setup`으로 엔진을 설치한 뒤 `./rite api PolicyGate Lease PiP Contract`로 API를 조회합니다. 앱에서 `App::delegated_agent`로 호출자의 권한과 만료 조건을 설정합니다.
 
 ### Homi에서 결과까지 확인하기
 

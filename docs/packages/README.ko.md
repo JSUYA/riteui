@@ -48,7 +48,7 @@ cd my-app
 새 SDK 패키지에서 `session` 클라이언트와 C 헤더·공유 라이브러리를 제외했습니다.
 기존 바이너리가 C 함수에 의존하면 별도 폴더에 [SDK 991e091](https://github.com/riteui/riteui/tree/991e091d6c993707a5155009029b5f3d60a09b64)을 체크아웃하고
 `./rite setup`으로 `engine-v0.1.0-r2`를 설치하세요. r1과 r2 모두 ABI 1을 표시하지만 `riteui_run_surface`는 r2에만 있습니다.
-r2에서 r3으로 업데이트하면 `./rite setup`은 C 파일을 포함한 기존 전체 설치본을 `.engine-backup-*`에 보존합니다.
+r2에서 r3 이상으로 업데이트하면 `./rite setup`은 C 파일을 포함한 기존 전체 설치본을 `.engine-backup-*`에 보존합니다.
 
 새 앱에서는 A2UI 요청을 `./rite mcp`의 표준 입출력으로 보내세요. 화면 캡처에는 `./rite mcp --render`를 사용합니다.
 Rust 앱에 A2UI 화면을 넣을 때는 `AgentUi`와 `App::new(ui.surface("main"))`을 사용하세요. 기존 C 바이너리는 이 경로로 자동 전환되지 않습니다.

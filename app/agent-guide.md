@@ -63,7 +63,7 @@ Row - Children from start to end.
   align?: fill|start|center|end - Vertical position of the children.
 Grid - Children in equal columns, row by row.
   children: [id] or template
-  columns: integer - Number of columns.
+  columns: integer [1..=100] - Number of columns.
   spacing?: number
 ScrollView - Scrolls one tall child. For many similar rows use List.
   child: id
@@ -97,9 +97,11 @@ Button
   text: text
   color?: color - Color of the text.
   font_size?: number
+  on_click: action
 IconButton - Give it an accessible label.
   url: text - Picture of the icon.
   icon_color?: color
+  on_click: action
 TextField - One line of input.
   value: path to text
   placeholder?: text

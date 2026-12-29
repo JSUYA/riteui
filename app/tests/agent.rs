@@ -65,6 +65,17 @@ fn a_rejected_update_preserves_the_surface_and_failed_checks_stop_actions() {
 
 #[cfg(feature = "agent")]
 #[test]
+fn agent_reference_matches_the_installed_engine() {
+    let catalog = riteui::agent::Catalog::standard();
+    assert_eq!(catalog.guide(), include_str!("../agent-guide.md"));
+    assert_eq!(
+        format!("{:#}", catalog.schema()),
+        include_str!("../agent-catalog.json").trim_end()
+    );
+}
+
+#[cfg(feature = "agent")]
+#[test]
 fn ratings_accept_only_whole_stars_in_range() {
     use riteui::agent::{AgentUi, Catalog, Contract, Entry};
 

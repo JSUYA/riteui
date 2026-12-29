@@ -933,7 +933,7 @@ standard()
 ### Entry
 A component in a `Catalog`.
 
-- new(&str, &str, &[Prop], Fn(&Args) -> V) - A component of the application that messages can use like the ones of the toolkit.
+- new(&str, &str, &[Prop], Fn(&Args) -> V) - Low-level escape hatch to register a component with manual `Prop` definitions.
 - of() - A component of the application as its own type describes it: the fields are the properties and the comments explain them.
 - requires(CapabilityGroup) - Additional authority required to declare this component.
 - validate(Fn(&str, &Value) -> Result<(), (&str, &str)>) - Check application-specific constraints on each declared value.
@@ -948,14 +948,19 @@ The properties of one component while it is built.
 ### Prop
 One property of a component.
 
-new(&str, Type, &str); required()
+new(&str, Type, &str); required(); literal_only(); with_constraint(Constraint); range(f64, f64); min(f64); max(f64); min_len(usize); max_len(usize)
+
+### Constraint
+Declarative domain bounds on a property, enforced in validation, JSON Schema and the guide.
+
+empty(); is_empty() -> bool
 
 ### Contract
-Use #[contract(Overlay)] or Entry::requires to declare a restricted capability. The default is UiSelf.
-A component of the application for messages: `#[derive(Contract, PartialEq)] struct ItemCard { item: Item }` and
-`Catalog::standard().with(Entry::of::<ItemCard>())`. Its fields are the properties and their comments the explanation.
+Prefer `#[derive(Contract, PartialEq)]` with `Entry::of::<T>()` over manual `Entry::new`.
+Use `#[contract(Overlay)]` or `Entry::requires` to declare a restricted capability (default `UiSelf`).
+Use field attributes `#[contract(range = 0..=5)]`, `min`, `max`, `min_len`, or `max_len` to expose domain bounds in validation, JSON Schema and the guide.
 A field is a value, an `Option` of one (may be left out), a `Binding` or a `Callback`. Values are text, numbers, `bool`,
-`Color`, `Length`, `Edges`, a `Vec` of values, and structs and enums of the application with `#[derive(Arg)]`.
+`Color`, `Length`, `Edges`, a `Vec` of values, and structs and enums (unit or struct variants with `"kind"` tag) with `#[derive(Arg)]`.
 
 ## Enums
 

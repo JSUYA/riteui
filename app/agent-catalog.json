@@ -29,8 +29,10 @@
     "action": {
       "anyOf": [
         {
+          "additionalProperties": false,
           "properties": {
             "event": {
+              "additionalProperties": false,
               "properties": {
                 "context": {
                   "type": "object"
@@ -51,6 +53,7 @@
           "type": "object"
         },
         {
+          "additionalProperties": false,
           "properties": {
             "@call": {
               "enum": [
@@ -79,6 +82,7 @@
           "type": "array"
         },
         {
+          "additionalProperties": false,
           "properties": {
             "componentId": {
               "type": "string"
@@ -95,229 +99,13 @@
         }
       ]
     },
-    "common": {
-      "properties": {
-        "@accessibility": {
-          "$ref": "#/$defs/accessibility"
-        },
-        "align_self": {
-          "anyOf": [
-            {
-              "enum": [
-                "fill",
-                "start",
-                "center",
-                "end"
-              ]
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "Replaces the `align` of the parent."
-        },
-        "background": {
-          "anyOf": [
-            {
-              "description": "#rrggbb, #rrggbbaa or a theme color",
-              "type": "string"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "border_color": {
-          "anyOf": [
-            {
-              "description": "#rrggbb, #rrggbbaa or a theme color",
-              "type": "string"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "A line of 1 pixel."
-        },
-        "corner_radius": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "enabled": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "false refuses input."
-        },
-        "height": {
-          "anyOf": [
-            {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "enum": [
-                    "fill",
-                    "fit"
-                  ]
-                }
-              ]
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "margin": {
-          "anyOf": [
-            {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "items": {
-                    "type": "number"
-                  },
-                  "maxItems": 4,
-                  "minItems": 2,
-                  "type": "array"
-                }
-              ]
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "Space around the component."
-        },
-        "max_height": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "max_width": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "on_click": {
-          "$ref": "#/$defs/action",
-          "description": "Makes the component a button."
-        },
-        "opacity": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "From 0 to 1."
-        },
-        "padding": {
-          "anyOf": [
-            {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "items": {
-                    "type": "number"
-                  },
-                  "maxItems": 4,
-                  "minItems": 2,
-                  "type": "array"
-                }
-              ]
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "Space inside the border."
-        },
-        "visible": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        },
-        "weight": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": "Share of the free space in a Column or Row."
-        },
-        "width": {
-          "anyOf": [
-            {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "enum": [
-                    "fill",
-                    "fit"
-                  ]
-                }
-              ]
-            },
-            {
-              "$ref": "#/$defs/dynamic"
-            }
-          ],
-          "description": ""
-        }
-      },
-      "type": "object"
-    },
     "dynamic": {
       "anyOf": [
         {
           "$ref": "#/$defs/path"
         },
         {
+          "additionalProperties": false,
           "properties": {
             "@call": {
               "enum": [
@@ -340,6 +128,7 @@
       ]
     },
     "path": {
+      "additionalProperties": false,
       "properties": {
         "@path": {
           "type": "string"
@@ -355,13 +144,12 @@
   "items": {
     "oneOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Children from top to bottom.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
           "align": {
             "anyOf": [
               {
@@ -378,19 +166,234 @@
             ],
             "description": "Horizontal position of the children."
           },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "children": {
             "$ref": "#/$defs/children"
           },
           "component": {
             "const": "Column"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "spacing": {
             "anyOf": [
               {
                 "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/dynamic"
@@ -404,17 +407,15 @@
           "component",
           "children"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Children from start to end.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
           "align": {
             "anyOf": [
               {
@@ -431,19 +432,234 @@
             ],
             "description": "Vertical position of the children."
           },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "children": {
             "$ref": "#/$defs/children"
           },
           "component": {
             "const": "Row"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "spacing": {
             "anyOf": [
               {
                 "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/dynamic"
@@ -457,23 +673,56 @@
           "component",
           "children"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Children in equal columns, row by row.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "children": {
             "$ref": "#/$defs/children"
           },
           "columns": {
             "anyOf": [
               {
+                "maximum": 100,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -485,13 +734,195 @@
           "component": {
             "const": "Grid"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "spacing": {
             "anyOf": [
               {
                 "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/dynamic"
@@ -506,17 +937,48 @@
           "children",
           "columns"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Scrolls one tall child. For many similar rows use List.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "child": {
             "description": "Id of the component inside.",
             "type": "string"
@@ -524,8 +986,190 @@
           "component": {
             "const": "ScrollView"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -533,25 +1177,201 @@
           "component",
           "child"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Scrolls rows and builds only the visible ones. Give it a template.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "children": {
             "$ref": "#/$defs/children"
           },
           "component": {
             "const": "List"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "row_height": {
             "anyOf": [
@@ -574,6 +1394,43 @@
               }
             ],
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -581,29 +1438,242 @@
           "component",
           "children"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "One child at a time, changed by swiping.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "children": {
             "$ref": "#/$defs/children"
           },
           "component": {
             "const": "PageView"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "page": {
             "$ref": "#/$defs/path",
             "description": "Number of the page, from 0."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -612,17 +1682,48 @@
           "children",
           "page"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "A window over the screen with one child.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "child": {
             "description": "Id of the component inside.",
             "type": "string"
@@ -630,12 +1731,194 @@
           "component": {
             "const": "Dialog"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
           },
           "open": {
             "$ref": "#/$defs/path",
             "description": "Whether it is shown. Closing it writes false."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -645,16 +1928,47 @@
           "open"
         ],
         "type": "object",
-        "unevaluatedProperties": false,
         "x-riteui-capability": "ui.overlay"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "color": {
             "anyOf": [
               {
@@ -669,6 +1983,28 @@
           },
           "component": {
             "const": "Text"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
           },
           "font_weight": {
             "anyOf": [
@@ -687,8 +2023,72 @@
             ],
             "description": ""
           },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "max_lines": {
             "anyOf": [
@@ -700,6 +2100,65 @@
               }
             ],
             "description": "Cuts longer texts with an ellipsis."
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "role": {
             "anyOf": [
@@ -753,6 +2212,43 @@
               }
             ],
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -760,22 +2256,198 @@
           "component",
           "text"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Formatted text.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Markdown"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "text": {
             "anyOf": [
@@ -787,6 +2459,43 @@
               }
             ],
             "description": "Markdown source."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -794,18 +2503,71 @@
           "component",
           "text"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Image"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
           },
           "fit": {
             "anyOf": [
@@ -823,8 +2585,131 @@
             ],
             "description": ""
           },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "url": {
             "anyOf": [
@@ -836,6 +2721,43 @@
               }
             ],
             "description": "A file or an https address."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -843,19 +2765,94 @@
           "component",
           "url"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "A vector animation that starts at once.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Lottie"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "id": {
             "type": "string"
@@ -871,6 +2868,107 @@
             ],
             "description": "-1 repeats forever."
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
           "url": {
             "anyOf": [
               {
@@ -881,6 +2979,43 @@
               }
             ],
             "description": "A Lottie file."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -888,16 +3023,47 @@
           "component",
           "url"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "color": {
             "anyOf": [
               {
@@ -913,6 +3079,28 @@
           "component": {
             "const": "Button"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
           "font_size": {
             "anyOf": [
               {
@@ -924,8 +3112,131 @@
             ],
             "description": ""
           },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "text": {
             "anyOf": [
@@ -937,26 +3248,139 @@
               }
             ],
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
           "id",
           "component",
-          "text"
+          "text",
+          "on_click"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Give it an accessible label.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "IconButton"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "icon_color": {
             "anyOf": [
@@ -973,6 +3397,107 @@
           "id": {
             "type": "string"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
           "url": {
             "anyOf": [
               {
@@ -983,29 +3508,184 @@
               }
             ],
             "description": "Picture of the icon."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
           "id",
           "component",
-          "url"
+          "url",
+          "on_click"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "One line of input.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "TextField"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "max_length": {
             "anyOf": [
@@ -1018,9 +3698,68 @@
             ],
             "description": ""
           },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "on_change": {
             "$ref": "#/$defs/action",
             "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "password": {
             "anyOf": [
@@ -1050,6 +3789,43 @@
           "value": {
             "$ref": "#/$defs/path",
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -1057,26 +3833,202 @@
           "component",
           "value"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Several lines of input.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "TextEditor"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "id": {
             "type": "string"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "on_change": {
             "$ref": "#/$defs/action",
             "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "placeholder": {
             "anyOf": [
@@ -1092,6 +4044,43 @@
           "value": {
             "$ref": "#/$defs/path",
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -1099,30 +4088,243 @@
           "component",
           "value"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "On or off, applied at once.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Switch"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "id": {
             "type": "string"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "on_change": {
             "$ref": "#/$defs/action",
             "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "value": {
             "$ref": "#/$defs/path",
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -1130,26 +4332,202 @@
           "component",
           "value"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "On or off in a form.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Checkbox"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "id": {
             "type": "string"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "on_change": {
             "$ref": "#/$defs/action",
             "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
           },
           "text": {
             "anyOf": [
@@ -1165,6 +4543,43 @@
           "value": {
             "$ref": "#/$defs/path",
             "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
@@ -1173,23 +4588,55 @@
           "text",
           "value"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "One of a few choices.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "choices": {
             "anyOf": [
               {
                 "items": {
                   "anyOf": [
                     {
+                      "additionalProperties": false,
                       "properties": {
                         "label": {
                           "anyOf": [
@@ -1218,8 +4665,7 @@
                         "value",
                         "label"
                       ],
-                      "type": "object",
-                      "unevaluatedProperties": false
+                      "type": "object"
                     },
                     {
                       "$ref": "#/$defs/dynamic"
@@ -1237,15 +4683,197 @@
           "component": {
             "const": "RadioGroup"
           },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
           "id": {
             "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "on_change": {
             "$ref": "#/$defs/action",
             "description": ""
           },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
           "value": {
             "$ref": "#/$defs/path",
+            "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
             "description": ""
           }
         },
@@ -1255,23 +4883,51 @@
           "value",
           "choices"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "ProgressIndicator"
           },
-          "id": {
-            "type": "string"
-          },
-          "value": {
+          "corner_radius": {
             "anyOf": [
               {
                 "type": "number"
@@ -1280,26 +4936,288 @@
                 "$ref": "#/$defs/dynamic"
               }
             ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "id": {
+            "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
             "description": "From 0 to 1. Leave it out while the length is unknown."
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           }
         },
         "required": [
           "id",
           "component"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       },
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/common"
-          }
-        ],
+        "additionalProperties": false,
         "description": "Give it a height.",
         "properties": {
+          "@accessibility": {
+            "$ref": "#/$defs/accessibility"
+          },
+          "align_self": {
+            "description": "Replaces the `align` of the parent.",
+            "enum": [
+              "fill",
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "background": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "description": "#rrggbb, #rrggbbaa or a theme color",
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "A line of 1 pixel."
+          },
           "component": {
             "const": "Chart"
+          },
+          "corner_radius": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "false refuses input."
+          },
+          "height": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
           },
           "id": {
             "type": "string"
@@ -1340,12 +5258,114 @@
             ],
             "description": "Names along the x axis."
           },
+          "margin": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space around the component."
+          },
+          "max_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "max_width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "on_click": {
+            "$ref": "#/$defs/action",
+            "description": "Makes the component a button."
+          },
+          "opacity": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "From 0 to 1."
+          },
+          "padding": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": "Space inside the border."
+          },
           "series": {
             "anyOf": [
               {
                 "items": {
                   "anyOf": [
                     {
+                      "additionalProperties": false,
                       "properties": {
                         "color": {
                           "anyOf": [
@@ -1396,8 +5416,7 @@
                         "name",
                         "values"
                       ],
-                      "type": "object",
-                      "unevaluatedProperties": false
+                      "type": "object"
                     },
                     {
                       "$ref": "#/$defs/dynamic"
@@ -1405,6 +5424,43 @@
                   ]
                 },
                 "type": "array"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "visible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/dynamic"
+              }
+            ],
+            "description": ""
+          },
+          "weight": {
+            "description": "Share of the free space in a Column or Row.",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "enum": [
+                      "fill",
+                      "fit"
+                    ]
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/dynamic"
@@ -1419,8 +5475,7 @@
           "kind",
           "series"
         ],
-        "type": "object",
-        "unevaluatedProperties": false
+        "type": "object"
       }
     ]
   },
