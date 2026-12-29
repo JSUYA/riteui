@@ -245,7 +245,7 @@ pub const DEMOS: &[Demo] = &[
         text::markdown,
         "마크다운 뷰어",
         "원문을 편집하고 제목, 강조, 목록, 인라인 코드를 결과와 비교하세요.",
-        Markdown::new("**RiteUI** · `ui!()`").width(140)
+        Markdown::new("**RiteUI** · `ui!()`").width(162)
     ),
     demo!(
         Row,
