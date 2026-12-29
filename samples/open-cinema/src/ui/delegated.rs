@@ -77,7 +77,7 @@ pub(crate) fn run() -> Result<(), String> {
     .title(crate::TITLE)
     .size(crate::SIZE.0, crate::SIZE.1)
     .display_arbiter(LocalDisplay { size: crate::SIZE })
-    .presentation(
+    .presentations(
         PresentationIntent {
             role: PresentationRole::PiP,
             media: Some(SESSION),
@@ -88,6 +88,7 @@ pub(crate) fn run() -> Result<(), String> {
                 ..Default::default()
             },
         },
+        2,
         move || Preview {
             film: PICKS[shared.get().unwrap().hero.get().0],
             #[cfg(tizen)]

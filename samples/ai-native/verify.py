@@ -123,6 +123,13 @@ def exercise(app, role, options):
                     expect("toggle", "계속 재생")
                     call("act", steps=[{"click": "next"}])
                     expect("now-playing", "신텔")
+                    second = call("present", role=role, action="open")["window"]
+                    assert second != window
+                    call("present", "window_required", role=role, action="close")
+                    call("act", window=second, steps=[{"expect": {"id": "now-playing", "name": "강철의 눈물"}}])
+                    expect("toggle", "계속 재생")
+                    call("present", role=role, action="close", window=second)
+                    call("tree", "unknown_window", window=second)
                     click("forward")
                     expect("toggle", "계속 재생")
                     assert int(node("time")["name"][3:5]) >= 10
