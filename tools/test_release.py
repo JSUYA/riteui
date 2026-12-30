@@ -93,6 +93,13 @@ class Release(unittest.TestCase):
             report.write_text(json.dumps({"errors": [], "elfs": [items[0], dict(items[1], **change)]}))
             with self.assertRaisesRegex(ValueError, "REA"):
                 release.check_linux(self.src, self.manifest, report)
+        engine = self.src / "bin/libriteui.so.1"
+        engine.write_bytes(b"\x7fELF engine")
+        self.manifest["files"]["bin/libriteui.so.1"] = sha(engine)
+        items[1]["needed"] = ["libriteui.so.1"]
+        items.append({"sha256": sha(engine), "legacy_dali": False, "machine": 62, "needed": []})
+        report.write_text(json.dumps({"errors": [], "elfs": items}))
+        release.check_linux(self.src, self.manifest, report)
 
     def test_mixed_revisions_are_rejected(self):
         second = self.root / "second"

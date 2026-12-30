@@ -1,15 +1,14 @@
-# Shared engine on Linux and Tizen
+# The engine for all applications on Linux and Tizen
 
 **English** · [한국어](shared-engine.ko.md)
 
-Build all apps for a platform against one shared SDK export. The Rust UI API stays the same.
+Every app uses the same `libriteui.so.1`, which has all features. The UI framework is part of the app.
 Each process owns its view tree, input state, GPU contexts and caches.
 
 | `./rite build` option | Package contents | Deployment |
 | --- | --- | --- |
-| `--link shared` (default) | Executable, assets, private `lib/` | Each app carries its own runtime. |
-| `--link platform` | Executable and assets | Install the matching runtime once in the OS image. |
-| `--link static` | Engine linked into executable, separate assets | Uses the pinned desktop SDK on Linux and the engine source on Tizen. |
+| `--link shared` (default) | Executable, assets, `lib/libriteui.so.1` | Each app carries the engine. |
+| `--link platform` | Executable and assets | Install `libriteui.so.1` once in the OS image. |
 
 ## Build apps
 
@@ -52,7 +51,7 @@ done
 
 The CLI looks for `--engine`, then `RITEUI_ENGINE_DIR`, then `../riteui-engine` next to the SDK. Tizen builds then use the release.
 Use the usual Tizen `--sdk`, `--sign` or `--no-sign` options. Signed packages under the app's `tizen/build/`
-are named `<id>-<arch>.tpk`, `<id>-<arch>-platform.tpk` or `<id>-<arch>-static.tpk`.
+are named `<id>-<arch>.tpk` or `<id>-<arch>-platform.tpk`.
 Modes share an app ID, so installing another mode updates the installed app.
 
 For Linux, use a Linux export. These commands run in the SDK checkout and enable the agent for testing.
@@ -72,7 +71,7 @@ Use `--target-dir` to override the output root.
 
 ## Check the shared runtime and app sizes
 
-The Linux check runs each sample’s `steps.json` through MCP and checks the paths and inodes of both runtime libraries.
+The Linux check runs each sample’s `steps.json` through MCP and checks the path and inode of the engine.
 For Tizen, put one TPK per app in a directory, all for the same architecture and link mode.
 These commands check executable dependencies, loader paths and bundled library hashes, then print byte counts.
 
@@ -81,28 +80,36 @@ python3 tools/check_shared_apps.py /path/to/platform-tpks /path/to/tizen-export 
 python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --tizen shared
 ```
 
-`executables_and_runtime` counts the executables plus one engine and standard library pair for `platform`,
-or one pair per app for `shared`. `unpacked_with_platform` also includes resources, manifests and other extracted files.
+`executables_and_runtime` counts the executables plus one engine for `platform`, or one per app for `shared`. `unpacked_with_platform` also includes resources, manifests and other extracted files.
 Filesystem allocation can differ. The per-app `tpk` is the download size. Measure process PSS separately.
 
-The r5 engines measure 25.0 MiB on ARMv7, 25.5 MiB on ARM64 and 28.1 MiB on x86_64.
-In an earlier Tizen 11 x86_64 build the engine measured 27.92 MiB, or 29.04 MiB with the Rust standard library.
-The Homi, UI Gallery and Open Cinema executables plus the runtime occupied 35.44 MiB with a platform
-copy and 93.53 MiB with bundled copies. These figures exclude app resources and package compression.
+Measured on 2026-12-30 with all features. The engine is the same whatever an app uses.
 
-The shared engine uses the OS JPEG decoder when the rootstrap supplies `libturbojpeg.so.0`.
-The exporter also uses system zlib for PNG and SVG when both `libz.so` and `libz.so.1`
-are present and packs relative relocations when the target linker and loader support RELR.
-The SDK's ARMv7 linker does not support RELR.
-The CLI checks the target rootstrap for the required libraries and `GLIBC_ABI_DT_RELR` support
-even with a prebuilt export. If the check fails, rebuild against a rootstrap matching the device.
-See the [Tizen measurements and validation log (Korean)](https://github.com/riteui/riteui-engine/blob/main/docs/shared-engine-size.ko.md).
+| Tizen release engine | Bytes | MiB |
+| --- | ---: | ---: |
+| ARM64 | 10,498,424 | 10.01 |
+| ARMv7 | 9,115,224 | 8.69 |
+| x86_64 | 12,481,008 | 11.90 |
+
+| x86_64 executable | Without the agent | With the agent |
+| --- | ---: | ---: |
+| `iot-home` | 2.14 MiB | 3.28 MiB |
+| `open-cinema` | 1.52 MiB | 2.66 MiB |
+| `ui_gallery` | 3.60 MiB | 4.74 MiB |
+
+The engine uses `libturbojpeg.so.0` for JPEG photos when the device has it, and its own decoder otherwise.
+PNG and SVG use the system zlib. Relative relocations are packed when the target linker and loader support it,
+which the SDK's ARMv7 linker does not. The CLI checks the target rootstrap for `GLIBC_ABI_DT_RELR` even with a
+prebuilt export. If the check fails, rebuild against a rootstrap matching the device.
+
+The framework is part of the executable. New apps and the samples set `lto = "fat"`, `codegen-units = 1` and
+`opt-level = "s"` for release builds to keep only what the app uses.
 
 ## Hot reload on Linux
 
 Run `./rite dev --link shared` in the app directory. It looks for engine sources in the same order as `build`.
-The first run builds a development export and copies the engine and Rust standard library into the session's `lib/`.
-Reuse the printed `shared dev SDK` directory with `./rite dev --engine /path/to/dev-sdk`.
+The first run builds a development export. Reuse the printed `shared dev SDK` directory with
+`./rite dev --engine /path/to/dev-sdk`.
 Saving app code leaves the engine loaded.
 
 Plain `./rite dev` still uses the pinned desktop SDK. Only development exports enable hot reload.
@@ -110,14 +117,14 @@ The CLI rejects production exports for hot reload and development exports for `.
 
 ## Platform integration and upgrades
 
-1. Install both files from the export's `lib/` in a trusted loader path for the target ABI.
+1. Install `lib/libriteui.so.1` in a trusted loader path for the target ABI.
    Check the system loader configuration, Tizen access policy and redistribution notices for your image.
-   Keep `rust/` on the build host. It contains compiler metadata and host macros.
-2. Install platform packages built against that exact export. The CLI leaves OS partitions untouched.
-   Platform executables have no local search path. Missing versions fail at load time.
-3. Install new versions side by side, rebuild the apps, and retain old libraries while any apps still need them.
-   Rust ABI compatibility across builds is not guaranteed. Never alias another build to the requested file name.
+   Keep `rust/` on the build host. It has the framework for one compiler version and host macros.
+2. Install platform packages. The CLI leaves OS partitions untouched.
+   Platform executables have no local search path. Without the engine they fail at load time.
+3. Replace the file with a newer `libriteui.so.1` without rebuilding apps. Its functions and operations are only
+   ever added. An app built for a newer engine gets an error for an operation that an older one lacks, so
+   install the newest engine that any app needs. An incompatible engine would be `libriteui.so.2`.
    SHA-256 detects file corruption. Authenticate the SDK separately through your distribution channel.
 
-Bundling the full runtime can make an individual app larger than a static build.
-Cross-app file and code-page sharing requires mapping the same files on the platform.
+A panic inside a release engine ends the app's process. Panics in the app's own callbacks do not reach the engine.

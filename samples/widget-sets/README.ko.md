@@ -37,14 +37,13 @@ Linux에서 창을 열려면 `"$app"`을 실행합니다. 다음 빌드를 시�
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine
 app=target/linux/packages/shared/widget-sets/bin/widget-sets
 ./rite catalog --app "$app" --json
-python3 samples/widget-sets/test_tools.py "$app" --check-engine
+python3 samples/widget-sets/test_tools.py "$app"
 
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine --no-default-features --features ink
 ./rite catalog --app "$app" --schema
-python3 samples/widget-sets/test_tools.py "$app" --single ink --check-engine
+python3 samples/widget-sets/test_tools.py "$app" --single ink
 ```
 
 `ink-controls`를 확인할 때는 `--features`와 `--single` 값을 모두 바꿉니다.
 테스트는 `./rite widgets list`와 화면의 위젯 목록을 대조하고 한 프레임에서 타일의 경계와 겹침,
-카탈로그, [공통 컨트롤](steps.json)과 [선택 및 대화상자 동작](gallery-steps.json)을 검사합니다. Linux에서 공유 엔진을 소스로 빌드할 때
-`--check-engine`을 추가하면 `nm`으로 선택 모듈의 포함 여부도 확인합니다. 미리 빌드한 전체 엔진에서는 이 옵션을 생략합니다.
+카탈로그, [공통 컨트롤](steps.json)과 [선택 및 대화상자 동작](gallery-steps.json)을 검사합니다.

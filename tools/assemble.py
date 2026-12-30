@@ -14,6 +14,7 @@ RUST = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "tools/dev.py", "tool
         "app/Cargo.toml", "app/build.rs", "app/assets/icon.png",
         "app/examples/counter.rs", "app/examples/agent.rs", "app/examples/surface.rs", "brand/icons/round-512.png")
 KINDS = ("ai", "rust")
+ENGINES = {"bin/libriteui.so.1", "bin/libriteui.dylib"}
 # Only already-pinned engine releases may carry these files.
 LEGACY_C = {"include/riteui.h", "lib/libriteui.dylib", "lib/libriteui.so.1", "lib/libriteui.so"}
 
@@ -65,7 +66,7 @@ def verify(engine, *, previous=False):
             continue
         if not file.is_file():
             raise ValueError(f"Unexpected engine entry {rel}")
-        if not (rel in {"bin/riteui-mcp", "rust/rustc.txt"}
+        if not (rel in {"bin/riteui-mcp", "rust/rustc.txt"} | ENGINES
                 or ("abi" in manifest and rel in LEGACY_C)
                 or (rel.startswith("rust/") and file.suffix in {".dylib", ".so", ".rlib"})
                 or (rel.startswith("licenses/") and file.suffix in {"", ".md", ".txt", ".json"})):

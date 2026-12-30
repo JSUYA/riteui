@@ -19,16 +19,16 @@ class SharedSDK(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.names = ("libriteui-" + "a" * 32 + ".so", "libstd-1234.so")
+        self.names = (shared.ENGINE,)
         files = {}
-        for name in ("rust/libriteui.so", "rust/deps/libdemo.rlib", *("lib/" + n for n in self.names)):
+        for name in ("rust/libriteui.rlib", "rust/deps/libdemo.rlib", *("lib/" + n for n in self.names)):
             file = self.root / name
             file.parent.mkdir(exist_ok=True, parents=True)
             file.write_bytes(name.encode())
             files[name] = hashlib.sha256(file.read_bytes()).hexdigest()
         (self.root / "shared.json").write_text(json.dumps(dict(
-            format=1, platform="tizen", target="x86_64", compiler="test",
-            engine=self.names[0], std=self.names[1], files=files)))
+            format=shared.FORMAT, dev=False, platform="tizen", target="x86_64", compiler="test",
+            engine=shared.ENGINE, files=files)))
         self.libs = tuple(self.root / "lib" / name for name in self.names)
 
     def test_platform_compiler_and_arch_must_all_match(self):
@@ -36,52 +36,6 @@ class SharedSDK(unittest.TestCase):
         for args in [("linux", "x86_64", "test"), ("tizen", "arm", "test"), ("tizen", "x86_64", "new")]:
             with self.assertRaisesRegex(ValueError, "Incompatible"):
                 shared.validate(self.root, *args)
-
-    def test_widgetset_features_follow_the_target_apps_normal_dependencies(self):
-        target = "x86_64-unknown-linux-gnu"
-        workspace = self.root / "workspace"
-        app = workspace / "reader"
-        other = workspace / "other"
-        for folder in (app, other):
-            (folder / "src").mkdir(parents=True)
-            (folder / "src/main.rs").write_text("fn main() {}")
-        sdk = shared.ROOT
-        dep = f'riteui = {{path="{sdk}/app", default-features=false, features=["agent"]}}\n'
-        default = f'riteui-default = {{path="{sdk}/widgetset/default"}}\n'
-        ink = f'widgets = {{package="riteui-ink", path="{sdk}/widgetset/ink", features=["agent"]}}\n'
-        (workspace / "Cargo.toml").write_text(
-            '[workspace]\nresolver="3"\nmembers=["reader","other"]\n[workspace.dependencies]\n' + dep)
-
-        def package(name):
-            return f'[package]\nname="{name}"\nversion="0.1.0"\nedition="2024"\n[dependencies]\n'
-
-        lean = {"accessibility", "agent"}
-        manifest = app / "Cargo.toml"
-        for case, app_deps, sibling, expected in [
-                ("normal", ink, "", lean),
-                ("dev", ink + "[dev-dependencies]\n" + default, "", lean),
-                ("build", ink + "[build-dependencies]\n" + default, "", lean),
-                ("other platform", ink + "[target.'cfg(windows)'.dependencies]\n" + default, "", lean),
-                ("sibling", ink, default, lean),
-                ("full", ink + default, "", None),
-                ("unrelated", "", ink, None)]:
-            with self.subTest(case=case):
-                (other / "Cargo.toml").write_text(package("other") + sibling)
-                manifest.write_text(package("reader") + dep + app_deps)
-                self.assertEqual(shared.selected_features(manifest, target, []), expected)
-        manifest.write_text(package("reader") + 'riteui.workspace=true\n' + ink +
-                            '[features]\ndefault=["riteui/full"]\nicons=["riteui/svg"]\n')
-        self.assertIsNone(shared.selected_features(manifest, target, []))
-        flags = shared.app_features("icons", True)
-        self.assertEqual(shared.selected_features(manifest, target, flags), lean | {"svg"})
-
-    def test_reject_incompatible_reduced_export(self):
-        path = self.root / "shared.json"
-        path.write_text(json.dumps(dict(json.loads(path.read_text()), features=["agent", "accessibility"])))
-        with patch("shared.subprocess.check_output", return_value="test"):
-            for features in [None, {"agent", "chart"}]:
-                with self.assertRaisesRegex(ValueError, "lacks required"):
-                    shared.engine(self.root, "tizen", "x86_64", self.root, selected=features)
 
     def test_tizen_uses_the_pinned_release_without_an_engine_checkout(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -146,13 +100,19 @@ class SharedSDK(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Wrong bundled"):
             measure_tpks(self.root, "shared", self.libs)
 
+    def test_exports_of_the_rust_dylib_are_refused(self):
+        path = self.root / "shared.json"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), format=1)))
+        with self.assertRaisesRegex(ValueError, "export format 2, not 1"):
+            shared.validate(self.root, "tizen", "x86_64", "test")
+
     def test_reload_and_production_exports_cannot_be_interchanged(self):
         path = self.root / "shared.json"
         info = dict(json.loads(path.read_text()), platform="linux")
         path.write_text(json.dumps(info))
         with self.assertRaisesRegex(ValueError, "--dev"):
             shared.validate(self.root, "linux", "x86_64", "test", dev=True)
-        info["format"] = "dev-v1"
+        info["dev"] = True
         path.write_text(json.dumps(info))
         self.assertEqual(shared.validate(self.root, "linux", "x86_64", "test", dev=True), self.libs)
         with self.assertRaisesRegex(ValueError, "production"):
@@ -164,7 +124,7 @@ class SharedSDK(unittest.TestCase):
         for mode, path in [("platform", ""), ("shared", "$ORIGIN/../lib")]:
             readelf.return_value = deps + (f"(RUNPATH) [{path}]" if path else "")
             self.assertEqual(shared.check_binary("app", mode, self.libs), set(self.names))
-            for bad in (deps.replace("libriteui-", "libriteui-other-"), deps + "(RUNPATH) [/tmp]"):
+            for bad in (deps.replace("libriteui.so.1", "libriteui.so.2"), deps + "(RUNPATH) [/tmp]"):
                 readelf.return_value = bad
                 with self.assertRaises(ValueError):
                     shared.check_binary("app", mode, self.libs)

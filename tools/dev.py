@@ -10,7 +10,7 @@ compiler is shown and the application goes on. After a change of Cargo.toml, of 
 of RiteUI itself the application starts again.
 
 Cargo builds everything once and this script notes how it calls the compiler. Fixed dependencies
-stay loaded. With --link shared the engine and Rust runtime are bundled separately. After an edit
+stay loaded. With --link shared the engine comes from its SDK export. After an edit
 only the application is compiled, as a library that the running program loads.
 
 Only macOS and Linux, and only for development: nothing of this is in a normal build.
@@ -244,7 +244,7 @@ class Program:
         self.fixed = {c.folder for c in map(Crate, notes.glob("*.json"))
                       if c.name in FRAMEWORK or c.kind == "proc-macro"}
         self.lines, self.types = {}, {}
-        self.share(bundle)
+        self.share()
 
     def collect(self, crate):
         """The libraries of this workspace that the application uses, those it needs first."""
@@ -261,40 +261,30 @@ class Program:
                 self.collect(library)
                 self.libraries.append((path, library))
 
-    def share(self, bundle):
+    def share(self):
         """Keep one copy of each dependency across application reloads."""
         app = self.app
         paths = [a for flag, value in zip(app.args, app.args[1:]) if flag == "-L" for a in (flag, value)]
         paths += [a for path in self.others for a in ("-L", f"dependency={path.parent}")]
-        flags = ["-Cprefer-dynamic"]
-        bindir = libdir = self.out
-        if bundle:
-            from shared import bundle_runtime, link_flags
-            bindir = self.out / "bin"
-            bindir.mkdir()
-            libdir = bundle_runtime(self.out, bundle[1])
-            flags = link_flags("shared")
-        common = [app.rustc, "--edition=2024", *flags, *paths]
+        common = [app.rustc, "--edition=2024", "-Cprefer-dynamic", *paths]
         both = dict(cwd=app.cwd, env=app.env, stdout=sys.stderr, check=True)
         source = self.out / "shared.rs"
         names = [f"other{i}" for i in range(len(self.others))]
         source.write_text("".join(f"pub extern crate {n};\n" for n in names))
-        self.shared = libdir / f"libriteui_dev{SUFFIX}"
+        self.shared = self.out / f"libriteui_dev{SUFFIX}"
         externs = [a for n, path in zip(names, self.others) for a in ("--extern", f"{n}={path}")]
         subprocess.run([*common, "--crate-name", "riteui_dev", "--crate-type", "dylib", str(source), *externs,
                         "-o", str(self.shared)], **both)
         source = self.out / "host.rs"
         source.write_text(HOST)
-        self.host = bindir / self.app.name
+        self.host = self.out / self.app.name
         riteui = next(path for path, name in self.others.items() if name == "riteui")
         subprocess.run([*common, "--crate-name", "riteui_dev_host", str(source), "--extern", f"riteui={riteui}",
                         "--extern", f"riteui_dev={self.shared}", "-o", str(self.host)], **both)
-        if bundle:
-            self.search = str(libdir)
-            return
         found = subprocess.run([app.rustc, "--print", "target-libdir"], cwd=app.cwd, env=app.env,
                                stdout=subprocess.PIPE, text=True, check=True)
-        self.search = found.stdout.strip()
+        # The engine is in the native directories.
+        self.search = ":".join([found.stdout.strip(), *(p.removeprefix("native=") for p in paths if p.startswith("native="))])
 
     def shadow(self):
         """The folder of the package again, as links, with one more function in the root file."""

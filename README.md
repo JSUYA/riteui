@@ -117,9 +117,9 @@ rustup toolchain install 1.99.0 --target aarch64-unknown-linux-gnu,armv7-unknown
 
 On the emulator, use `--arch x86_64`.
 
-The default `--link shared` bundles the engine with each app. To share one copy, install the matching SDK's `lib/` on the platform once and build each app with `--link platform`. Use `--link static` for static builds. [Prerequisites and deployment](docs/shared-engine.md)
+The default `--link shared` bundles the engine with each app. To share one copy, install the matching SDK's `lib/` on the platform once and build each app with `--link platform`. [Prerequisites and deployment](docs/shared-engine.md)
 
-On Linux, run `./rite dev --link shared` in the app directory to bundle a shared engine with hot reload. If the engine checkout is outside the SDK's parent directory, pass its path or a development export to `--engine`.
+On Linux, run `./rite dev --link shared` in the app directory for hot reload on this engine. If the engine checkout is outside the SDK's parent directory, pass its path or a development export to `--engine`.
 
 ## Licensing and distribution
 

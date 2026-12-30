@@ -17,16 +17,6 @@ def run(app, command, *args, ok=True):
     return report["results"]
 
 
-def verify_engine(app, feature):
-    engine, = (app.parent.parent / "lib").glob("libriteui-*.so")
-    symbols = subprocess.check_output(["nm", "-D", "-C", "--defined-only", engine], text=True)
-    assert "riteui::agent::" in symbols
-    full = feature != "ink-controls"
-    for module in ("chart", "markdown", "markdown_view", "pulldown_cmark", "web_view"):
-        assert (module + "::" in symbols) == full, (engine, module, full)
-    print(engine.name, engine.stat().st_size, "bytes, optional engine modules verified")
-
-
 def verify_tiles(tree, name, feature):
     registry = json.loads(subprocess.check_output([RITE, "widgets", "list", "--json"]))
     groups = next(item["components"] for item in registry if item["name"] == name)
@@ -93,9 +83,5 @@ if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("app", type=Path)
     parser.add_argument("--single", default="standard", choices=["standard", "ink", "ink-controls"])
-    parser.add_argument("--check-engine", action="store_true",
-                        help="check the module selection in a Linux shared build from source")
     args = parser.parse_args()
-    if args.check_engine:
-        verify_engine(args.app.resolve(), args.single)
     verify(args.app.resolve(), args.single)

@@ -12,20 +12,6 @@ from tizen import PLATFORM_LIBRARIES, build_tpk, check_engine_loader, find_roots
 
 class CoreWaylandTests(unittest.TestCase):
     @patch("tizen.subprocess.check_output")
-    def test_codec_dependencies_must_exist_in_target(self, elf):
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            engine = root / "libriteui-demo.so"
-            lib = root / "usr/lib64"
-            lib.mkdir(parents=True)
-            for name in ("libz.so.1", "libturbojpeg.so.0"):
-                elf.return_value = f"(NEEDED) Shared library: [{name}]".encode()
-                with self.assertRaisesRegex(ValueError, name):
-                    check_engine_loader(engine, root, "lib64")
-                (lib / name).touch()
-                check_engine_loader(engine, root, "lib64")
-
-    @patch("tizen.subprocess.check_output")
     def test_packed_engine_requires_target_loader_support(self, elf):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -124,9 +110,8 @@ class PackagingTests(unittest.TestCase):
             (app / "assets").mkdir()
             (app / "assets/example.txt").write_text("resource")
             scaffold(app, arch="x86_64")
-            libs = (app / "libriteui-demo.so", app / "libstd-123.so")
-            for lib in libs:
-                lib.write_bytes(b"library")
+            libs = (app / "libriteui.so.1",)
+            libs[0].write_bytes(b"library")
             binary = app / "target/x86_64-unknown-linux-gnu/release/demo"
             binary.parent.mkdir(parents=True)
             binary.write_bytes(b"executable")
@@ -134,30 +119,23 @@ class PackagingTests(unittest.TestCase):
                   patch("tizen.find_rootstrap", return_value=app),
                   patch("tizen.find_gcc", return_value=app / "gcc"),
                   patch("tizen.platform_stubs", return_value=[]),
-                  patch("tizen.find_engine_app", return_value=app / "app"),
                   patch("tizen.shared.engine", return_value=(app, libs)),
                   patch("tizen.shared.toolchain", return_value="1.99.0"),
                   patch("tizen.check_engine_loader") as loader,
                   patch("tizen.shared.check_binary", return_value=set()),
                   patch("tizen.subprocess.run") as run):
                 paths = {}
-                for mode in ("shared", "platform", "static"):
+                for mode in ("shared", "platform"):
                     path, _ = build_tpk(app, link_mode=mode, target_dir=app / "target", no_sign=True)
                     paths[mode] = path
-                    self.assertEqual("-Cprefer-dynamic" in run.call_args.args[0], mode != "static")
-                    self.assertEqual("RITEUI_SHARED_SDK" in run.call_args.kwargs["env"], mode != "static")
-                    self.assertEqual(run.call_args.args[0][1], "+stable" if mode == "static" else "+1.99.0")
-                    if mode != "static":
-                        cmd = run.call_args.args[0]
-                        self.assertEqual(Path(cmd[cmd.index("--manifest-path") + 1]), app / "Cargo.toml")
-                        self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles")
-                    else:
-                        # Tizen 11 refuses dlopen, so a static app must link the platform itself.
-                        cmd = run.call_args.args[0]
-                        self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles,riteui/tizen-linked")
-                        self.assertTrue(any("--no-as-needed,-ltizen-core-wl," in str(arg) for arg in cmd))
+                    cmd = run.call_args.args[0]
+                    self.assertEqual(any("$ORIGIN/../lib" in str(arg) for arg in cmd), mode == "shared")
+                    self.assertEqual(run.call_args.kwargs["env"]["RITEUI_SHARED_SDK"], str(app))
+                    self.assertEqual(cmd[1], "+1.99.0")
+                    self.assertEqual(Path(cmd[cmd.index("--manifest-path") + 1]), app / "Cargo.toml")
+                    self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles")
                 self.assertEqual(loader.call_count, 2)
-            self.assertEqual(len(set(paths.values())), 3)
+            self.assertEqual(len(set(paths.values())), 2)
             for mode, path in paths.items():
                 with ZipFile(path) as package:
                     self.assertEqual(package.read("bin/demo"), b"executable")

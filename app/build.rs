@@ -1,4 +1,58 @@
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+const ENGINE: &str = if cfg!(target_os = "macos") {
+    "libriteui.dylib"
+} else {
+    "libriteui.so.1"
+};
+
+/// Links the engine by its full path, so that programs in `target` start from any directory.
+/// `./rite build` makes packages for other computers.
+fn link(engine: &Path, out: &Path) {
+    let run = |command: &mut Command| {
+        let status = command
+            .status()
+            .unwrap_or_else(|e| panic!("{command:?}: {e}"));
+        assert!(status.success(), "{command:?}: {status}");
+    };
+    let library = out.join(ENGINE);
+    if cfg!(target_os = "macos") {
+        fs::copy(engine, &library).unwrap();
+        run(Command::new("install_name_tool")
+            .arg("-id")
+            .args([&library, &library]));
+        run(Command::new("codesign")
+            .args(["-f", "-s", "-"])
+            .arg(&library));
+    } else {
+        // Programs take over the name of the library that they are linked with.
+        let source = out.join("engine.c");
+        let functions = [
+            "call",
+            "clock",
+            "object_release",
+            "object_share",
+            "set_notify",
+        ];
+        fs::write(
+            &source,
+            functions
+                .map(|f| format!("void riteui_{f}(void) {{}}\n"))
+                .concat(),
+        )
+        .unwrap();
+        run(Command::new("cc")
+            .args(["-shared", "-nostdlib", "-Xlinker", "-soname", "-Xlinker"])
+            .args([engine, &source])
+            .arg("-o")
+            .arg(&library));
+    }
+    println!("cargo:rustc-link-search=native={}", out.display());
+}
 
 fn main() {
     let target = env::var("TARGET").unwrap();
@@ -17,6 +71,10 @@ fn main() {
         println!(
             "cargo:rustc-link-search=dependency={}",
             root.join("rust/deps").display()
+        );
+        println!(
+            "cargo:rustc-link-search=native={}",
+            root.join("lib").display()
         );
         return;
     }
@@ -76,6 +134,10 @@ fn main() {
         &root
     };
     println!("cargo:rustc-link-search=all={}", library.display());
+    // Earlier bundles have the engine in the Rust library.
+    if let Ok(engine) = fs::canonicalize(root.join("../bin").join(ENGINE)) {
+        link(&engine, &PathBuf::from(env::var_os("OUT_DIR").unwrap()));
+    }
     if cfg!(target_os = "macos") {
         println!("cargo:rerun-if-env-changed=HOMEBREW_PREFIX");
         let default = if cfg!(target_arch = "aarch64") {

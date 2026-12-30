@@ -116,9 +116,9 @@ rustup toolchain install 1.99.0 --target aarch64-unknown-linux-gnu,armv7-unknown
 
 에뮬레이터에서는 `--arch x86_64`를 사용합니다.
 
-기본값 `--link shared`는 엔진을 앱에 동봉합니다. 여러 앱이 공유하려면 같은 SDK의 `lib/`를 플랫폼에 한 번 설치하고 각 앱을 `--link platform`으로 빌드하세요. 정적 빌드는 `--link static`을 사용합니다. [빌드 준비와 배포](docs/shared-engine.ko.md)
+기본값 `--link shared`는 엔진을 앱에 동봉합니다. 여러 앱이 공유하려면 같은 SDK의 `lib/`를 플랫폼에 한 번 설치하고 각 앱을 `--link platform`으로 빌드하세요. [빌드 준비와 배포](docs/shared-engine.ko.md)
 
-Linux 앱 디렉터리에서 `./rite dev --link shared`를 실행하면 핫 리로드용 공유 엔진을 동봉합니다. 엔진 소스가 SDK 옆에 없다면 `--engine`으로 소스나 개발용 SDK 경로를 지정하세요.
+Linux 앱 디렉터리에서 `./rite dev --link shared`를 실행하면 공용 엔진으로 핫 리로드를 씁니다. 엔진 소스가 SDK 옆에 없다면 `--engine`으로 소스나 개발용 SDK 경로를 지정하세요.
 
 ## 라이선스와 배포
 

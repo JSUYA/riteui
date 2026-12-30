@@ -15,8 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_host(host):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
-        (root / "engine/bin").mkdir(parents=True)
-        shutil.copy2(host, root / "engine/bin/riteui-mcp")
+        shutil.copytree(host.parent, root / "engine/bin")
         shutil.copy2(ROOT / "rite", root / "rite")
         if sys.platform == "darwin":
             (root / "launchctl").symlink_to(shutil.which("launchctl"))

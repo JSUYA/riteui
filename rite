@@ -133,6 +133,10 @@ edition = "2024"
 
 [profile.release]
 strip = "symbols"
+# The application contains the framework, so keep only what it uses.
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
 # Keep dependency builds distinct from the precompiled SDK crates.
 package."*".strip = "none"
 
@@ -566,8 +570,8 @@ def main():
                           ("run", "build, install and launch on a target device (use -d tizen)")]:
             p = commands.add_parser(act, help=desc)
             p.add_argument("-d", "--device", required=True, choices=["tizen", "linux"] if act == "build" else ["tizen"])
-            p.add_argument("--link", choices=["shared", "platform", "static"], default="shared",
-                           help="bundle runtime (default), use installed runtime, or statically link the engine")
+            p.add_argument("--link", choices=["shared", "platform"], default="shared",
+                           help="bundle the engine (default) or use the installed one")
             p.add_argument("directory", nargs="?", default=Path("."), type=Path)
             p.add_argument("--arch", choices=["arm64", "aarch64", "arm", "armv7", "x86_64"])
             p.add_argument("--api")

@@ -158,25 +158,6 @@ def find_tizen_sdk(override: str | None = None) -> Path:
     raise ValueError("Tizen SDK not found. Set TIZEN_SDK or install Tizen Studio.")
 
 
-def find_engine_app(override: str | None = None) -> Path:
-    candidates = [
-        override,
-        os.environ.get("RITEUI_ENGINE_DIR"),
-        str(SDK_ROOT.parent / "riteui-engine"),
-    ]
-    for raw in candidates:
-        if not raw:
-            continue
-        p = Path(raw).expanduser().resolve()
-        app = p / "app" if (p / "app/Cargo.toml").is_file() else p
-        if (app / "Cargo.toml").is_file() and (app / "src/lib.rs").is_file():
-            return app
-    raise ValueError(
-        "Tizen cross-compilation requires the RiteUI engine source. "
-        "Set RITEUI_ENGINE_DIR to your riteui-engine checkout."
-    )
-
-
 def detect_active_sign_profile(sdk: Path) -> str:
     for profiles_xml in [
         sdk.parent / "sdk-data/profile/profiles.xml",
@@ -238,13 +219,9 @@ def platform_stubs(gcc: Path, rootstrap: Path, libdir: str, folder: Path) -> lis
 def check_engine_loader(engine: Path, rootstrap: Path, libdir: str) -> None:
     """A prebuilt export can target a newer loader than the app's SDK."""
     dynamic = subprocess.check_output(["readelf", "-Wd", engine])
-    folders = (rootstrap / libdir, rootstrap / "usr" / libdir)
-    for name in ("libz.so.1", "libturbojpeg.so.0"):
-        if f"[{name}]".encode() in dynamic and not any((folder / name).is_file() for folder in folders):
-            raise ValueError(f"{engine.name} requires {name}. Rebuild the engine with {rootstrap}")
     if b"(RELR)" not in dynamic:
         return
-    for folder in folders:
+    for folder in (rootstrap / libdir, rootstrap / "usr" / libdir):
         libc = folder / "libc.so.6"
         if libc.is_file() and b"GLIBC_ABI_DT_RELR" in subprocess.check_output(["readelf", "-WV", libc]):
             return
@@ -296,32 +273,6 @@ def setup_engines(arches: list[str]) -> None:
         print(f"Also available for Tizen: {', '.join(others)}. Download with ./rite setup --tizen {' '.join(others)}")
 
 
-def static_manifest(app_dir: Path, build_root: Path, engine_app: Path) -> Path:
-    """Only source builds need to replace the SDK bindings with the engine crate."""
-    stage = build_root / "stage"
-    stage.mkdir(parents=True, exist_ok=True)
-    for item in ("src", "assets"):
-        src_item = app_dir / item
-        dst_item = stage / item
-        if dst_item.is_symlink() or dst_item.exists():
-            if dst_item.is_symlink():
-                dst_item.unlink()
-            else:
-                shutil.rmtree(dst_item)
-        if src_item.exists():
-            dst_item.symlink_to(src_item)
-
-    toml_text = (app_dir / "Cargo.toml").read_text(encoding="utf-8")
-    toml_text = re.sub(r'riteui\s*=\s*\{\s*path\s*=\s*"[^"]+"', f'riteui = {{ path = {json.dumps(str(engine_app))}', toml_text)
-    manifest = stage / "Cargo.toml"
-    manifest.write_text(toml_text, encoding="utf-8")
-    stage_lock = stage / "Cargo.lock"
-    engine_lock = engine_app.parent / "Cargo.lock"
-    if not stage_lock.exists() and engine_lock.is_file():
-        shutil.copyfile(engine_lock, stage_lock)
-    return manifest
-
-
 def build_tpk(
     app_dir: Path,
     *,
@@ -358,33 +309,19 @@ def build_tpk(
     build_root.mkdir(parents=True, exist_ok=True)
     # Keep relative Cargo dependencies (including widget sets) anchored at the app.
     manifest = app_dir / "Cargo.toml"
-    if link_mode == "static":
-        manifest = static_manifest(app_dir, build_root, find_engine_app(engine_override))
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
     cache = (target_dir or SDK_ROOT / "target/tizen").resolve()
-    rootstrap, gcc, link, configs = cross(sdk, api_ver, arch_key, cache)
-    libs = ()
-    channel = "stable"
+    rootstrap, _, link, configs = cross(sdk, api_ver, arch_key, cache)
     declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
     gles = "gles" if "gles" in declared else "riteui/gles"
-    if link_mode == "static":
-        # Tizen 11 blocks dlopen of platform libraries, so the executable must name them in DT_NEEDED.
-        gles += ",riteui/tizen-linked"
-        libraries = ",".join(f"-l{name}" for name in PLATFORM_LIBRARIES)
-        link.append(f"-Clink-arg=-Wl,--push-state,--no-as-needed,{libraries},--pop-state")
     flags = shared.app_features(f"{gles},{extra_features}" if extra_features else gles, no_default)
     env = os.environ.copy()
-    env.pop("RITEUI_SHARED_SDK", None)
-    if link_mode != "static":
-        selected = shared.selected_features(manifest, rust_target, flags) if link_mode == "shared" else None
-        root, libs = shared.engine(engine_override, "tizen", rust_target, cache / "shared", configs=configs,
-                                   selected=selected, links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
-        check_engine_loader(libs[0], rootstrap, libdir)
-        env["RITEUI_SHARED_SDK"] = str(root)
-        channel = shared.toolchain(root)
+    root, libs = shared.engine(engine_override, "tizen", rust_target, cache / "shared", configs=configs, api=api_ver, sdk=sdk)
+    check_engine_loader(libs[0], rootstrap, libdir)
+    env["RITEUI_SHARED_SDK"] = str(root)
     cmd = [
-        "cargo", "+" + channel, "rustc", "--bin", exec_name,
+        "cargo", "+" + shared.toolchain(root), "rustc", "--bin", exec_name,
         "--manifest-path", str(manifest),
         "--release",
         "--target", rust_target,
@@ -400,10 +337,7 @@ def build_tpk(
     if not binary.is_file():
         raise FileNotFoundError(f"Expected built binary at {binary}")
 
-    if libs or shutil.which("readelf"):
-        needed = shared.check_binary(binary, link_mode, libs)
-        if any(name.startswith(("libSDL2", "libecore")) for name in needed):
-            raise RuntimeError(f"Unexpected legacy window backend dependency in {binary}")
+    shared.check_binary(binary, link_mode, libs)
 
     stem = f"{pkg_id}-{arch_key}" + ("" if link_mode == "shared" else f"-{link_mode}")
     unsigned = build_root / f"{stem}-unsigned.tpk"
@@ -509,7 +443,7 @@ def main() -> int:
         p.add_argument("--sign")
         p.add_argument("--sdk")
         p.add_argument("--engine")
-        p.add_argument("--link", choices=["shared", "platform", "static"], default="shared")
+        p.add_argument("--link", choices=["shared", "platform"], default="shared")
         p.add_argument("--target-dir", type=Path)
         p.add_argument("--features")
         p.add_argument("--no-sign", action="store_true")

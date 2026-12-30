@@ -17,10 +17,10 @@ ARCHES = ("arm", "arm64", "x86_64")
 
 
 def build(arch, checkout, sdk, cache, out):
-    target, triple = ARCH_MAP[arch][:2]
+    target = ARCH_MAP[arch][0]
     cache = cache / arch
     channel = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
-    rootstrap, gcc, link, configs = cross(sdk, "11.0", arch, cache)
+    rootstrap, _, _, configs = cross(sdk, "11.0", arch, cache)
     # Cargo hides target flags from host macros and build scripts, so remap paths for every rustc call.
     names = {checkout: "/engine", cache: "/target", Path.home(): "/home/builder"}
     wrapper = cache / "rustc-remap"
@@ -32,8 +32,7 @@ def build(arch, checkout, sdk, cache, out):
     os.environ["RUSTC_WRAPPER"] = str(wrapper)
     os.environ["CFLAGS_" + target.replace("-", "_")] = " ".join(
         [f"--sysroot={rootstrap}", *(f"-ffile-prefix-map={path}={name}" for path, name in reversed(names.items()))])
-    root, _ = shared.engine(checkout, "tizen", target, cache / "shared", configs=configs, links=link,
-                            objcopy=gcc.with_name(f"{triple}-objcopy"), rust=channel)
+    root, _ = shared.engine(checkout, "tizen", target, cache / "shared", configs=configs, rust=channel, sdk=sdk)
     files = sorted(p for p in root.rglob("*") if p.is_file())
     for path in files:
         if os.fsencode(Path.home()) in path.read_bytes():

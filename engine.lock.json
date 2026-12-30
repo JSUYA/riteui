@@ -1,36 +1,36 @@
 {
-  "commit": "64152b13ebff635587c4709fa85a12a210d80f87",
+  "commit": "971f00facb2f60d0630b7335ab566c336e4878bc",
   "packages": {
     "aarch64-apple-darwin": {
       "ai": {
-        "archive": "8936fcce3c122a605f4a0b7240221a0b4c97660caf7cb0294073577190d24327",
-        "manifest": "2140d27e558c9deb1f91b9fd50a4d175ed6e5e9a4081f87f49d11a232281bcc5"
+        "archive": "fa162aac6e963d0acd53ebacf399925dcaccf5f27ad2b287f4454397e8fea33c",
+        "manifest": "3ac82c9245df605ab2c3c396098e35530c420a6c2b805efe63aa75151b2c1db8"
       },
-      "archive": "addef7c940743920b65707e2fe88b3338dc2cef851551913a360b88b794d000d",
-      "manifest": "1d7c619624d054b3648817c4d9214939756163d60f17ed67d82d6c30379966f8"
+      "archive": "d712e84d7f12b594965b0286c81ec651e1d359ab6cf4f22d9205aa8621c2042f",
+      "manifest": "6abf4fb699406410625b4d9b82bb74d1d827294e79786d42a5f42cf36816b83f"
     },
     "aarch64-unknown-linux-gnu": {
       "ai": {
-        "archive": "ca9893ea772c9fbe1d3df3861187e88e81da0c2d00df9a02f61ade2fd15f691e",
-        "manifest": "8bd4df4fa9a1b7506a276b0c79c1a50219fc7e73150238375084473f7665d9b0"
+        "archive": "393a52515525c59e26981f9fca806197d075436bcd58ff86b2f26dd6588b67e2",
+        "manifest": "06125540dee2eb63b94076cc96c803fa3c5afa60f06138b5fb95fb8588ec1cff"
       },
-      "archive": "cda57c67eadfbce36791ae1fb6dafb7bf433fd62e59e6cb3b0002003de0ac827",
-      "manifest": "a7cdf406dd5f716644926385b29fa94dc2bdf16380b54240292185eb245a1f82"
+      "archive": "08aa103063137e87229ece5f4cede1bce8cc50bc480815712b08032fe153b27d",
+      "manifest": "e7dcfa2e6d119ead5171588aebfe8e73e970f54ccc513154957d2517c1f2a623"
     },
     "x86_64-unknown-linux-gnu": {
       "ai": {
-        "archive": "e859e60a5f46bda0103f084d1c54175c0530f5c5380e4524d9b736cbde970173",
-        "manifest": "6ea369532ca10b36dd83f2fc87ec4fcda6b02db24a168c214a28da01bb4514e9"
+        "archive": "deded2e280b602d215f31dd10795c39216c0c51d1f1fb9981358978598916fe0",
+        "manifest": "ab71a9de2c51e4ebcee9e240569d35e7f86b8490889fb863bed2d8455bd11f11"
       },
-      "archive": "87e9912bbfdd99b30d326384b7b027c0175232f98b3d77c182f45fd3c780fd79",
-      "manifest": "cbecefa80381df57fb4e7bfe5117eb4e21bf3fe7f15908ef93161e48d6e18bc6"
+      "archive": "7055da61612953a109e676b6e1c37a92f0692806f6fa15408dd690fd13781286",
+      "manifest": "b9d93ecda155412c4f02b3ca7818fdddeacd72e9f851441aaf98cf0c82124771"
     }
   },
   "revision": 5,
   "tizen": {
-    "aarch64-unknown-linux-gnu": "62c286be430006c80dc909ae5625a85c6030aa309ebd5a5ae236af991bdbeca8",
-    "armv7-unknown-linux-gnueabi": "cf739aa81414c131d25aaba94fef2bdda4ea518e93a3de714b0adf9e9b7bc1fc",
-    "x86_64-unknown-linux-gnu": "c7e2c2494c7cf3db9db28c0cf283f4c7c5070f47e5d147980eb19c689faa17b7"
+    "aarch64-unknown-linux-gnu": "0e7c58d7ca6d1a2147819f6e20a82beedbcaaef65ce661016c481cfbcf1696af",
+    "armv7-unknown-linux-gnueabi": "e63ceb34bb6f1988067f14033bb69dfc7976b98c57ff2edeaa8e7e4a012e6cad",
+    "x86_64-unknown-linux-gnu": "88831026586224ef4492998df8caac1a3218fa134a846b80f91a2b45d237f3fd"
   },
   "version": "0.1.0"
 }

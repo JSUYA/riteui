@@ -8,6 +8,10 @@ edition = "2024"
 
 [profile.release]
 strip = "symbols"
+# The application contains the framework, so keep only what it uses.
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
 # Keep dependency builds distinct from the precompiled SDK crates.
 package."*".strip = "none"
 

@@ -22,9 +22,10 @@ def check_linux(directory, manifest, inventory):
             if file.read(4) == b"\x7fELF":
                 expected.add(digest)
     machine = 183 if manifest["target"].startswith("aarch64") else 62
+    shipped = "bin/libriteui.so.1" in manifest["files"]
     if (report["errors"] or manifest["files"]["bin/riteui-mcp"] not in expected
             or expected != {item["sha256"] for item in items}
-            or any(item["legacy_dali"] or item["machine"] != machine or "libriteui.so.1" in item["needed"]
+            or any(item["legacy_dali"] or item["machine"] != machine or "libriteui.so.1" in item["needed"] and not shipped
                    for item in items)):
         raise ValueError("Missing or incompatible Linux REA evidence")
 

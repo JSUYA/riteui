@@ -40,14 +40,13 @@ On Linux, run `"$app"` to open the gallery. Check each build before replacing it
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine
 app=target/linux/packages/shared/widget-sets/bin/widget-sets
 ./rite catalog --app "$app" --json
-python3 samples/widget-sets/test_tools.py "$app" --check-engine
+python3 samples/widget-sets/test_tools.py "$app"
 
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine --no-default-features --features ink
 ./rite catalog --app "$app" --schema
-python3 samples/widget-sets/test_tools.py "$app" --single ink --check-engine
+python3 samples/widget-sets/test_tools.py "$app" --single ink
 ```
 
 For `ink-controls`, change both `--features` and `--single`. The test checks the tiles
 against `./rite widgets list`, their bounds in a single rendered frame, the catalog,
-[shared interactions](steps.json) and [choices and overlays](gallery-steps.json). Use `--check-engine` with Linux shared builds
-from source to check optional symbols with `nm`. Omit it for prebuilt full exports.
+[shared interactions](steps.json) and [choices and overlays](gallery-steps.json).

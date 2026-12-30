@@ -294,12 +294,8 @@ class Reload(unittest.TestCase):
                     self.assertTrue(select.select([dev.stdout], [], [], 120)[0])
                     child = int(dev.stdout.readline())
                     if engine:
-                        proc = Path(f"/proc/{child}")
-                        libs = (proc / "exe").resolve().parent.parent / "lib"
-                        maps = (proc / "maps").read_text()
-                        for pattern in ("libriteui-*.so", "libstd-*.so"):
-                            runtime, = libs.glob(pattern)
-                            self.assertIn(str(runtime), maps)
+                        self.assertIn(str(Path(engine).resolve() / "lib/libriteui.so.1"),
+                                      Path(f"/proc/{child}/maps").read_text())
                     if key == "q":
                         os.write(master, b"q")
                     else:

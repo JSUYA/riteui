@@ -23,7 +23,7 @@ class Engine(unittest.TestCase):
         (root / "app/Cargo.toml").write_text('[package]\nversion="0.1.0"')
         src = root / "build"
         files = {}
-        for name in ["bin/riteui-mcp", "rust/libriteui.rlib", "rust/rustc.txt"]:
+        for name in ["bin/riteui-mcp", "bin/libriteui.so.1", "rust/libriteui.rlib", "rust/rustc.txt"]:
             file = src / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(name)

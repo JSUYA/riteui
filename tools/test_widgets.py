@@ -8,7 +8,6 @@ import tempfile
 import tomllib
 import unittest
 
-from shared import selected_features
 from widgets import ROOT, registry
 
 
@@ -49,30 +48,6 @@ class WidgetSets(unittest.TestCase):
             starter = (app / "src/main.rs").read_text()
             self.assertIn("ui.app(Screen(", starter)
             self.assertIn("set.try_catalog()?", starter)
-            target = "x86_64-unknown-linux-gnu"
-            self.assertEqual(selected_features(manifest, target, []), {"accessibility"})
-            self.assertEqual(selected_features(manifest, target, ["--features", "agent"]),
-                             {"accessibility", "agent"})
-
-    def test_components_select_renderer_capabilities(self):
-        for name in ("default", "ink"):
-            with self.subTest(widget_set=name):
-                self.check_components(name)
-
-    def check_components(self, name):
-        with tempfile.TemporaryDirectory() as tmp:
-            app = Path(tmp) / "reader"
-            cli("new", app, "--widget-set", name)
-            manifest = app / "Cargo.toml"
-            manifest.write_text(manifest.read_text().replace(
-                'widgets = { package', 'widgets = { default-features = false, package'))
-            for key, expected in [("button", set()), ("markdown", {"markdown", "lottie"}),
-                                  ("lottie", {"lottie"}), ("choices", {"lottie"}), ("chart", {"chart"}),
-                                  ("webview", {"webview"}), ("media", {"webview"})]:
-                with self.subTest(key=key):
-                    actual = selected_features(manifest, "x86_64-unknown-linux-gnu",
-                                               ["--features", "widgets/" + key])
-                    self.assertEqual(actual, {"accessibility"} | expected)
 
     def test_add_validates_before_changing_dependencies(self):
         with tempfile.TemporaryDirectory() as tmp:

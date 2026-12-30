@@ -15,7 +15,7 @@ import tomllib
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from assemble import ROOT, compatible, revision, sha, verify
+from assemble import ENGINES, ROOT, compatible, revision, sha, verify
 
 REPO = "riteui/riteui"
 LOCK = ROOT / "engine.lock.json"
@@ -99,7 +99,7 @@ def validate(engine, target, version, pin, quick=False, ai=False):
         raise ValueError("Engine version or host mismatch")
     required = ["bin/riteui-mcp"]
     if ai:
-        if any(n != "bin/riteui-mcp" and not n.startswith("licenses/") for n in manifest["files"]):
+        if any(n not in {"bin/riteui-mcp"} | ENGINES and not n.startswith("licenses/") for n in manifest["files"]):
             raise ValueError("Unexpected AI payload")
     else:
         required.extend(["rust/libriteui.rlib", "rust/rustc.txt"])
