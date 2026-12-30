@@ -13,31 +13,34 @@ const ENGINE: &str = if cfg!(target_os = "macos") {
 /// Links the engine by its full path, so that programs in `target` start from any directory.
 /// `./rite build` makes packages for other computers.
 fn link(engine: &Path, out: &Path) {
-    let run = |command: &mut Command| {
-        let status = command
-            .status()
-            .unwrap_or_else(|e| panic!("{command:?}: {e}"));
-        assert!(status.success(), "{command:?}: {status}");
-    };
-    let library = out.join(ENGINE);
+    let functions = [
+        "call",
+        "clock",
+        "object_release",
+        "object_share",
+        "set_notify",
+    ];
+    // Programs take over the name of the library that they are linked with.
     if cfg!(target_os = "macos") {
-        fs::copy(engine, &library).unwrap();
-        run(Command::new("install_name_tool")
-            .arg("-id")
-            .args([&library, &library]));
-        run(Command::new("codesign")
-            .args(["-f", "-s", "-"])
-            .arg(&library));
+        // Only the linker reads this file. `rite dev` searches this directory for libraries.
+        let target = if cfg!(target_arch = "aarch64") {
+            "arm64-macos"
+        } else {
+            "x86_64-macos"
+        };
+        let name = engine.to_str().unwrap().replace('\'', "''");
+        let symbols = functions.map(|f| format!("_riteui_{f}")).join(", ");
+        fs::write(
+            out.join("libriteui.tbd"),
+            format!(
+                "--- !tapi-tbd\ntbd-version: 4\ntargets: [ {target} ]\ninstall-name: '{name}'\n\
+                 current-version: 0\ncompatibility-version: 0\n\
+                 exports:\n  - targets: [ {target} ]\n    symbols: [ {symbols} ]\n...\n"
+            ),
+        )
+        .unwrap();
     } else {
-        // Programs take over the name of the library that they are linked with.
         let source = out.join("engine.c");
-        let functions = [
-            "call",
-            "clock",
-            "object_release",
-            "object_share",
-            "set_notify",
-        ];
         fs::write(
             &source,
             functions
@@ -45,11 +48,16 @@ fn link(engine: &Path, out: &Path) {
                 .concat(),
         )
         .unwrap();
-        run(Command::new("cc")
+        let mut command = Command::new("cc");
+        command
             .args(["-shared", "-nostdlib", "-Xlinker", "-soname", "-Xlinker"])
             .args([engine, &source])
             .arg("-o")
-            .arg(&library));
+            .arg(out.join(ENGINE));
+        let status = command
+            .status()
+            .unwrap_or_else(|e| panic!("{command:?}: {e}"));
+        assert!(status.success(), "{command:?}: {status}");
     }
     println!("cargo:rustc-link-search=native={}", out.display());
 }
