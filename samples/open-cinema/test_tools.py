@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,9 @@ class OpenCinema(unittest.TestCase):
         self.assertRegex(result["nodes"][0]["name"], r"00:(29|3\d)")
 
     def test_missing_decoder_can_retry_and_exit(self):
+        if sys.platform == "darwin":
+            # Hide FFmpeg only. The accessibility connection needs launchctl.
+            (self.cwd / "launchctl").symlink_to(shutil.which("launchctl"))
         self.cli("check", "--compact", "--render", env=dict(os.environ, PATH=str(self.cwd)),
                  steps=[{"click": "play"}, {"wait": 450}, {"expect": {"id": "error", "present": True}},
                         {"click": "retry"}, {"wait": 450}, {"click": "exit"},
