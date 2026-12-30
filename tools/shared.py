@@ -42,24 +42,41 @@ def app_features(features, no_default):
 
 
 def selected_features(manifest, target, flags):
-    """Ask Cargo for the unified SDK features. Existing apps keep their full engine."""
+    """Keep the full engine for existing apps. Match Cargo's production target for sets."""
     dep = tomllib.loads(manifest.read_text()).get("dependencies", {}).get("riteui")
-    if not isinstance(dep, dict) or dep.get("default-features", True):
+    if not isinstance(dep, dict) or (dep.get("default-features", True) and not dep.get("workspace")):
         return None
-    graph = json.loads(subprocess.check_output([
-        "cargo", "+stable", "metadata", "--format-version=1", "--filter-platform", target,
-        "--manifest-path", manifest, *flags], cwd=manifest.parent, text=True))
-    nodes = {node["id"]: node["features"] for node in graph["resolve"]["nodes"]}
-    packages = [pkg for pkg in graph["packages"] if pkg["id"] in nodes]
-    if not any((pkg["metadata"] or {}).get("riteui", {}).get("widgetset") for pkg in packages):
+
+    def cargo(*args):
+        return subprocess.check_output(["cargo", "+stable", *args, "--manifest-path", manifest, *flags],
+                                       cwd=manifest.parent, text=True)
+
+    # Metadata identifies widget libraries but unifies features across the whole workspace.
+    graph = json.loads(cargo("metadata", "--format-version=1", "--filter-platform", target))
+    sets = set()
+    for pkg in graph["packages"]:
+        if (pkg["metadata"] or {}).get("riteui", {}).get("widgetset"):
+            label = f"{pkg['name']} v{pkg['version']}"
+            if pkg["source"] is None:
+                label += f" ({Path(pkg['manifest_path']).parent})"
+            sets.add(label)
+    if not sets:
         return None
-    sdk = [pkg for pkg in packages if pkg["name"] == "riteui"]
+
+    # cargo tree resolves the selected package with the target's normal edges. Keep the
+    # source in each package label so distinct SDK copies cannot masquerade as one.
+    tree = cargo("tree", "--target", target, "--edges", "normal", "--prefix", "none",
+                 "--color", "never", "--format", "{p}\t{f}")
+    packages = dict(line.removesuffix(" (*)").rsplit("\t", 1) for line in tree.splitlines())
+    if sets.isdisjoint(packages):
+        return None
+    sdk = [features for name, features in packages.items() if name.startswith("riteui v")]
     if len(sdk) != 1:
         raise ValueError("Widget sets and the app must use the same RiteUI dependency")
-    features = set(nodes[sdk[0]["id"]])
+    features = set(sdk[0].split(","))
     if "full" in features:
         return None
-    return (features - {"window", "gles", "default"}) | {"accessibility"}
+    return (features - {"", "window", "gles", "default"}) | {"accessibility"}
 
 
 def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy", dev=False,

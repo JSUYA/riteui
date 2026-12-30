@@ -34,20 +34,43 @@ class SharedSDK(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Incompatible"):
                 shared.validate(self.root, *args)
 
-    def test_widgetset_features_follow_cargo_resolution(self):
-        manifest = self.root / "Cargo.toml"
-        manifest.write_text('[dependencies]\nriteui = { path = "../app", default-features = false }')
-        graph = {"packages": [{"id": "sdk", "name": "riteui", "metadata": None},
-                              {"id": "set", "name": "demo", "metadata": {"riteui": {"widgetset": "demo"}}}],
-                 "resolve": {"nodes": [{"id": "sdk", "features": ["window", "gles", "agent", "svg"]}]}}
-        flags = shared.app_features("ink", True)
-        with patch("shared.subprocess.check_output", side_effect=lambda *a, **kw: json.dumps(graph)) as cargo:
-            self.assertIsNone(shared.selected_features(manifest, "target", flags))
-            graph["resolve"]["nodes"].append({"id": "set", "features": []})
-            self.assertEqual(shared.selected_features(manifest, "target", flags), {"accessibility", "agent", "svg"})
-            self.assertEqual(cargo.call_args.args[0][-3:], ["--no-default-features", "--features", "ink"])
-            graph["resolve"]["nodes"][0]["features"].append("full")
-            self.assertIsNone(shared.selected_features(manifest, "target", flags))
+    def test_widgetset_features_follow_the_target_apps_normal_dependencies(self):
+        target = "x86_64-unknown-linux-gnu"
+        workspace = self.root / "workspace"
+        app = workspace / "reader"
+        other = workspace / "other"
+        for folder in (app, other):
+            (folder / "src").mkdir(parents=True)
+            (folder / "src/main.rs").write_text("fn main() {}")
+        sdk = shared.ROOT
+        dep = f'riteui = {{path="{sdk}/app", default-features=false, features=["agent"]}}\n'
+        default = f'riteui-default = {{path="{sdk}/widgetset/default"}}\n'
+        ink = f'widgets = {{package="riteui-ink", path="{sdk}/widgetset/ink", features=["agent"]}}\n'
+        (workspace / "Cargo.toml").write_text(
+            '[workspace]\nresolver="3"\nmembers=["reader","other"]\n[workspace.dependencies]\n' + dep)
+
+        def package(name):
+            return f'[package]\nname="{name}"\nversion="0.1.0"\nedition="2024"\n[dependencies]\n'
+
+        lean = {"accessibility", "agent"}
+        manifest = app / "Cargo.toml"
+        for case, app_deps, sibling, expected in [
+                ("normal", ink, "", lean),
+                ("dev", ink + "[dev-dependencies]\n" + default, "", lean),
+                ("build", ink + "[build-dependencies]\n" + default, "", lean),
+                ("other platform", ink + "[target.'cfg(windows)'.dependencies]\n" + default, "", lean),
+                ("sibling", ink, default, lean),
+                ("full", ink + default, "", None),
+                ("unrelated", "", ink, None)]:
+            with self.subTest(case=case):
+                (other / "Cargo.toml").write_text(package("other") + sibling)
+                manifest.write_text(package("reader") + dep + app_deps)
+                self.assertEqual(shared.selected_features(manifest, target, []), expected)
+        manifest.write_text(package("reader") + 'riteui.workspace=true\n' + ink +
+                            '[features]\ndefault=["riteui/full"]\nicons=["riteui/svg"]\n')
+        self.assertIsNone(shared.selected_features(manifest, target, []))
+        flags = shared.app_features("icons", True)
+        self.assertEqual(shared.selected_features(manifest, target, flags), lean | {"svg"})
 
     def test_reject_incompatible_reduced_export(self):
         path = self.root / "shared.json"
