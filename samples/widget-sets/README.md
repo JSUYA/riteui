@@ -1,63 +1,53 @@
-# Compare the default set with Ink
+# Widget set gallery
 
 **English** · [한국어](README.ko.md)
 
-| Default | Ink |
-| --- | --- |
-| ![Reading goal with blue controls](default.png) | ![The same goal with a dark green button and a mint badge](ink.png) |
+Choose one widget set when building the app. On the Tizen 11 emulator the gallery opens
+fullscreen at 1920 × 1080. All widgets fit above the navigation bar. Only the previews
+of scrollable widgets scroll.
 
-The default set keeps the [existing Rust widgets](../../README.md#components).
-The [Ink library](../../widgetset/ink/src/lib.rs) styles buttons, switches and progress indicators and adds
-`InkBadge`. Both modes load [the same A2UI screen](src/reading.json). Ink updates
-[one badge](src/badge.json). The app reads the set name and agent component count from its catalog.
+| Cargo feature | Visible widgets | Agent Catalog | Tizen capture |
+| --- | ---: | ---: | --- |
+| `standard` (default) | 34 | 20 | [Default](default.png) |
+| `ink` | 35 | 21 | [Ink](ink.png) |
+| `ink-controls` | 6 | 6 | Layout, text and three controls |
+
+Default and Ink put the same 34 widgets in the same positions on a 7 × 5 grid.
+Ink adds `InkBadge` in the last cell. The sample enables the Ink library's `standard`
+feature to cover the [full set](../../widgetset/). The `ink-controls` build keeps only
+Column, Row, Text, Button, Switch and ProgressIndicator.
+The Agent Catalog lists only widgets with A2UI contracts. Ink replaces the sample
+[text](src/reading.json) with [a badge](src/badge.json) through the same catalog as the app.
+
+Tap a dialog or toast preview to open the actual overlay. The platform tiles use
+[local sample hosts](../ui_gallery/src/demos/hosts.rs), an image sequence for video,
+a generated media frame and an on-demand GL surface. No external service is required.
 
 ## Build and inspect
 
-Check out `feat/widget-sets` in both repositories side by side. Run these commands from
-the SDK root using the [Linux shared engine prerequisites](../../docs/shared-engine.md).
-The r5 binary pinned by `./rite setup` includes this API. The shared build below still needs the engine checkout.
+Run from the SDK root with the [shared engine prerequisites](../../docs/shared-engine.md)
+and the matching engine checkout. For Tizen, use an SDK with Core Wayland. Each build
+replaces the previous output.
+
+```sh
+./rite build -d tizen samples/widget-sets --arch x86_64 --engine ../riteui-engine --no-sign
+./rite build -d tizen samples/widget-sets --arch x86_64 --engine ../riteui-engine --no-sign --no-default-features --features ink
+```
+
+On Linux, run `"$app"` to open the gallery. Check each build before replacing it.
 
 ```sh
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine
 app=target/linux/packages/shared/widget-sets/bin/widget-sets
 ./rite catalog --app "$app" --json
-RITEUI_WIDGET_SET=ink ./rite catalog --app "$app" --json
-RITEUI_WIDGET_SET=ink ./rite catalog --app "$app" --schema > ink.json
-python3 samples/widget-sets/test_tools.py "$app"
-```
+python3 samples/widget-sets/test_tools.py "$app" --check-engine
 
-Run `"$app"` or `RITEUI_WIDGET_SET=ink "$app"` to open a window. The sample reads
-`RITEUI_WIDGET_SET` at startup and uses `default` when unset. The test runs the
-[same steps](steps.json) on both sets, compares captures of the three controls
-and ensures the default catalog rejects the extra badge.
-
-The Tizen 11 x86_64 emulator build requires an SDK with Core Wayland.
-
-```sh
-./rite build -d tizen samples/widget-sets --arch x86_64 --engine ../riteui-engine --no-sign
-```
-
-## Build just one set
-
-The comparison app includes both sets. Rebuild at the same path with just Ink using
-
-```sh
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine --no-default-features --features ink
-./rite catalog --app "$app" --json
-python3 samples/widget-sets/test_tools.py "$app" --single ink
+./rite catalog --app "$app" --schema
+python3 samples/widget-sets/test_tools.py "$app" --single ink --check-engine
 ```
 
-| Cargo feature | Active catalog | Contents |
-| --- | --- | --- |
-| `standard` | 20 standard entries | No Ink dependency |
-| `ink` | 7 entries | Three layout/text entries, three controls and the badge |
-| `ink-controls` | 6 entries | Omits the badge implementation and JSON |
-
-Pass the same value to the build's `--features` and the test's `--single`.
-The same build flags work on Tizen. An environment variable cannot enable a set omitted at build time.
-See [widget set packages and app integration](../../widgetset/README.md).
-
-Add `--check-engine` to the Linux tests when building the shared engine from source.
-The test uses `nm` to check that the Markdown parser, chart and WebView symbols are present
-in the full build and absent in both Ink-only builds. A prebuilt full export can retain these
-modules even when the catalog is restricted, so omit this flag for that comparison.
+For `ink-controls`, change both `--features` and `--single`. The test checks the tiles
+against `./rite widgets list`, their bounds in a single rendered frame, the catalog,
+[shared interactions](steps.json) and [choices and overlays](gallery-steps.json). Use `--check-engine` with Linux shared builds
+from source to check optional symbols with `nm`. Omit it for prebuilt full exports.

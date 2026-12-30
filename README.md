@@ -148,7 +148,7 @@ symbols for a build, run `CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
 
 The [components below](#components) form the default Rust widget set.
 [Default and Ink](widgetset/) are independent Cargo projects.
-Build the [comparison app](samples/widget-sets/) with one or both sets and run
+The [gallery](samples/widget-sets/) displays every widget from the set selected at build time. Run
 `./rite catalog --app "$app" --json` to see the active A2UI contracts and changes.
 
 ## Architecture
