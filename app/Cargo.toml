@@ -9,7 +9,7 @@ license = "Apache-2.0"
 default = ["window", "full"]
 window = []
 gles = ["window"]
-full = ["accessibility", "canvas", "chart", "hyphenation", "input-filter", "jpeg", "lottie", "markdown", "network", "svg", "webp"]
+full = ["accessibility", "canvas", "chart", "hyphenation", "input-filter", "jpeg", "lottie", "markdown", "network", "svg", "webp", "webview"]
 agent = []
 reload = []
 canvas = []
@@ -23,6 +23,7 @@ jpeg = []
 network = []
 svg = []
 webp = []
+webview = []
 
 [[example]]
 name = "counter"

@@ -17,6 +17,7 @@ OPTIONS = FULL
 FORMATS = {"svg": r"\.svg|\bIconButtonStyle\b", "jpeg": r"\.jpe?g", "webp": r"\.webp"}
 NAMES = {
     "canvas": r"\b(Canvas|CanvasView)\b",
+    "webview": r"\b(WebView\w*|WebEngine\w*|web_engine|web_view|web_view_types)\b",
     "markdown": r"\b(Markdown|MarkdownView)\b",
     "chart": r"\b(Chart|ChartView)\b",
     # Task lists of Markdown are check boxes, whose icons are Lottie files.
@@ -70,6 +71,7 @@ def check():
     assert list(parts("Text::new(name)")) == ["accessibility"]
     assert list(parts("// Chart\nButton::new(\"a\") /* Canvas */")) == ["accessibility"]
     assert "chart" in parts("Chart::bar(all)") and "canvas" in parts("Canvas::new(1., 1.)")
+    assert "webview" in parts("WebView::new()") and "webview" in parts("app.web_engine(e)")
     assert "markdown" in parts("Markdown::new(s)")
     assert "lottie" in parts('Checkbox::new("a", on)') and "lottie" in parts("Markdown::new(s)")
     assert list(parts('Image::new("a.svg")')) == ["accessibility", "svg"]

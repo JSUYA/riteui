@@ -59,7 +59,8 @@ class WidgetSets(unittest.TestCase):
             manifest.write_text(manifest.read_text().replace(
                 'widgets = { package', 'widgets = { default-features = false, package'))
             for key, expected in [("button", set()), ("markdown", {"markdown", "lottie"}),
-                                  ("lottie", {"lottie"}), ("chart", {"chart"})]:
+                                  ("lottie", {"lottie"}), ("chart", {"chart"}),
+                                  ("webview", {"webview"}), ("media", {"webview"})]:
                 with self.subTest(key=key):
                     actual = selected_features(manifest, "x86_64-unknown-linux-gnu",
                                                ["--features", "widgets/" + key])
