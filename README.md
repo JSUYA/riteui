@@ -100,8 +100,22 @@ Install Rust stable and GNU `binutils`, then run these commands from the SDK roo
 ```sh
 ./rite build -d linux samples/iot-home --engine ../riteui-engine
 ./target/linux/packages/shared/iot-home/bin/iot-home
-./rite build -d tizen samples/iot-home --arch x86_64 --engine ../riteui-engine
 ```
+
+### Run on a Tizen device
+
+Use an x86_64 Linux host with the Tizen SDK, a signing profile and one device connected through `sdb`.
+The first build downloads the engine for `--arch` from the public release.
+
+```sh
+./rite setup
+rustup toolchain install stable
+rustup toolchain install 1.99.0 --target aarch64-unknown-linux-gnu,armv7-unknown-linux-gnueabi
+./rite run -d tizen samples/iot-home --arch arm64   # Raspberry Pi
+./rite run -d tizen samples/iot-home --arch arm     # TV
+```
+
+On the emulator, use `--arch x86_64`.
 
 The default `--link shared` bundles the engine with each app. To share one copy, install the matching SDK's `lib/` on the platform once and build each app with `--link platform`. Use `--link static` for static builds. [Prerequisites and deployment](docs/shared-engine.md)
 
