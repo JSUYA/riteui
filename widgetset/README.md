@@ -35,7 +35,8 @@ let app = ui.app(ui.surface("main"));
 ```
 
 Enable `agent` in the widget library. `try_catalog()` reports missing registration.
-`ui.app(root)` applies the catalog's widget set once. Do not install another set on the same app.
+`ui.app(root)` applies the catalog's widget set once. For manual installation, reuse the same
+set value. The agent rejects separate registrations with the same name.
 
 This selection exposes Column, Row, Text, Button and InkBadge. Enable Ink's `standard`
 feature to extend the full standard catalog. Use `riteui-default` and
@@ -44,9 +45,15 @@ feature to extend the full standard catalog. Use `riteui-default` and
 ## Package size
 
 - For `--link shared` apps using these sets with the SDK's default features disabled, the CLI
-  reads Cargo's resolved features. Building the engine from source retains window support and
-  accessibility and selects the requested renderers. Any dependency enabling `riteui/full`
-  brings back the full engine.
+  reads the app's runtime dependencies for the selected target. Dev dependencies, build
+  dependencies and sets used only by other workspace members are excluded. Source builds
+  retain window support and accessibility. A runtime dependency enabling `riteui/full`
+  selects the full engine.
+- With `default-features = false` on the default set, choose `chart`, `markdown` and `webview`
+  individually. Omitting them removes chart gestures, the Markdown parser and WebView
+  registration and hosting respectively. The existing `media` group includes `webview`.
+  The `markdown` group enables `lottie` for task lists. Without Markdown, Text in the A2UI
+  basic catalog displays formatting markers literally.
 - An explicit export retains its compiled features. Platform builds target a common full runtime.
   The app links set-specific styles and new widgets. Shared control behavior and fallback styles
   remain in the engine. Catalog filtering controls what the agent sees.
