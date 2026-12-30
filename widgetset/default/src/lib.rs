@@ -32,7 +32,7 @@ widgets! {
 }
 
 pub fn widget_set() -> WidgetSet {
-    let set = WidgetSet::default();
+    let set = WidgetSet::new("default", |app| app);
     #[cfg(feature = "agent")]
     let set = set.with_catalog(select);
     set

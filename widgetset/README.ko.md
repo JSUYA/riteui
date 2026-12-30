@@ -31,9 +31,12 @@ Rust 화면에서는 `App::new(Home).widget_set(riteui_ink::widget_set())`을 �
 use riteui::{agent::AgentUi, prelude::*};
 
 let set = riteui_ink::widget_set();
-let ui = AgentUi::with_catalog(set.catalog(), |_| ());
-let app = App::new(ui.surface("main")).widget_set(set);
+let ui = AgentUi::with_catalog(set.try_catalog()?, |_| ());
+let app = ui.app(ui.surface("main"));
 ```
+
+세트 라이브러리의 `agent` 기능도 켜세요. `try_catalog()`는 등록이 빠지면 오류를 반환합니다.
+`ui.app(root)`가 카탈로그의 위젯 세트를 적용하므로 같은 앱에 다시 설치하지 않습니다.
 
 위 구성의 활성 카탈로그는 Column, Row, Text, Button, InkBadge입니다. `standard` 기능을
 Ink에서 켜면 전체 표준 계약을 유지하면서 Ink의 변경만 적용합니다. 기본 세트는

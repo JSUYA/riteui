@@ -43,6 +43,9 @@ class WidgetSets(unittest.TestCase):
             self.assertEqual((app / deps["widgets"]["path"]).resolve(), ROOT / "widgetset/ink")
             self.assertEqual(deps["widgets"]["package"], "riteui-ink")
             self.assertIn("widgets::widget_set()", (app / "src/main.rs").read_text())
+            starter = (app / "src/main.rs").read_text()
+            self.assertIn("ui.app(Screen(", starter)
+            self.assertIn("set.try_catalog()?", starter)
             target = "x86_64-unknown-linux-gnu"
             self.assertEqual(selected_features(manifest, target, []), {"accessibility"})
             self.assertEqual(selected_features(manifest, target, ["--features", "agent"]),

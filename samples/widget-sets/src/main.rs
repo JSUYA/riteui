@@ -51,15 +51,15 @@ fn main() -> Result<(), String> {
         "ink" => riteui_ink::widget_set(),
         _ => return Err(format!("widget set '{selection}' is not in this build")),
     };
-    let ui = AgentUi::with_catalog(set.catalog(), |_| ());
+    let ui = AgentUi::with_catalog(set.try_catalog()?, |_| ());
     let load = |message| ui.receive(message).map_err(|issues| format!("{issues:?}"));
     load(include_str!("reading.json"))?;
     #[cfg(feature = "ink")]
     if selection == "ink" {
         load(include_str!("badge.json"))?;
     }
-    let app = App::new(Reading { ui: ui.clone() })
-        .widget_set(ui.catalog().widget_set())
+    let app = ui
+        .app(Reading { ui: ui.clone() })
         .title("RiteUI widget sets")
         .size(440, 500);
     if env::args().any(|a| a == "--headless") {

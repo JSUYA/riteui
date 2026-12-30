@@ -14,13 +14,12 @@ impl Component for Screen {
 fn main() -> Result<(), String> {
     let set = widgets::widget_set();
     #[cfg(not(feature = "agent"))]
-    let root = Counter;
+    let app = App::new(Counter).widget_set(set);
     #[cfg(feature = "agent")]
-    let ui = riteui::agent::AgentUi::with_catalog(set.catalog(), |_| ());
+    let ui = riteui::agent::AgentUi::with_catalog(set.try_catalog()?, |_| ());
     #[cfg(feature = "agent")]
-    let root = Screen(ui.clone());
-    let app = App::new(root)
-        .widget_set(set)
+    let app = ui.app(Screen(ui.clone()));
+    let app = app
         .title("Counter")
         .size(320, 200)
         .icon(include_bytes!("../assets/icon.png"));

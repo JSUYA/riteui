@@ -30,9 +30,12 @@ both dependencies for a Rust-only app. Agent screens use the same set for the ca
 use riteui::{agent::AgentUi, prelude::*};
 
 let set = riteui_ink::widget_set();
-let ui = AgentUi::with_catalog(set.catalog(), |_| ());
-let app = App::new(ui.surface("main")).widget_set(set);
+let ui = AgentUi::with_catalog(set.try_catalog()?, |_| ());
+let app = ui.app(ui.surface("main"));
 ```
+
+Enable `agent` in the widget library. `try_catalog()` reports missing registration.
+`ui.app(root)` applies the catalog's widget set once. Do not install another set on the same app.
 
 This selection exposes Column, Row, Text, Button and InkBadge. Enable Ink's `standard`
 feature to extend the full standard catalog. Use `riteui-default` and
