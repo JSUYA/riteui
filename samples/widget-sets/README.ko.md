@@ -56,3 +56,8 @@ python3 samples/widget-sets/test_tools.py "$app" --single ink
 빌드 명령의 `--features`와 테스트의 `--single`에 같은 값을 사용합니다.
 Tizen에도 동일한 옵션을 붙일 수 있습니다. 빌드에서 빠진 세트는 환경 변수로 활성화할 수 없습니다.
 [세트별 패키지와 앱 연동](../../widgetset/README.ko.md)을 참고하세요.
+
+Linux에서 공유 엔진을 소스로 빌드한 경우 테스트에 `--check-engine`을 붙이세요.
+`nm`으로 전체 빌드에 Markdown 파서, 차트, WebView 심볼이 있고 두 Ink 전용 빌드에서
+빠졌는지 확인합니다. 미리 빌드한 전체 엔진은 카탈로그를 제한해도 이 모듈들을 포함할 수 있어
+그 경우에는 이 옵션을 생략합니다.

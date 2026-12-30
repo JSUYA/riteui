@@ -19,6 +19,16 @@ def run(app, name, command, *args, ok=True):
     return report["results"]
 
 
+def verify_engine(app, feature):
+    engine, = (app.parent.parent / "lib").glob("libriteui-*.so")
+    symbols = subprocess.check_output(["nm", "-D", "-C", "--defined-only", engine], text=True)
+    assert "riteui::agent::" in symbols
+    full = feature in (None, "standard")
+    for module in ("chart", "markdown", "markdown_view", "pulldown_cmark", "web_view"):
+        assert (module + "::" in symbols) == full, (engine, module, full)
+    print(engine.name, engine.stat().st_size, "bytes, optional engine modules verified")
+
+
 def verify(app):
     default, = run(app, "default", "catalog")
     assert default["widgetSet"] == "default" and default["changes"] == {}
@@ -50,8 +60,12 @@ def verify(app):
 def verify_single(app, feature):
     name = "default" if feature == "standard" else "ink"
     other = "ink" if name == "default" else "default"
-    catalog, = run(app, name, "catalog")
-    assert catalog["widgetSet"] == name
+    catalog, = run(app, name, "catalog", "--schema")
+    schema = catalog["schema"]
+    assert catalog["widgetSet"] == name == schema["x-riteui-widget-set"]
+    assert catalog["changes"] == schema["x-riteui-changes"]
+    names = {c["properties"]["component"]["const"] for c in schema["items"]["oneOf"]}
+    assert names == set(catalog["components"])
     assert ("InkBadge" in catalog["components"]) == (feature == "ink")
     assert (b"InkBadge" in app.read_bytes()) == (feature == "ink")
     if name == "ink":
@@ -73,7 +87,11 @@ if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("app", type=Path)
     parser.add_argument("--single", choices=["standard", "ink", "ink-controls"])
+    parser.add_argument("--check-engine", action="store_true",
+                        help="check the module selection in a Linux shared build from source")
     args = parser.parse_args()
+    if args.check_engine:
+        verify_engine(args.app.resolve(), args.single)
     if args.single:
         verify_single(args.app.resolve(), args.single)
     else:

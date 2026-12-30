@@ -56,3 +56,8 @@ python3 samples/widget-sets/test_tools.py "$app" --single ink
 Pass the same value to the build's `--features` and the test's `--single`.
 The same build flags work on Tizen. An environment variable cannot enable a set omitted at build time.
 See [widget set packages and app integration](../../widgetset/README.md).
+
+Add `--check-engine` to the Linux tests when building the shared engine from source.
+The test uses `nm` to check that the Markdown parser, chart and WebView symbols are present
+in the full build and absent in both Ink-only builds. A prebuilt full export can retain these
+modules even when the catalog is restricted, so omit this flag for that comparison.
