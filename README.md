@@ -105,10 +105,10 @@ Install Rust stable and GNU `binutils`, then run these commands from the SDK roo
 ### Run on a Tizen device
 
 Use an x86_64 Linux host with the Tizen SDK, a signing profile and one device connected through `sdb`.
-The first build downloads the engine for `--arch` from the public release.
+`--tizen` downloads the engines from the public release. A build downloads its engine if it is missing.
 
 ```sh
-./rite setup
+./rite setup --tizen arm64 arm
 rustup toolchain install stable
 rustup toolchain install 1.99.0 --target aarch64-unknown-linux-gnu,armv7-unknown-linux-gnueabi
 ./rite run -d tizen samples/iot-home --arch arm64   # Raspberry Pi

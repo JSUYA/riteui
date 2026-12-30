@@ -1,10 +1,13 @@
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tizen import PLATFORM_LIBRARIES, build_tpk, check_engine_loader, find_rootstrap, platform_stubs, scaffold
+from tizen import PLATFORM_LIBRARIES, build_tpk, check_engine_loader, find_rootstrap, platform_stubs, scaffold, setup_engines
 
 
 class CoreWaylandTests(unittest.TestCase):
@@ -91,6 +94,23 @@ class CoreWaylandTests(unittest.TestCase):
                 self.assertIn("-Wl,-soname,libtizen-core-imf.so.1", run.call_args.args[0])
             self.assertEqual(run.call_count, 2)
             self.assertEqual((root / "stubs/libtizen-core-imf.so").readlink(), Path("libtizen-core-imf.so.1"))
+
+
+class SetupTests(unittest.TestCase):
+    @patch("tizen.shared.validate")
+    @patch("tizen.shared.released")
+    def test_setup_downloads_the_requested_engine_and_lists_the_rest(self, released, validate):
+        with TemporaryDirectory() as directory, patch("tizen.SDK_ROOT", Path(directory)):
+            root = Path(directory)
+            released.return_value = root
+            (root / "shared.json").write_text('{"compiler": "rustc"}')
+            (root / "engine.lock.json").write_text(json.dumps({"tizen": {
+                "armv7-unknown-linux-gnueabi": "", "aarch64-unknown-linux-gnu": ""}}))
+            with redirect_stdout(StringIO()) as out:
+                setup_engines(["arm"])
+            self.assertEqual(released.call_args.args[0], "armv7-unknown-linux-gnueabi")
+            self.assertEqual(validate.call_args.args[1:], ("tizen", "armv7-unknown-linux-gnueabi", "rustc"))
+            self.assertIn("--tizen arm64\n", out.getvalue())
 
 
 class PackagingTests(unittest.TestCase):

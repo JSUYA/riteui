@@ -104,10 +104,10 @@ Rust stable과 GNU `binutils`를 준비하고 SDK 루트에서 실행합니다. 
 ### Tizen 기기에서 실행
 
 Tizen SDK와 서명 프로파일이 있는 x86_64 Linux에서 기기 하나를 `sdb`로 연결합니다.
-처음 빌드할 때 `--arch`에 맞는 엔진을 공개 릴리즈에서 내려받습니다.
+`--tizen`은 공개 릴리즈에서 해당 엔진을 내려받습니다. 엔진이 없으면 빌드할 때 자동으로 받습니다.
 
 ```sh
-./rite setup
+./rite setup --tizen arm64 arm
 rustup toolchain install stable
 rustup toolchain install 1.99.0 --target aarch64-unknown-linux-gnu,armv7-unknown-linux-gnueabi
 ./rite run -d tizen samples/iot-home --arch arm64   # Raspberry Pi

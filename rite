@@ -534,6 +534,8 @@ def main():
         installer = commands.add_parser("setup", help="install or verify the pinned engine for this host")
         installer.add_argument("--repair", action="store_true", help="reinstall and keep the previous directory as a backup")
         installer.add_argument("--only", choices=["ai"], help="install just MCP and its notices")
+        installer.add_argument("--tizen", nargs="+", choices=["arm", "arm64", "x86_64"], metavar="ARCH",
+                               help="also download the Tizen engine for arm (TV), arm64 (Raspberry Pi) or x86_64 (emulator)")
         commands.add_parser("upgrade", help="fast-forward a clean SDK main from origin and install its pinned engine")
         for name, help_text in [("doctor", "check dependencies, engine integrity and MCP"),
                                 ("version", "show SDK, engine and toolchain versions")]:
@@ -663,7 +665,11 @@ def main():
     elif args.command == "test":
         return subprocess.call(["sh", "tools/test_sdk.sh", args.stage or "all"], cwd=ROOT)
     elif args.command == "setup":
-        print("Verified", *setup(repair=args.repair, ai=args.only == "ai"))
+        tag, target = setup(repair=args.repair, ai=args.only == "ai")
+        print("Verified", tag, target)
+        if args.tizen or (not args.only and target == "x86_64-unknown-linux-gnu"):
+            from tizen import setup_engines
+            setup_engines(args.tizen or [])
     elif args.command in ("doctor", "version", "upgrade"):
         sys.path.insert(0, str(ROOT / "tools"))
         from environment import doctor, upgrade, versions

@@ -283,6 +283,19 @@ def cross(sdk: Path, api: str, arch: str, cache: Path) -> tuple[Path, Path, list
     return rootstrap, gcc, link, configs
 
 
+def setup_engines(arches: list[str]) -> None:
+    """Download released engines before the first build, or list what is available."""
+    pins = json.loads((SDK_ROOT / "engine.lock.json").read_text()).get("tizen", {})
+    for arch in arches:
+        target = ARCH_MAP[arch][0]
+        root = shared.released(target, SDK_ROOT / "target/tizen/shared")
+        shared.validate(root, "tizen", target, json.loads((root / "shared.json").read_text())["compiler"])
+        print(f"Verified Tizen {arch} engine ({target})")
+    others = [arch for arch in ("arm", "arm64", "x86_64") if ARCH_MAP[arch][0] in pins and arch not in arches]
+    if others:
+        print(f"Also available for Tizen: {', '.join(others)}. Download with ./rite setup --tizen {' '.join(others)}")
+
+
 def static_manifest(app_dir: Path, build_root: Path, engine_app: Path) -> Path:
     """Only source builds need to replace the SDK bindings with the engine crate."""
     stage = build_root / "stage"
