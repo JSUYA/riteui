@@ -1,18 +1,16 @@
-"""Exercise both widget sets with the same SDK CLI, app binary and inputs."""
+"""Check the widget set selected when building the sample."""
 import json
-import os
 from pathlib import Path
 import subprocess
-import tempfile
 
 HERE = Path(__file__).resolve().parent
 RITE = HERE.parents[1] / "rite"
 
 
-def run(app, name, command, *args, ok=True):
+def run(app, command, *args, ok=True):
     result = subprocess.run(
         [RITE, command, "--app", app, "--json", *args],
-        env=dict(os.environ, RITEUI_WIDGET_SET=name), text=True, capture_output=True, timeout=30,
+        text=True, capture_output=True, timeout=30,
     )
     report = json.loads(result.stdout)
     assert (result.returncode == 0) == report["ok"] == ok, (result.stderr, report)
@@ -23,61 +21,69 @@ def verify_engine(app, feature):
     engine, = (app.parent.parent / "lib").glob("libriteui-*.so")
     symbols = subprocess.check_output(["nm", "-D", "-C", "--defined-only", engine], text=True)
     assert "riteui::agent::" in symbols
-    full = feature in (None, "standard")
+    full = feature != "ink-controls"
     for module in ("chart", "markdown", "markdown_view", "pulldown_cmark", "web_view"):
         assert (module + "::" in symbols) == full, (engine, module, full)
     print(engine.name, engine.stat().st_size, "bytes, optional engine modules verified")
 
 
-def verify(app):
-    default, = run(app, "default", "catalog")
-    assert default["widgetSet"] == "default" and default["changes"] == {}
-    assert "schema" not in default and "InkBadge" not in default["components"]
-    ink, = run(app, "ink", "catalog", "--schema")
-    assert ink["widgetSet"] == "ink"
-    assert ink["changes"] == {"Button": "styled", "Switch": "styled",
-                              "ProgressIndicator": "styled", "InkBadge": "added"}
-    assert set(ink["components"]) == set(default["components"]) | {"InkBadge"}
-    schema = ink["schema"]
-    assert schema["x-riteui-widget-set"] == "ink" and schema["x-riteui-changes"] == ink["changes"]
-    entries = {c["properties"]["component"]["const"]: c for c in schema["items"]["oneOf"]}
-    assert set(entries) == set(ink["components"]) and "text" in entries["InkBadge"]["required"]
-    assert "on_click" in entries["Button"]["required"]
-    rejected, = run(app, "default", "check", "--messages", HERE / "src/badge.json", ok=False)
-    assert "InkBadge" in str(rejected["issues"])
-    with tempfile.TemporaryDirectory() as tmp:
-        for name in ("default", "ink"):
-            results = run(app, name, "check", "--steps", HERE / "steps.json", "--render")
-            assert results[1]["expectations"] == 5
-            for control in ("save", "reminder", "progress"):
-                image = Path(tmp) / f"{name}-{control}.png"
-                run(app, name, "screenshot", "--id", control, "--output", image)
-                if name == "ink":
-                    assert image.read_bytes() != (Path(tmp) / f"default-{control}.png").read_bytes(), control
-    print("Default and Ink catalogs, contracts, interaction and three rendered controls passed")
+def verify_tiles(tree, name, feature):
+    registry = json.loads(subprocess.check_output([RITE, "widgets", "list", "--json"]))
+    groups = next(item["components"] for item in registry if item["name"] == name)
+    expected = {widget for group, widgets in groups.items() for widget in widgets
+                if feature != "ink-controls" or group in {"base", "button", "switch", "progress"}}
+    assert tree["next"] is None
+    width, height = tree["logicalSize"]
+    tiles = {}
+    for node in tree["nodes"]:
+        if not node.get("id", "").startswith("tile-"):
+            continue
+        widget = node["id"].removeprefix("tile-")
+        assert widget not in tiles
+        x, y, w, h = node["bounds"]
+        assert 0 <= x < x + w <= width and 0 <= y < y + h <= height, node
+        assert any(child["parent"] == node["node"] and child.get("name") == widget
+                   for child in tree["nodes"]), widget
+        for other, (a, b, c, d) in tiles.items():
+            assert x + w <= a or a + c <= x or y + h <= b or b + d <= y, (widget, other)
+        tiles[widget] = node["bounds"]
+    assert tiles.keys() == expected, tiles.keys() ^ expected
+    print(feature, len(tiles), "widgets in one frame")
 
 
-def verify_single(app, feature):
+def verify(app, feature):
     name = "default" if feature == "standard" else "ink"
-    other = "ink" if name == "default" else "default"
-    catalog, = run(app, name, "catalog", "--schema")
+    catalog, = run(app, "catalog", "--schema")
     schema = catalog["schema"]
     assert catalog["widgetSet"] == name == schema["x-riteui-widget-set"]
-    assert catalog["changes"] == schema["x-riteui-changes"]
-    names = {c["properties"]["component"]["const"] for c in schema["items"]["oneOf"]}
-    assert names == set(catalog["components"])
-    assert ("InkBadge" in catalog["components"]) == (feature == "ink")
-    assert (b"InkBadge" in app.read_bytes()) == (feature == "ink")
+    changes = {}
     if name == "ink":
-        expected = {"Column", "Row", "Text", "Button", "Switch", "ProgressIndicator"}
-        if feature == "ink":
-            expected.add("InkBadge")
-        assert set(catalog["components"]) == expected
+        changes = dict.fromkeys(["Button", "Switch", "ProgressIndicator"], "styled")
+    if feature == "ink":
+        changes.update(dict.fromkeys(["IconButton", "Checkbox", "RadioGroup", "Dialog"], "styled"))
+        changes["InkBadge"] = "added"
+    assert catalog["changes"] == schema["x-riteui-changes"] == changes
+    entries = {c["properties"]["component"]["const"]: c for c in schema["items"]["oneOf"]}
+    assert entries.keys() == set(catalog["components"])
+    assert "on_click" in entries["Button"]["required"]
+    assert (b"InkBadge" in app.read_bytes()) == (feature == "ink")
+    if feature == "ink":
+        assert "text" in entries["InkBadge"]["required"]
     else:
-        assert not catalog["changes"] and "Chart" in catalog["components"]
-    run(app, other, "catalog", ok=False)
-    results = run(app, name, "check", "--steps", HERE / "steps.json", "--render")
+        rejected, = run(app, "check", "--messages", HERE / "src/badge.json", ok=False)
+        assert "InkBadge" in str(rejected["issues"])
+    if feature == "ink-controls":
+        assert set(entries) == {"Column", "Row", "Text"} | set(changes)
+    else:
+        assert len(entries.keys() - {"InkBadge"}) == 20 and "Chart" in entries
+        assert ("InkBadge" in entries) == (feature == "ink")
+    tree, = run(app, "tree", "--render", "--depth", "5", "--limit", "200")
+    verify_tiles(tree, name, feature)
+    results = run(app, "check", "--steps", HERE / "steps.json", "--render")
     assert results[1]["expectations"] == 5
+    if feature != "ink-controls":
+        results = run(app, "check", "--steps", HERE / "gallery-steps.json", "--render")
+        assert results[1]["expectations"] == 6
     print(feature, "catalog, resources and interaction passed")
 
 
@@ -86,13 +92,10 @@ if __name__ == "__main__":
 
     parser = ArgumentParser()
     parser.add_argument("app", type=Path)
-    parser.add_argument("--single", choices=["standard", "ink", "ink-controls"])
+    parser.add_argument("--single", default="standard", choices=["standard", "ink", "ink-controls"])
     parser.add_argument("--check-engine", action="store_true",
                         help="check the module selection in a Linux shared build from source")
     args = parser.parse_args()
     if args.check_engine:
         verify_engine(args.app.resolve(), args.single)
-    if args.single:
-        verify_single(args.app.resolve(), args.single)
-    else:
-        verify(args.app.resolve())
+    verify(args.app.resolve(), args.single)

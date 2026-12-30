@@ -1,0 +1,20 @@
+{"steps":[
+  {"click":"updates"},
+  {"expect":{"id":"updates","checked":false}},
+  {"click":"period-1"},
+  {"expect":{"id":"period-1","checked":true}},
+  {"click":"show-dialog"},
+  {"wait":500},
+  {"expect":{"id":"close-dialog","present":true}},
+  {"click":"close-dialog"},
+  {"wait":500},
+  {"expect":{"id":"close-dialog","present":false}},
+  {"click":"show-alert"},
+  {"wait":500},
+  {"expect":{"id":"alert","present":true}},
+  {"back":true},
+  {"wait":500},
+  {"expect":{"id":"alert","present":false}},
+  {"click":"show-toast"},
+  {"wait":2400}
+]}
