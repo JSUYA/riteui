@@ -17,6 +17,7 @@ OPTIONS = FULL
 FORMATS = {"svg": r"\.svg|\bIconButtonStyle\b", "jpeg": r"\.jpe?g", "webp": r"\.webp"}
 NAMES = {
     "canvas": r"\b(Canvas|CanvasView)\b",
+    "markdown": r"\b(Markdown|MarkdownView)\b",
     "chart": r"\b(Chart|ChartView)\b",
     # Task lists of Markdown are check boxes, whose icons are Lottie files.
     "lottie": r"\b(Lottie\w*|Checkbox|CheckBox|Radio|RadioGroup|RadioButton|Markdown|MarkdownView)\b",
@@ -60,7 +61,7 @@ def parts(source):
                 found.setdefault(part, f"{match[0]}…) gets its address at run time")
     if re.search(r"\bAgentUi\b", source) and not re.search(r"\.only\(", source):
         # Messages may name every component. `Catalog::only` keeps the parts of the named ones.
-        for part in ["chart", "lottie", "network", *FORMATS]:
+        for part in ["chart", "lottie", "markdown", "network", *FORMATS]:
             found.setdefault(part, "AgentUi shows any component")
     return {part: found[part] for part in FULL if part in found}
 
@@ -69,6 +70,7 @@ def check():
     assert list(parts("Text::new(name)")) == ["accessibility"]
     assert list(parts("// Chart\nButton::new(\"a\") /* Canvas */")) == ["accessibility"]
     assert "chart" in parts("Chart::bar(all)") and "canvas" in parts("Canvas::new(1., 1.)")
+    assert "markdown" in parts("Markdown::new(s)")
     assert "lottie" in parts('Checkbox::new("a", on)') and "lottie" in parts("Markdown::new(s)")
     assert list(parts('Image::new("a.svg")')) == ["accessibility", "svg"]
     assert list(parts('Image::new("a.JPG")')) == ["accessibility", "jpeg"]

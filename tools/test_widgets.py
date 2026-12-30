@@ -51,6 +51,20 @@ class WidgetSets(unittest.TestCase):
             self.assertEqual(selected_features(manifest, target, ["--features", "agent"]),
                              {"accessibility", "agent"})
 
+    def test_default_components_select_renderer_capabilities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / "reader"
+            cli("new", app, "--widget-set", "default")
+            manifest = app / "Cargo.toml"
+            manifest.write_text(manifest.read_text().replace(
+                'widgets = { package', 'widgets = { default-features = false, package'))
+            for key, expected in [("button", set()), ("markdown", {"markdown", "lottie"}),
+                                  ("lottie", {"lottie"}), ("chart", {"chart"})]:
+                with self.subTest(key=key):
+                    actual = selected_features(manifest, "x86_64-unknown-linux-gnu",
+                                               ["--features", "widgets/" + key])
+                    self.assertEqual(actual, {"accessibility"} | expected)
+
     def test_add_validates_before_changing_dependencies(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp) / "counter"
