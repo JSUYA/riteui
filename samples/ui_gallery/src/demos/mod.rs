@@ -12,7 +12,22 @@ mod lists;
 mod platform;
 mod text;
 mod visual;
-pub use hosts::application;
+use hosts::Sandbox;
+use std::rc::Rc;
+
+impl Component for Sandbox {
+    fn view(&self, cx: &Context) -> impl View {
+        cx.provide(self.clone());
+        gallery::Gallery
+    }
+}
+
+pub fn application() -> App {
+    let host = Sandbox::default();
+    App::new(host.clone())
+        .widget_host(Rc::new(host.clone()))
+        .web_engine(Rc::new(host))
+}
 
 pub const GROUPS: &[(&str, &str, &str)] = &[
     ("controls", "입력과 선택", "sliders"),

@@ -11,10 +11,13 @@ license = "Apache-2.0"
 strip = "symbols"
 package."*".strip = "none"
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tizen)'] }
+
 [features]
-default = ["standard", "ink", "riteui-ink/standard"]
+default = ["standard"]
 standard = ["dep:riteui-default"]
-ink = ["ink-controls", "riteui-ink/badge"]
+ink = ["ink-controls", "riteui-ink/standard", "riteui-ink/badge"]
 ink-controls = ["dep:riteui-ink", "riteui-ink/button", "riteui-ink/switch", "riteui-ink/progress"]
 
 [dependencies]

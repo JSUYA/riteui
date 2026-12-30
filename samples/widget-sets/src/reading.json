@@ -1,22 +1,9 @@
 {
   "createSurface": {
     "surfaceId": "main",
-    "dataModel": {"reminder": true, "saved": false},
     "components": [
-      {"id":"root","component":"Column","align":"fill","padding":24,"spacing":16,"background":"#ffffff","corner_radius":20,
-       "children":["title","chapters","progress","separator","options","save","status"]},
-      {"id":"title","component":"Text","text":"Weekly reading","role":"title","color":"#1b3030"},
-      {"id":"chapters","component":"Row","align":"center","children":["label","badge"]},
-      {"id":"label","component":"Text","text":"Chapters","color":"#435653","weight":1},
-      {"id":"badge","component":"Text","text":"3 of 5","color":"#263b3b"},
-      {"id":"progress","component":"ProgressIndicator","value":0.6,"@accessibility":{"label":"Weekly progress"}},
-      {"id":"separator","component":"Row","height":1,"background":"#dce4e2","children":[]},
-      {"id":"options","component":"Row","align":"center","children":["remind","reminder"]},
-      {"id":"remind","component":"Text","text":"Daily reminder","color":"#263b3b","weight":1},
-      {"id":"reminder","component":"Switch","value":{"@path":"/reminder"},"@accessibility":{"label":"Daily reminder"},
-       "on_change":{"@call":"set","args":{"path":"/saved","value":false}}},
-      {"id":"save","component":"Button","text":"Save preferences","on_click":{"@call":"set","args":{"path":"/saved","value":true}}},
-      {"id":"status","component":"Text","text":"Saved","color":"#00614f","visible":{"@path":"/saved"}}
+      {"id":"root","component":"Row","align":"center","children":["badge"]},
+      {"id":"badge","component":"Text","text":"RiteUI","size":30,"color":"#20354c"}
     ]
   }
 }

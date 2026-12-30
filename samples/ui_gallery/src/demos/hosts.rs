@@ -1,10 +1,11 @@
 //! Local platform adapters for the gallery. Signals enter the same controls as a native host.
-use super::*;
 use riteui::adapters::{
     CookieWatch, DirectPage, History, ImageType, ImageUrl, ImageView, WebCommand, WebEngine,
     WebEngineType, WebEvent, WebEvents, WebPage, WebProfileBackend, WebRequest, WidgetEngine,
     WidgetEvents, WidgetHost, WidgetInstance,
 };
+#[cfg(target_os = "macos")]
+use riteui::prelude::*;
 use riteui::{WebViewOverScrolled, WebViewPageLoadError, WebViewScrollEdge, WidgetEvent};
 use std::{
     cell::{Cell, RefCell},
@@ -27,20 +28,6 @@ impl PartialEq for Sandbox {
     }
 }
 
-impl Component for Sandbox {
-    fn view(&self, cx: &Context) -> impl View {
-        cx.provide(self.clone());
-        gallery::Gallery
-    }
-}
-
-pub fn application() -> App {
-    let host = Sandbox::default();
-    App::new(host.clone())
-        .widget_host(Rc::new(host.clone()))
-        .web_engine(Rc::new(host))
-}
-
 impl Sandbox {
     pub fn widget_event(&self, event: WidgetEvent) {
         let Some(widget) = self.widget.borrow().clone() else {
@@ -61,6 +48,15 @@ impl Sandbox {
             include_bytes!("../../assets/land-0.svg")
         };
         widget.frame(Some(ImageUrl::with_type(frame, ImageType::Svg)));
+    }
+
+    #[allow(dead_code, reason = "Used by the widget-sets sample and macOS WebKit")]
+    pub fn web_frame(&self, texture: Option<ImageUrl>) {
+        self.texture.replace(texture);
+        if let Some(page) = self.page.borrow().as_ref() {
+            page.emit(WebEvent::FrameRendered);
+            page.request_frame();
+        }
     }
 
     pub fn web_event(&self, key: &str) {
@@ -328,14 +324,11 @@ impl Sandbox {
             };
             session.replace(Some(browser));
             let count = u32::from_be_bytes(frame[..4].try_into().unwrap());
-            host.texture
-                .replace(ImageUrl::from_pixels(WIDTH, HEIGHT, &frame[4..], true));
-            if let Some(page) = host.page.borrow().as_ref() {
-                page.emit(WebEvent::FrameRendered);
-                page.request_frame();
-                if count == 0 {
-                    page.emit(WebEvent::PageLoadFinished(host.url()));
-                }
+            host.web_frame(ImageUrl::from_pixels(WIDTH, HEIGHT, &frame[4..], true));
+            if count == 0
+                && let Some(page) = host.page.borrow().as_ref()
+            {
+                page.emit(WebEvent::PageLoadFinished(host.url()));
             }
             if count == 0 {
                 status.set("WebKit 준비 완료".into());

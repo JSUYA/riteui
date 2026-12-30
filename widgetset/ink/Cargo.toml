@@ -4,21 +4,54 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 license = "Apache-2.0"
-description = "Jade controls and a mint status badge"
+description = "Jade controls and a mint status badge with optional layout, input, media and graphics"
 
 [package.metadata.riteui]
 widgetset = "ink"
-components = { base = ["Column", "Row", "Text"], button = ["Button"], switch = ["Switch"], progress = ["ProgressIndicator"], badge = ["InkBadge"] }
+
+[package.metadata.riteui.components]
+base = ["Column", "Row", "Text"]
+layout = ["Flex", "Grid", "ZStack"]
+button = ["Button"]
+icon-button = ["IconButton"]
+switch = ["Switch"]
+progress = ["ProgressIndicator"]
+input = ["TextField", "TextEditor"]
+collections = ["List", "Section", "ScrollView", "PageView", "NavigationStack"]
+dialogs = ["Dialog", "AlertDialog", "Toast"]
+image = ["Image", "AnimatedImage"]
+media = ["GlSurface", "AppWidget", "VideoPlayer", "MediaSurface"]
+webview = ["WebView"]
+canvas = ["Canvas"]
+chart = ["Chart"]
+choices = ["Checkbox", "Radio", "RadioGroup"]
+markdown = ["Markdown"]
+lottie = ["Lottie"]
+badge = ["InkBadge"]
 
 [workspace]
 
 [features]
 default = ["button", "switch", "progress", "badge"]
+standard = ["riteui/full", "layout", "button", "icon-button", "switch", "progress", "input", "collections",
+        "dialogs", "image", "media", "canvas", "chart", "choices", "markdown", "lottie"]
 agent = ["riteui/agent"]
-standard = ["riteui/full"]
+layout = []
 button = []
+icon-button = ["riteui/svg"]
 switch = []
 progress = []
+input = ["riteui/input-filter"]
+collections = []
+dialogs = []
+image = ["riteui/jpeg", "riteui/webp", "riteui/svg"]
+media = ["webview"]
+webview = ["riteui/webview"]
+canvas = ["riteui/canvas"]
+chart = ["riteui/chart"]
+choices = ["riteui/lottie"]
+markdown = ["riteui/markdown", "riteui/lottie"]
+lottie = ["riteui/lottie"]
 badge = []
 
 [dependencies]

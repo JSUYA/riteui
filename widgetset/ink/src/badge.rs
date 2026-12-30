@@ -1,4 +1,4 @@
-use super::INK;
+use super::{INK, MINT};
 use riteui::prelude::*;
 
 /// A short status label on a mint background.
@@ -15,7 +15,7 @@ impl Component for InkBadge {
             font_size: 14,
             font_weight: FontWeight::SemiBold,
             color: Color::hex(INK),
-            background: Color::hex(0xcdf2e4),
+            background: Color::hex(MINT),
             padding: (6, 12),
             corner_radius: 6,
         })
