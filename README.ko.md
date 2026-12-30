@@ -42,7 +42,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 설치 전에는 `installed`가 `null`이어도 정상입니다. 설치 후 `Verified` 뒤의 태그와 플랫폼이 `version`의 `pinned`, `target`과 일치하는지 확인합니다.
-Apple Silicon, Linux ARM64, Linux x86_64 모두 [r4](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r4)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
+Apple Silicon, Linux ARM64, Linux x86_64 모두 [r5](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r5)를 설치합니다. `./rite api`는 해당 플랫폼의 API를 표시합니다.
 `doctor` 결과의 최상위 `"ok": true`는 모든 검사를 통과했다는 뜻입니다.
 
 <details>

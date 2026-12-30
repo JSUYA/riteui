@@ -43,7 +43,7 @@ rustup toolchain install 1.99.0 --profile minimal
 ```
 
 Before setup, `installed` can be `null`. Check that `setup` prints `Verified` followed by the `pinned` tag
-and `target` from `version`. Apple Silicon, Linux ARM64 and Linux x86_64 all install [r4](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r4). Use `./rite api` to see the API for your host.
+and `target` from `version`. Apple Silicon, Linux ARM64 and Linux x86_64 all install [r5](https://github.com/riteui/riteui/releases/tag/engine-v0.1.0-r5). Use `./rite api` to see the API for your host.
 The top-level `"ok": true` in the doctor report means all checks passed.
 
 <details>

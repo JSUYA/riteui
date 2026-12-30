@@ -30,6 +30,8 @@ Example:
 {"id": "list", "component": "List", "weight": 1, "children": {"componentId": "row", "path": "/items"}},
 {"id": "row", "component": "Button", "text": {"@path": "name"}, "on_click": {"event": {"name": "order", "context": {"id": {"@path": "id"}}}}}]}}
 
+Widget set: default
+
 Components use app-local control unless marked [requires:...].
 
 ## Every component

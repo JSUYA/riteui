@@ -8,8 +8,8 @@
 | [ink](ink/Cargo.toml) | Button, Switch and ProgressIndicator styles plus InkBadge | Select `button`, `switch`, `progress` and `badge` independently |
 
 These independent Cargo projects both use the app's `riteui/app` bindings. Each has
-`publish = false`. Use the shared engine on this branch. The pinned r4 release and
-static builds are unsupported. The [comparison app](../samples/widget-sets/) demonstrates both sets.
+`publish = false`. The pinned r5 release and shared engines built from the same
+source support both sets. The [comparison app](../samples/widget-sets/) demonstrates both sets.
 
 Start with [`./rite widgets list` and `./rite new reader --widget-set ink`](../docs/rite-cli.md#select-a-widget-set).
 

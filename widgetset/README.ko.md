@@ -8,8 +8,8 @@
 | [ink](ink/Cargo.toml) | Button, Switch, ProgressIndicator 스타일과 InkBadge | `button`, `switch`, `progress`, `badge`를 각각 선택 |
 
 각 폴더는 자체 Cargo 프로젝트이며 서로 의존하지 않습니다. 두 프로젝트 모두 `publish = false`입니다.
-앱과 같은 `riteui/app`을 사용합니다. 이 브랜치의 공유 엔진이 필요합니다. 고정 배포본 r4와
-정적 빌드는 지원하지 않습니다. [비교 앱](../samples/widget-sets/README.ko.md)에서 두 화면을 확인할 수 있습니다.
+앱과 같은 `riteui/app`을 사용합니다. 고정 배포본 r5와 같은 소스로 빌드한 공유 엔진에서
+모두 사용할 수 있습니다. [비교 앱](../samples/widget-sets/README.ko.md)에서 두 화면을 확인할 수 있습니다.
 
 [`./rite widgets list`와 `./rite new reader --widget-set ink`](../docs/rite-cli.ko.md#위젯-세트-선택)로 시작하세요.
 

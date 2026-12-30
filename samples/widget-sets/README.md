@@ -15,7 +15,7 @@ The [Ink library](../../widgetset/ink/src/lib.rs) styles buttons, switches and p
 
 Check out `feat/widget-sets` in both repositories side by side. Run these commands from
 the SDK root using the [Linux shared engine prerequisites](../../docs/shared-engine.md).
-The r4 binary pinned by `./rite setup` predates this API.
+The r5 binary pinned by `./rite setup` includes this API. The shared build below still needs the engine checkout.
 
 ```sh
 ./rite build -d linux samples/widget-sets --engine ../riteui-engine

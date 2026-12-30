@@ -802,6 +802,7 @@ theme: Theme; display_arbiter: DisplayArbiter
 - frame: Frame - Draws the title bar and borders of the window added last with the application's own views, instead of the ones of the desktop.
 - fullscreen: bool - Covers the whole screen, as on a TV or in a kiosk.
 - logical_resolution: bool - Renders one pixel per window point on high-density displays, keeping the same window size.
+- widget_set: WidgetSet - Apply a widget set once at startup, before any app-specific style overrides.
 - style: (UiStyleKey<T>, StyleCreator) - The default look of a control, such as `.style(ButtonStyle::default_key(), |_| Some(my_button_style()))`.
 - translations: (&str, PathBuf) - Registers gettext catalogs in `directory` for the current message locale.
 - audio_service: Rc<dyn AudioService> - Connect the host's audio service for temporary agent ducking requests.
@@ -812,6 +813,15 @@ theme: Theme; display_arbiter: DisplayArbiter
 - run() -> Result<(), String> - Shows the windows until all of them are closed.
 - presentation: (PresentationIntent, Fn() -> C) - Register one on-demand window for this role.
 - presentations: (PresentationIntent, usize, Fn() -> C) - Register a role with a concurrent window limit.
+
+### WidgetSet
+A named set of application defaults and optional agent components.
+
+- with_catalog(fn(Catalog) -> Catalog) - Customize the standard agent catalog for this set (feature `agent`).
+- catalog() -> Catalog - Build the catalog to pass to `AgentUi::with_catalog` (feature `agent`).
+- try_catalog() -> Result<Catalog, &str> - Build the catalog or report that the widget library was built without agent support.
+- new(&str, fn(App) -> App) - Install styles and theme before the application starts.
+- name() -> &str - The name reported in the agent guide and schema.
 
 ### Theme
 Named colors in one or more variants, such as `light` and `dark`.
@@ -910,6 +920,7 @@ Screens that an agent describes with A2UI messages.
 with_catalog(Catalog, Fn(&Value)); catalog() -> &Catalog
 
 - new(Fn(&Value)) - `send` gets the messages for the agent: actions of the user, and problems with data that show up later.
+- app(Component) -> App - Create a host using the same widget set as this agent's catalog.
 - surface(String) -> Surface - The component that shows a surface.
 - surfaces() -> Vec<String> - The surfaces that exist now.
 - unresolved() -> Vec<Problem> - Missing definitions reachable from each root, including templates with no rows yet.
@@ -925,8 +936,12 @@ The components that messages may use: those of the toolkit that this program was
 
 standard()
 
+- widget_set() -> WidgetSet - The set to apply to the application hosting this catalog.
+- styled(&[&str]) - Identify controls restyled by the set without changing their contracts.
+- changes() -> Value - Changes to visible components, keyed by name (styled, added or replaced).
 - with(Entry) - Adds a component of the application, or replaces one of the toolkit.
 - only(&[&str]) - Only these components, which keeps the guide short and the results uniform.
+- names() -> Iterator<Item = &str> + Clone - Names accepted by this catalog after feature selection and filtering.
 - schema() -> Value - The components as a JSON schema, for models that accept one for their output.
 - guide() -> String - The component catalog and message format for a language model.
 

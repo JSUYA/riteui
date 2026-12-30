@@ -5479,5 +5479,7 @@
       }
     ]
   },
-  "type": "array"
+  "type": "array",
+  "x-riteui-changes": {},
+  "x-riteui-widget-set": "default"
 }

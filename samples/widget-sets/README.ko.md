@@ -14,7 +14,7 @@
 ## 빌드와 조회
 
 `feat/widget-sets` 브랜치의 두 저장소를 나란히 두고 SDK 루트에서 실행합니다.
-일반 `./rite setup`에 고정된 r4 바이너리에는 이 API가 없습니다.
+`./rite setup`에 고정된 r5 바이너리에도 이 API가 있습니다. 아래 공유 빌드에는 엔진 체크아웃이 필요합니다.
 [Linux 공유 엔진 빌드 환경](../../docs/shared-engine.ko.md)을 사용합니다.
 
 ```sh
