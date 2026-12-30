@@ -75,7 +75,9 @@ class WidgetSets(unittest.TestCase):
             cli("widgets", "add", "default", "--app", app, ok=False)
             cli("widgets", "add", "ink", "--app", app, "--components", "unknown", ok=False)
             self.assertEqual(manifest.read_bytes(), original)
-            cli("widgets", "add", "ink", "--app", app, "--components", "button,badge", "--agent")
+            hint = cli("widgets", "add", "ink", "--app", app, "--components", "button,badge", "--agent")
+            self.assertIn("riteui_ink::widget_set().try_catalog()?", hint)
+            self.assertIn("ui.app(root)", hint)
             ink = tomllib.loads(manifest.read_text())["dependencies"]["riteui-ink"]
             self.assertFalse(ink["default-features"])
             self.assertEqual(set(ink["features"]), {"agent", "button", "badge"})

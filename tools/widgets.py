@@ -52,7 +52,11 @@ def command(args):
         if features:
             cmd.extend(["--features", ",".join(features)])
         subprocess.run(cmd, cwd=manifest.parent, check=True)
-        print(f"Apply with App::new(root).widget_set({item['package'].replace('-', '_')}::widget_set())")
+        factory = item["package"].replace("-", "_") + "::widget_set()"
+        if args.agent:
+            print(f"Create AgentUi with {factory}.try_catalog()? and build the app with ui.app(root)")
+        else:
+            print(f"Apply with App::new(root).widget_set({factory})")
         return
     query = getattr(args, "query", "").casefold()
     items = [item for item in registry().values()
