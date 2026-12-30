@@ -27,7 +27,10 @@ class WidgetSets(unittest.TestCase):
         page = (ROOT / "app/llms.txt").read_text().split("## Components\n")[1].split("### Every component")[0]
         documented = set(re.findall(r"^### (\w+)", page, re.M))
         self.assertTrue(documented)
-        self.assertLessEqual(documented, set().union(*sets["default"]["components"].values()))
+        default = set().union(*sets["default"]["components"].values())
+        ink = set().union(*sets["ink"]["components"].values())
+        self.assertLessEqual(documented, default)
+        self.assertEqual(ink, default | {"InkBadge"})
 
     def test_starter_selects_one_local_set(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,15 +54,20 @@ class WidgetSets(unittest.TestCase):
             self.assertEqual(selected_features(manifest, target, ["--features", "agent"]),
                              {"accessibility", "agent"})
 
-    def test_default_components_select_renderer_capabilities(self):
+    def test_components_select_renderer_capabilities(self):
+        for name in ("default", "ink"):
+            with self.subTest(widget_set=name):
+                self.check_components(name)
+
+    def check_components(self, name):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp) / "reader"
-            cli("new", app, "--widget-set", "default")
+            cli("new", app, "--widget-set", name)
             manifest = app / "Cargo.toml"
             manifest.write_text(manifest.read_text().replace(
                 'widgets = { package', 'widgets = { default-features = false, package'))
             for key, expected in [("button", set()), ("markdown", {"markdown", "lottie"}),
-                                  ("lottie", {"lottie"}), ("chart", {"chart"}),
+                                  ("lottie", {"lottie"}), ("choices", {"lottie"}), ("chart", {"chart"}),
                                   ("webview", {"webview"}), ("media", {"webview"})]:
                 with self.subTest(key=key):
                     actual = selected_features(manifest, "x86_64-unknown-linux-gnu",
