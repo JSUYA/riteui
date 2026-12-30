@@ -15,7 +15,8 @@
 
 공유 빌드에는 신뢰할 수 있는 **대상별 공유 SDK**와 동일한 `rustc +stable -vV`, GNU binutils가 필요하다.
 공유 SDK는 `shared.json`, `rust/`, `lib/`로 구성된다. 일반 `./rite setup`의 데스크톱 엔진과 별도다.
-Tizen은 Tizen 11 Core Wayland, AppFW, IMF, GLib, EGL/GLES가 포함된 대상 rootstrap과 SDK GCC, 해당 Rust 타깃이 필요하다.
+Tizen은 Tizen 11 대상 rootstrap과 SDK GCC, 해당 Rust 타깃이 필요하다.
+rootstrap에 Core Wayland, IMF, EGL 등 엔진이 쓰는 라이브러리가 없으면 CLI가 SONAME만으로 링크한다.
 Open Cinema는 Tizen에서 미디어 재생·미디어 도구·TBM 라이브러리를, Linux에서 FFmpeg를 사용한다.
 
 ```sh

@@ -15,8 +15,9 @@ Each process owns its view tree, input state, GPU contexts and caches.
 
 Use a trusted shared SDK export for the target, the same `rustc +stable -vV` and GNU binutils.
 The export contains `shared.json`, `rust/` and `lib/`. It is separate from the desktop bundle installed by `./rite setup`.
-For Tizen, use an SDK GCC and a Tizen 11 target rootstrap with Core Wayland, AppFW, IMF, GLib, EGL/GLES
-and install the matching Rust target. Open Cinema needs the media player, media tool and TBM on Tizen and FFmpeg on Linux.
+For Tizen, use an SDK GCC and a Tizen 11 target rootstrap, and install the matching Rust target.
+The CLI links Core Wayland, IMF, EGL and other engine libraries by SONAME when the rootstrap omits them.
+Open Cinema needs the media player, media tool and TBM on Tizen and FFmpeg on Linux.
 
 ```sh
 # First build from source. The CLI prints the shared SDK location.

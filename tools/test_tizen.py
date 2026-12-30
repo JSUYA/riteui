@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tizen import build_tpk, check_engine_loader, find_rootstrap, scaffold
+from tizen import PLATFORM_LIBRARIES, build_tpk, check_engine_loader, find_rootstrap, platform_stubs, scaffold
 
 
 class CoreWaylandTests(unittest.TestCase):
@@ -49,20 +49,37 @@ class CoreWaylandTests(unittest.TestCase):
                     scaffold(app, api_version=version)
             self.assertFalse((app / "tizen").exists())
 
-    def test_exact_rootstrap_must_include_core_wayland(self):
+    def test_exact_rootstrap_must_include_tizen_core(self):
         with TemporaryDirectory() as directory:
             sdk = Path(directory)
             root = sdk / "platforms/tizen-11.0/tizen/rootstraps/tizen-11.0-device64.core"
             lib = root / "usr/lib64"
             lib.mkdir(parents=True)
-            (lib / "libtizen-core.so.0").touch()
-            with self.assertRaisesRegex(ValueError, "Core Wayland"):
+            with self.assertRaisesRegex(ValueError, "Tizen Core"):
                 find_rootstrap(sdk, "11.0", "device64")
-            (lib / "libtizen-core-wl.so.0").touch()
+            (lib / "libtizen-core.so.0").touch()
             self.assertEqual(find_rootstrap(sdk, "11.0", "device64"), root)
             for version in ("10.0", "12.0"):
                 with self.assertRaises(ValueError):
                     find_rootstrap(sdk, version, "device64")
+
+    @patch("tizen.subprocess.run")
+    def test_only_missing_platform_libraries_are_stubbed(self, run):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            lib = root / "usr/lib64"
+            lib.mkdir(parents=True)
+            for name in PLATFORM_LIBRARIES:
+                (lib / f"lib{name}.so").touch()
+            self.assertEqual(platform_stubs(root / "gcc", root, "lib64", root / "stubs"), [])
+            run.assert_not_called()
+            (lib / "libtizen-core-imf.so").unlink()
+            for _ in range(2):
+                flags = platform_stubs(root / "gcc", root, "lib64", root / "stubs")
+                self.assertIn(f"-Clink-arg=-L{root / 'stubs'}", flags)
+                self.assertIn("-Wl,-soname,libtizen-core-imf.so.1", run.call_args.args[0])
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual((root / "stubs/libtizen-core-imf.so").readlink(), Path("libtizen-core-imf.so.1"))
 
 
 class PackagingTests(unittest.TestCase):
@@ -85,6 +102,7 @@ class PackagingTests(unittest.TestCase):
             with (patch("tizen.find_tizen_sdk", return_value=app),
                   patch("tizen.find_rootstrap", return_value=app),
                   patch("tizen.find_gcc", return_value=app / "gcc"),
+                  patch("tizen.platform_stubs", return_value=[]),
                   patch("tizen.find_engine_app", return_value=app / "app"),
                   patch("tizen.shared.engine", return_value=(app, libs)),
                   patch("tizen.check_engine_loader") as loader,
@@ -100,6 +118,11 @@ class PackagingTests(unittest.TestCase):
                         cmd = run.call_args.args[0]
                         self.assertEqual(Path(cmd[cmd.index("--manifest-path") + 1]), app / "Cargo.toml")
                         self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles")
+                    else:
+                        # Tizen 11 refuses dlopen, so a static app must link the platform itself.
+                        cmd = run.call_args.args[0]
+                        self.assertEqual(cmd[cmd.index("--features") + 1], "riteui/gles,riteui/tizen-linked")
+                        self.assertTrue(any("--no-as-needed,-ltizen-core-wl," in str(arg) for arg in cmd))
                 self.assertEqual(loader.call_count, 2)
             self.assertEqual(len(set(paths.values())), 3)
             for mode, path in paths.items():

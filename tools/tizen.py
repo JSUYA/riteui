@@ -31,6 +31,13 @@ ARCH_MAP = {
     "x86_64": ("x86_64-unknown-linux-gnu", "x86_64-linux-gnu", "emulator64", "lib64", "ld-linux-x86-64.so.2"),
 }
 
+# Tizen 11 libraries the engine finds with dlsym, with their SONAME versions.
+PLATFORM_LIBRARIES = {
+    "tizen-core-wl": 0, "tizen-core": 0, "glib-2.0": 0, "wayland-egl": 1, "EGL": 1, "GLESv2": 2,
+    "capi-appfw-application": 0, "capi-appfw-app-common": 0, "tizen-core-imf": 1,
+    "capi-system-system-settings": 0,
+}
+
 
 def sanitize_pkg_segment(name: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9]", "", name).lower()
@@ -204,9 +211,26 @@ def find_rootstrap(sdk: Path, api: str, device_kind: str) -> Path:
     validate_api(api)
     root = sdk / f"platforms/tizen-{api}/tizen/rootstraps/tizen-{api}-{device_kind}.core"
     lib = root / "usr" / ("lib" if device_kind == "device" else "lib64")
-    if not all((lib / name).is_file() for name in ("libtizen-core.so.0", "libtizen-core-wl.so.0")):
-        raise ValueError(f"Tizen {api} {device_kind} rootstrap with Tizen Core Wayland required at {root}")
+    if not (lib / "libtizen-core.so.0").is_file():
+        raise ValueError(f"Tizen {api} {device_kind} rootstrap with Tizen Core required at {root}")
     return root
+
+
+def platform_stubs(gcc: Path, rootstrap: Path, libdir: str, folder: Path) -> list[str]:
+    """Stand in for the Tizen 11 libraries that an SDK rootstrap omits. Linking only needs their SONAME."""
+    missing = [name for name in PLATFORM_LIBRARIES if not (rootstrap / "usr" / libdir / f"lib{name}.so").exists()]
+    if not missing:
+        return []
+    print(f"rite(tizen): linking by SONAME only, not in the rootstrap: {', '.join(missing)}", flush=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in missing:
+        soname = f"lib{name}.so.{PLATFORM_LIBRARIES[name]}"
+        subprocess.run([gcc, f"--sysroot={rootstrap}", "-shared", "-nostdlib", f"-Wl,-soname,{soname}",
+                        "-x", "c", "/dev/null", "-o", folder / soname], check=True)
+        link = folder / f"lib{name}.so"
+        link.unlink(missing_ok=True)
+        link.symlink_to(soname)
+    return [f"-Clink-arg=-L{folder}", f"-Clink-arg=-Wl,-rpath-link,{folder}"]
 
 
 def check_engine_loader(engine: Path, rootstrap: Path, libdir: str) -> None:
@@ -302,12 +326,14 @@ def build_tpk(
         manifest = static_manifest(app_dir, build_root, find_engine_app(engine_override))
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
+    cache = (target_dir or SDK_ROOT / "target/tizen").resolve()
     # Cross-link only the final ELFs. Build scripts can share the emulator target triple.
     link = [
         f"-Clinker={gcc}",
         f"-Clink-arg=--sysroot={rootstrap}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/usr/{libdir}",
         f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/{libdir}",
+        *platform_stubs(gcc, rootstrap, libdir, cache / "stubs" / rust_target),
     ]
     cc_target = rust_target.replace("-", "_")
     cflags = shlex.quote(f"--sysroot={rootstrap}")
@@ -320,14 +346,18 @@ def build_tpk(
     libs = ()
     declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
     gles = "gles" if "gles" in declared else "riteui/gles"
+    if link_mode == "static":
+        # Tizen 11 blocks dlopen of platform libraries, so the executable must name them in DT_NEEDED.
+        gles += ",riteui/tizen-linked"
+        libraries = ",".join(f"-l{name}" for name in PLATFORM_LIBRARIES)
+        link.append(f"-Clink-arg=-Wl,--push-state,--no-as-needed,{libraries},--pop-state")
     flags = shared.app_features(f"{gles},{extra_features}" if extra_features else gles, no_default)
     env = os.environ.copy()
     env.pop("RITEUI_SHARED_SDK", None)
     if link_mode != "static":
-        cache = (target_dir or SDK_ROOT / "target/tizen").resolve() / "shared"
         selected = shared.selected_features(manifest, rust_target, flags) if link_mode == "shared" else None
-        root, libs = shared.engine(engine_override, "tizen", rust_target, cache, configs=configs, selected=selected,
-                                   links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
+        root, libs = shared.engine(engine_override, "tizen", rust_target, cache / "shared", configs=configs,
+                                   selected=selected, links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
         check_engine_loader(libs[0], rootstrap, libdir)
         env["RITEUI_SHARED_SDK"] = str(root)
     cmd = [
