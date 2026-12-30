@@ -27,5 +27,10 @@
     }
   },
   "revision": 5,
+  "tizen": {
+    "aarch64-unknown-linux-gnu": "62c286be430006c80dc909ae5625a85c6030aa309ebd5a5ae236af991bdbeca8",
+    "armv7-unknown-linux-gnueabi": "cf739aa81414c131d25aaba94fef2bdda4ea518e93a3de714b0adf9e9b7bc1fc",
+    "x86_64-unknown-linux-gnu": "c7e2c2494c7cf3db9db28c0cf283f4c7c5070f47e5d147980eb19c689faa17b7"
+  },
   "version": "0.1.0"
 }

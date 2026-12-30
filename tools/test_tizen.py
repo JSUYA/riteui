@@ -63,6 +63,17 @@ class CoreWaylandTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     find_rootstrap(sdk, version, "device64")
 
+    def test_missing_32_bit_rootstrap_uses_the_10_0_files(self):
+        with TemporaryDirectory() as directory:
+            sdk = Path(directory)
+            roots = [sdk / f"platforms/tizen-{v}/tizen/rootstraps/tizen-{v}-device.core" for v in ("10.0", "11.0")]
+            for root in roots:
+                (root / "usr/lib").mkdir(parents=True)
+                (root / "usr/lib/libtizen-core.so.0").touch()
+                self.assertEqual(find_rootstrap(sdk, "11.0", "device"), root)
+            with self.assertRaises(ValueError):
+                find_rootstrap(sdk, "12.0", "device")
+
     @patch("tizen.subprocess.run")
     def test_only_missing_platform_libraries_are_stubbed(self, run):
         with TemporaryDirectory() as directory:
@@ -105,6 +116,7 @@ class PackagingTests(unittest.TestCase):
                   patch("tizen.platform_stubs", return_value=[]),
                   patch("tizen.find_engine_app", return_value=app / "app"),
                   patch("tizen.shared.engine", return_value=(app, libs)),
+                  patch("tizen.shared.toolchain", return_value="1.99.0"),
                   patch("tizen.check_engine_loader") as loader,
                   patch("tizen.shared.check_binary", return_value=set()),
                   patch("tizen.subprocess.run") as run):
@@ -114,6 +126,7 @@ class PackagingTests(unittest.TestCase):
                     paths[mode] = path
                     self.assertEqual("-Cprefer-dynamic" in run.call_args.args[0], mode != "static")
                     self.assertEqual("RITEUI_SHARED_SDK" in run.call_args.kwargs["env"], mode != "static")
+                    self.assertEqual(run.call_args.args[0][1], "+stable" if mode == "static" else "+1.99.0")
                     if mode != "static":
                         cmd = run.call_args.args[0]
                         self.assertEqual(Path(cmd[cmd.index("--manifest-path") + 1]), app / "Cargo.toml")

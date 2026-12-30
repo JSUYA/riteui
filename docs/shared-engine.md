@@ -13,11 +13,32 @@ Each process owns its view tree, input state, GPU contexts and caches.
 
 ## Build apps
 
-Use a trusted shared SDK export for the target, the same `rustc +stable -vV` and GNU binutils.
+Use a trusted shared SDK export for the target, the Rust compiler that built it and GNU binutils.
 The export contains `shared.json`, `rust/` and `lib/`. It is separate from the desktop bundle installed by `./rite setup`.
 For Tizen, use an SDK GCC and a Tizen 11 target rootstrap, and install the matching Rust target.
+ARMv7 falls back to the 10.0 `device` rootstrap when the SDK has no 11.0 one.
 The CLI links Core Wayland, IMF, EGL and other engine libraries by SONAME when the rootstrap omits them.
 Open Cinema needs the media player, media tool and TBM on Tizen and FFmpeg on Linux.
+
+### Tizen engines from the public release
+
+On an x86_64 Linux host, `./rite build -d tizen` downloads the engine pinned under `tizen` in
+[engine.lock.json](../engine.lock.json) when there is no engine checkout. It needs no GitHub login.
+Install Rust 1.99.0 and the target once, then build for the device.
+
+| Device | `--arch` | Rust target |
+| --- | --- | --- |
+| TV | `arm` | `armv7-unknown-linux-gnueabi` |
+| Raspberry Pi | `arm64` | `aarch64-unknown-linux-gnu` |
+| Emulator | `x86_64` | `x86_64-unknown-linux-gnu` |
+
+```sh
+rustup toolchain install stable
+rustup toolchain install 1.99.0 --target armv7-unknown-linux-gnueabi
+./rite build -d tizen samples/iot-home --arch arm
+```
+
+### Engines built from source
 
 ```sh
 # First build from source. The CLI prints the shared SDK location.
@@ -29,7 +50,7 @@ for app in iot-home ui_gallery open-cinema; do
 done
 ```
 
-The CLI looks for `--engine`, then `RITEUI_ENGINE_DIR`, then `../riteui-engine` next to the SDK.
+The CLI looks for `--engine`, then `RITEUI_ENGINE_DIR`, then `../riteui-engine` next to the SDK. Tizen builds then use the release.
 Use the usual Tizen `--sdk`, `--sign` or `--no-sign` options. Signed packages under the app's `tizen/build/`
 are named `<id>-<arch>.tpk`, `<id>-<arch>-platform.tpk` or `<id>-<arch>-static.tpk`.
 Modes share an app ID, so installing another mode updates the installed app.
@@ -64,13 +85,15 @@ python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --
 or one pair per app for `shared`. `unpacked_with_platform` also includes resources, manifests and other extracted files.
 Filesystem allocation can differ. The per-app `tpk` is the download size. Measure process PSS separately.
 
-On Tizen 11 x86_64 the engine measured 27.92 MiB, or 29.04 MiB with the Rust standard library.
+The r5 engines measure 25.0 MiB on ARMv7, 25.5 MiB on ARM64 and 28.1 MiB on x86_64.
+In an earlier Tizen 11 x86_64 build the engine measured 27.92 MiB, or 29.04 MiB with the Rust standard library.
 The Homi, UI Gallery and Open Cinema executables plus the runtime occupied 35.44 MiB with a platform
 copy and 93.53 MiB with bundled copies. These figures exclude app resources and package compression.
 
 The shared engine uses the OS JPEG decoder when the rootstrap supplies `libturbojpeg.so.0`.
-On x86_64, the exporter also uses system zlib for PNG and SVG when both `libz.so` and `libz.so.1`
+The exporter also uses system zlib for PNG and SVG when both `libz.so` and `libz.so.1`
 are present and packs relative relocations when the target linker and loader support RELR.
+The SDK's ARMv7 linker does not support RELR.
 The CLI checks the target rootstrap for the required libraries and `GLIBC_ABI_DT_RELR` support
 even with a prebuilt export. If the check fails, rebuild against a rootstrap matching the device.
 See the [Tizen measurements and validation log (Korean)](https://github.com/riteui/riteui-engine/blob/main/docs/shared-engine-size.ko.md).

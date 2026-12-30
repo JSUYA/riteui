@@ -209,11 +209,13 @@ def parse_manifest(manifest_path: Path) -> tuple[str, str, str]:
 
 def find_rootstrap(sdk: Path, api: str, device_kind: str) -> Path:
     validate_api(api)
-    root = sdk / f"platforms/tizen-{api}/tizen/rootstraps/tizen-{api}-{device_kind}.core"
-    lib = root / "usr" / ("lib" if device_kind == "device" else "lib64")
-    if not (lib / "libtizen-core.so.0").is_file():
-        raise ValueError(f"Tizen {api} {device_kind} rootstrap with Tizen Core required at {root}")
-    return root
+    libdir = "lib" if device_kind == "device" else "lib64"
+    # The stock SDK links its 64-bit 11.0 rootstraps to 10.0 and has no 11.0 entry for 32-bit ARM.
+    for version in (api, "10.0") if api == "11.0" else (api,):
+        root = sdk / f"platforms/tizen-{version}/tizen/rootstraps/tizen-{version}-{device_kind}.core"
+        if (root / "usr" / libdir / "libtizen-core.so.0").is_file():
+            return root
+    raise ValueError(f"Tizen {api} {device_kind} rootstrap with Tizen Core required under {sdk / 'platforms'}")
 
 
 def platform_stubs(gcc: Path, rootstrap: Path, libdir: str, folder: Path) -> list[str]:
@@ -255,6 +257,30 @@ def find_gcc(sdk: Path, triple: str) -> Path:
         if cand.is_file():
             return cand
     raise ValueError(f"No Tizen GCC cross-compiler found for {triple} under {sdk / 'tools'}")
+
+
+def cross(sdk: Path, api: str, arch: str, cache: Path) -> tuple[Path, Path, list[str], list[str]]:
+    """Find the rootstrap and compiler. Return them with linker arguments and Cargo settings."""
+    rust_target, gcc_triple, device_kind, libdir, _ = ARCH_MAP[arch]
+    rootstrap = find_rootstrap(sdk, api, device_kind)
+    gcc = find_gcc(sdk, gcc_triple)
+    # Cross-link only the final ELFs. Build scripts can share the emulator target triple.
+    link = [
+        f"-Clinker={gcc}",
+        f"-Clink-arg=--sysroot={rootstrap}",
+        f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/usr/{libdir}",
+        f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/{libdir}",
+        *platform_stubs(gcc, rootstrap, libdir, cache / "stubs" / rust_target),
+    ]
+    cc_target = rust_target.replace("-", "_")
+    cflags = shlex.quote(f"--sysroot={rootstrap}")
+    configs = [
+        f'target.{rust_target}.rustflags=["--cfg=tizen"]',
+        f"env.CC_{cc_target}={json.dumps(str(gcc))}",
+        f"env.CFLAGS_{cc_target}={json.dumps(cflags)}",
+        'env.CC_SHELL_ESCAPED_FLAGS="1"',
+    ]
+    return rootstrap, gcc, link, configs
 
 
 def static_manifest(app_dir: Path, build_root: Path, engine_app: Path) -> Path:
@@ -311,13 +337,10 @@ def build_tpk(
     arch_key = (arch or props.get("ARCH") or "arm64").lower()
     if arch_key not in ARCH_MAP:
         raise ValueError(f"Unsupported Tizen arch {arch_key!r}; choose from {', '.join(ARCH_MAP)}")
-    rust_target, gcc_triple, device_kind, libdir, loader = ARCH_MAP[arch_key]
+    rust_target, gcc_triple, _, libdir, loader = ARCH_MAP[arch_key]
     api_ver = api or props.get("API_VERSION") or manifest_api
 
     sdk = find_tizen_sdk(sdk_override)
-    rootstrap = find_rootstrap(sdk, api_ver, device_kind)
-    gcc = find_gcc(sdk, gcc_triple)
-
     build_root = tizen_dir / "build"
     build_root.mkdir(parents=True, exist_ok=True)
     # Keep relative Cargo dependencies (including widget sets) anchored at the app.
@@ -327,23 +350,9 @@ def build_tpk(
 
     cargo_target = (target_dir or (build_root / "target")).resolve()
     cache = (target_dir or SDK_ROOT / "target/tizen").resolve()
-    # Cross-link only the final ELFs. Build scripts can share the emulator target triple.
-    link = [
-        f"-Clinker={gcc}",
-        f"-Clink-arg=--sysroot={rootstrap}",
-        f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/usr/{libdir}",
-        f"-Clink-arg=-Wl,-rpath-link,{rootstrap}/{libdir}",
-        *platform_stubs(gcc, rootstrap, libdir, cache / "stubs" / rust_target),
-    ]
-    cc_target = rust_target.replace("-", "_")
-    cflags = shlex.quote(f"--sysroot={rootstrap}")
-    configs = [
-        f'target.{rust_target}.rustflags=["--cfg=tizen"]',
-        f"env.CC_{cc_target}={json.dumps(str(gcc))}",
-        f"env.CFLAGS_{cc_target}={json.dumps(cflags)}",
-        'env.CC_SHELL_ESCAPED_FLAGS="1"',
-    ]
+    rootstrap, gcc, link, configs = cross(sdk, api_ver, arch_key, cache)
     libs = ()
+    channel = "stable"
     declared = tomllib.loads(manifest.read_text(encoding="utf-8")).get("features", {})
     gles = "gles" if "gles" in declared else "riteui/gles"
     if link_mode == "static":
@@ -360,8 +369,9 @@ def build_tpk(
                                    selected=selected, links=link, objcopy=gcc.with_name(f"{gcc_triple}-objcopy"))
         check_engine_loader(libs[0], rootstrap, libdir)
         env["RITEUI_SHARED_SDK"] = str(root)
+        channel = shared.toolchain(root)
     cmd = [
-        "cargo", "+stable", "rustc", "--bin", exec_name,
+        "cargo", "+" + channel, "rustc", "--bin", exec_name,
         "--manifest-path", str(manifest),
         "--release",
         "--target", rust_target,

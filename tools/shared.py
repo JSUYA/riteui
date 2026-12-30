@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 
@@ -19,7 +20,7 @@ def validate(root, platform, target, compiler, *, dev=False):
         expected = "a Linux --dev export for hot reload" if dev else "a production export without --dev"
         raise ValueError(f"Incompatible engine in {root}: use {expected} or an engine checkout")
     if (info["platform"], info["target"], info["compiler"]) != (platform, target, compiler):
-        raise ValueError(f"Incompatible engine in {root}: expected {platform} {target} and matching rustc +stable")
+        raise ValueError(f"Incompatible engine in {root}: expected {platform} {target}, matching rustc and host")
     names = info["engine"], info["std"]
     if not (re.fullmatch(r"libriteui-[0-9a-f]{32}\.so", names[0])
             and re.fullmatch(r"libstd-[0-9a-f]+\.so", names[1])):
@@ -79,9 +80,39 @@ def selected_features(manifest, target, flags):
     return (features - {"", "window", "gles", "default"}) | {"accessibility"}
 
 
+def toolchain(root):
+    """A prebuilt engine only links with the compiler that built it, which may no longer be stable."""
+    compiler = json.loads((root / "shared.json").read_text())["compiler"]
+    if subprocess.check_output(["rustc", "+stable", "-vV"], text=True) == compiler:
+        return "stable"
+    return re.search(r"^release: (\S+)$", compiler, re.M)[1]
+
+
+def released(target, cache):
+    """Unpack the Tizen engine that engine.lock.json pins from the public SDK release."""
+    from engine import LOCK, fetch, release
+    lock = json.loads(LOCK.read_text())
+    tag, digest = release(lock), lock.get("tizen", {}).get(target)
+    if not digest:
+        raise ValueError(f"{tag} has no Tizen engine for {target}. Use --engine with a shared SDK export")
+    root = cache / "released" / digest
+    if not root.is_dir():
+        root.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+            archive = Path(tmp) / f"riteui-tizen-{target}.tar.gz"
+            fetch(archive, tag, digest)
+            with tarfile.open(archive) as tar:
+                tar.extractall(Path(tmp) / "engine", filter="data")
+            (Path(tmp) / "engine").rename(root)
+    return root
+
+
 def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="objcopy", dev=False,
-           selected=None):
-    source = Path(override or os.getenv("RITEUI_ENGINE_DIR") or ROOT.parent / "riteui-engine").resolve()
+           selected=None, rust=None):
+    override = override or os.getenv("RITEUI_ENGINE_DIR")
+    source = Path(override or ROOT.parent / "riteui-engine").resolve()
+    if platform == "tizen" and not override and not source.is_dir():
+        source = released(target, cache)
     if (source / "shared.json").is_file():
         root = source
     else:
@@ -94,12 +125,15 @@ def engine(override, platform, target, cache, *, configs=(), links=(), objcopy="
                "--target-dir", cache, "--objcopy", objcopy]
         if dev:
             cmd.append("--dev")
+        if rust:
+            cmd += ["--toolchain", rust]
         if selected is not None:
             cmd.append("--features=" + ",".join(sorted(selected)))
         cmd.extend("--config=" + value for value in configs)
         cmd.extend("--link=" + value for value in links)
         root = Path(subprocess.check_output(cmd, text=True).strip())
-    compiler = subprocess.check_output(["rustc", "+stable", "-vV"], text=True)
+    channel = toolchain(root) if platform == "tizen" else "stable"
+    compiler = subprocess.check_output(["rustc", "+" + channel, "-vV"], text=True)
     libs = validate(root, platform, target, compiler, dev=dev)
     available = json.loads((root / "shared.json").read_text()).get("features")
     if available is not None and (selected is None or not selected.issubset(available)):

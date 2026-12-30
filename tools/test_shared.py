@@ -1,7 +1,10 @@
 """Fast packaging checks. Pass a real export to the CLI for end-to-end verification."""
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -79,6 +82,38 @@ class SharedSDK(unittest.TestCase):
             for features in [None, {"agent", "chart"}]:
                 with self.assertRaisesRegex(ValueError, "lacks required"):
                     shared.engine(self.root, "tizen", "x86_64", self.root, selected=features)
+
+    def test_tizen_uses_the_pinned_release_without_an_engine_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            archive = work / "engine.tar.gz"
+            with tarfile.open(archive, "w:gz") as tar:
+                tar.add(self.root, ".")
+            lock = work / "engine.lock.json"
+            lock.write_text(json.dumps(dict(version="0.1.0", revision=5, packages={}, tizen=dict(
+                x86_64=hashlib.sha256(archive.read_bytes()).hexdigest()))))
+            with (patch("engine.LOCK", lock), patch("engine.cache", return_value=work / "archives"),
+                  patch("engine.download", side_effect=lambda path, tag: shutil.copyfile(archive, path)) as get,
+                  patch.object(shared, "ROOT", work / "sdk"), patch.dict("os.environ"),
+                  patch("shared.subprocess.check_output", return_value="test")):
+                for name in ("RITEUI_ENGINE_DIR", "RITEUI_ENGINE_ARCHIVE"):
+                    os.environ.pop(name, None)
+                for _ in range(2):
+                    root, libs = shared.engine(None, "tizen", "x86_64", work / "cache")
+                self.assertEqual([lib.read_bytes() for lib in libs], [lib.read_bytes() for lib in self.libs])
+                get.assert_called_once()
+                self.assertEqual((get.call_args.args[0].name, get.call_args.args[1]),
+                                 ("riteui-tizen-x86_64.tar.gz", "engine-v0.1.0-r5"))
+                with self.assertRaisesRegex(ValueError, "no Tizen engine for arm"):
+                    shared.engine(None, "tizen", "arm", work / "cache")
+
+    def test_prebuilt_engine_selects_its_own_compiler(self):
+        path = self.root / "shared.json"
+        compiler = "rustc 1.99.0 (abc)\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.0\n"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), compiler=compiler)))
+        with patch("shared.subprocess.check_output", side_effect=[compiler, "rustc 1.101.0"]):
+            self.assertEqual(shared.toolchain(self.root), "stable")
+            self.assertEqual(shared.toolchain(self.root), "1.99.0")
 
     def test_corrupt_runtime_and_extra_metadata_are_rejected(self):
         extra = self.root / "rust/deps/libstale.rlib"

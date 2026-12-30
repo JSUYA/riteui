@@ -13,11 +13,32 @@
 
 ## 앱 빌드
 
-공유 빌드에는 신뢰할 수 있는 **대상별 공유 SDK**와 동일한 `rustc +stable -vV`, GNU binutils가 필요하다.
+공유 빌드에는 신뢰할 수 있는 **대상별 공유 SDK**와 그 SDK를 만든 Rust 컴파일러, GNU binutils가 필요하다.
 공유 SDK는 `shared.json`, `rust/`, `lib/`로 구성된다. 일반 `./rite setup`의 데스크톱 엔진과 별도다.
 Tizen은 Tizen 11 대상 rootstrap과 SDK GCC, 해당 Rust 타깃이 필요하다.
+SDK에 ARMv7용 11.0 rootstrap이 없으면 10.0 `device` rootstrap을 사용한다.
 rootstrap에 Core Wayland, IMF, EGL 등 엔진이 쓰는 라이브러리가 없으면 CLI가 SONAME만으로 링크한다.
 Open Cinema는 Tizen에서 미디어 재생·미디어 도구·TBM 라이브러리를, Linux에서 FFmpeg를 사용한다.
+
+### 공개 릴리즈의 Tizen 엔진
+
+x86_64 Linux에서 `./rite build -d tizen`을 실행할 때 엔진 소스가 없으면
+[engine.lock.json](../engine.lock.json)의 `tizen`에 고정된 엔진을 내려받는다. GitHub 로그인은 필요 없다.
+Rust 1.99.0과 대상 타깃을 한 번 설치한 뒤 기기에 맞춰 빌드한다.
+
+| 기기 | `--arch` | Rust 타깃 |
+| --- | --- | --- |
+| TV | `arm` | `armv7-unknown-linux-gnueabi` |
+| Raspberry Pi | `arm64` | `aarch64-unknown-linux-gnu` |
+| 에뮬레이터 | `x86_64` | `x86_64-unknown-linux-gnu` |
+
+```sh
+rustup toolchain install stable
+rustup toolchain install 1.99.0 --target armv7-unknown-linux-gnueabi
+./rite build -d tizen samples/iot-home --arch arm
+```
+
+### 소스에서 엔진 빌드
 
 ```sh
 # 최초 빌드에서 --engine에 엔진 소스 경로를 지정하면 공유 SDK를 만들고 위치를 출력한다.
@@ -29,7 +50,7 @@ for app in iot-home ui_gallery open-cinema; do
 done
 ```
 
-`--engine`은 `RITEUI_ENGINE_DIR`보다 우선한다. 둘 다 생략하면 SDK 옆의 `../riteui-engine`을 찾는다.
+`--engine`은 `RITEUI_ENGINE_DIR`보다 우선한다. 둘 다 생략하면 SDK 옆의 `../riteui-engine`을 찾고, 그것도 없으면 Tizen 빌드는 공개 릴리즈를 사용한다.
 `--sdk`, `--sign`, `--no-sign`은 기존 Tizen 옵션이다. 서명된 패키지는 각 앱의 `tizen/build/` 아래에 생성된다.
 동봉형은 `<id>-<arch>.tpk`, 플랫폼형은 `<id>-<arch>-platform.tpk`, 정적 빌드는 `<id>-<arch>-static.tpk`다.
 같은 앱의 패키지 ID는 동일하다. 서로 다른 방식으로 설치하면 기존 앱이 업데이트된다.
@@ -64,13 +85,14 @@ python3 tools/check_shared_apps.py /path/to/shared-tpks /path/to/tizen-export --
 `unpacked_with_platform`은 리소스·매니페스트 등 압축 해제한 파일까지 포함한다. 실제 파일시스템 할당량과 다를 수 있다.
 앱별 `tpk`는 다운로드 파일 크기다. 실행 중 PSS는 별도로 측정한다.
 
-Tizen 11 x86_64에서 Homi·UI Gallery·Open Cinema를 측정했다. 배포용 엔진은 27.92 MiB,
+r5 엔진은 ARMv7 25.0 MiB, ARM64 25.5 MiB, x86_64 28.1 MiB다.
+이전 Tizen 11 x86_64 빌드로 Homi·UI Gallery·Open Cinema를 측정했다. 배포용 엔진은 27.92 MiB,
 Rust 표준 라이브러리를 포함하면 29.04 MiB다. 세 실행 파일과 런타임의 합은 플랫폼 공용 방식에서
 35.44 MiB, 각 앱에 동봉하면 93.53 MiB였다. 앱 리소스와 압축률은 이 계산에서 제외했다.
 
 Tizen 공유 엔진은 대상 rootstrap이 제공하는 `libturbojpeg.so.0`을 JPEG 축소에 사용한다.
-x86_64에서는 `libz.so`와 `libz.so.1`이 함께 있으면 PNG·SVG 처리에 OS의 zlib를 사용하고,
-링커와 로더가 지원하면 RELR로 재배치 정보를 압축한다. 미리 빌드한 엔진을 사용할 때도 CLI가
+`libz.so`와 `libz.so.1`이 함께 있으면 PNG·SVG 처리에 OS의 zlib를 사용하고,
+링커와 로더가 지원하면 RELR로 재배치 정보를 압축한다. SDK의 ARMv7 링커는 RELR을 지원하지 않는다. 미리 빌드한 엔진을 사용할 때도 CLI가
 필요한 라이브러리와 `GLIBC_ABI_DT_RELR` 지원을 대상 rootstrap에서 확인한다.
 검사가 실패하면 배포 이미지에 맞는 rootstrap으로 엔진을 다시 빌드한다.
 [단계별 측정과 검증 기록](https://github.com/riteui/riteui-engine/blob/main/docs/shared-engine-size.ko.md)을 참고한다.

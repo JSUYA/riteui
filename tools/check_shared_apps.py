@@ -11,7 +11,7 @@ import subprocess
 from tempfile import NamedTemporaryFile
 from zipfile import ZipFile
 
-from shared import ROOT, check_binary, validate
+from shared import ROOT, check_binary, toolchain, validate
 
 
 def digest(path):
@@ -119,7 +119,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.tizen:
         target = json.loads((args.export / "shared.json").read_text())["target"]
-        compiler = subprocess.check_output(["rustc", "+stable", "-vV"], text=True)
+        compiler = subprocess.check_output(["rustc", "+" + toolchain(args.export), "-vV"], text=True)
         libs = validate(args.export, "tizen", target, compiler)
         print(json.dumps(measure_tpks(args.packages, args.tizen, libs), indent=2))
     else:
